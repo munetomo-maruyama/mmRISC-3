@@ -6811,3 +6811,25 @@ cycles). CoreMark does not see it (8.249: it runs in the caches); it changes por
 `OOO_LSU4`'s header names as the timing risk, in the region the router is short of now; and it would mix a functional
 change into the run that is to show whether A and B close the timing. After timing closure and the BIOS on the board
 (gate S2), before Linux on the board (step 3), with its own Vivado run.
+
+### 29.111 The whole chip met timing: the third Vivado run (step 2.6, 2026-11-29)
+
+The SoC of 29.110 (`LitexSystem/build3`, the L2's R channel from registers, Explore / AltSpreadLogic_high /
+AggressiveExplore), run by the author on Vivado 2025.1: **routed, every timing constraint met**, 2 h 01 min (the
+second run 4 h 28 min). Details in `LitexSystem/docs/BRINGUP.md` 32.
+
+| | Second run (29.110's start) | Third run |
+| --- | --- | --- |
+| CPU clock WNS / TNS | −0.443 ns / −40.676 ns (238 endpoints) | **+0.218 ns / 0** |
+| sys 100 MHz WNS | +0.003 ns | +0.394 ns |
+| WHS (all) | +0.012 ns | +0.014 ns |
+| After placement | +0.006 ns | +0.339 ns (+0.307 after phys_opt) |
+| Router | 3 h 16 min, −1.176 → −0.443 by phys_opt | 1 h 18 min: pass 1 −0.365 (congestion, Route 35-447), placement changed by AggressiveExplore, pass 2 +0.218 |
+| LUTs / block RAM tiles | 113,251 / 313 | 113,157 (84.6 %) / 313 (85.8 %) |
+| Slices | 92.2 % | 94.5 % (AltSpreadLogic) |
+
+The worst paths now: the front end (fetch's `hge` → the uBTB's `pc_q`, +0.218 ns, 21 levels, 81 % route; the uBTB's
+`pc_q` → the PTW's `r_ptag` reset, +0.221 ns) and the issue queue → `OOO_BUSY` (+0.316 ns); none from the L2.
+DRC warnings only, as the second run; the 3 critical warnings are synthesis's `create_clock` on nets that exist only
+after it (applied in implementation, as in the second run). Next: the BIOS on the board (gate S2); 29.108's option A
+after it.

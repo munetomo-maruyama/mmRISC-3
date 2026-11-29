@@ -509,3 +509,47 @@ CPUが動いている間はLD1、停止中はLD0、デバッグモジュール�
 - 29.108の案A(ミスの経路)は今回の実行には入れません。タイミングが閉じてゲートS2の後、Vivado実行を別に取って。
 
 **次(作者)**: もう一度Vivado、`LitexSystem\build3\gateware\build_nexys_video.bat`(AltSpreadLogicとAggressiveExploreは、2回目の4時間28分より長くかかるかもしれません)。
+
+## 32. 手順2.6の3回目のVivado実行: タイミング制約をすべて満足(2026-11-29)
+
+作者は31節のAとBを入れた`build3`をもう一度実行しました(`Plan/OOC.md` 29.111)。**配線まで完了し、タイミング制約をすべて満たしました**。所要は2時間1分です(2回目は4時間28分): 合成20分、配置12分、配線1時間18分、ビットストリーム2分。
+
+| クロック | セットアップWNS | ホールドWHS | 2回目 |
+| --- | --- | --- | --- |
+| CPU、`main_basesoc_mmrisc3_clkout`(50 MHz) | **+0.218 ns**(222,123エンドポイント) | +0.032 ns | −0.443 ns、238本違反 |
+| sys、`main_crg_clkout0`(100 MHz) | +0.394 ns | +0.028 ns | +0.003 ns |
+| Ethernet RX / TX(125 MHz) | +0.443 / +0.273 ns | +0.077 / +0.121 ns | +0.102 / +0.131 ns |
+| CPU ↔ sysの乗り換え | +6.074 / +6.621 ns | +0.021 / +0.014 ns | |
+| 設計全体 | +0.218 ns、TNS 0 | +0.014 ns | |
+
+**配線がたどった経過**(`route_design -directive AggressiveExplore`):
+- 配置の終わりで+0.339 ns、その後の`phys_opt_design`で+0.307 nsでした。
+- 配線の1回目は再び混雑に当たり(Route 35-447)、−0.365 nsで終わりました。
+- AggressiveExploreはそこで、配線の結果を見て配置を変え(+0.273 ns)、配線し直しました: +0.218 ns。配線後の`phys_opt_design`は直すものがありませんでした。
+- 混雑そのものは残っています(配線後、East 16x16で91 %、South 8x8で91 %)。ただしタイミングを失う原因ではなくなりました。
+
+**配置後**: LUT 113,157(84.6 %。うちメモリとして17,392)、フリップフロップ35,392、ブロックRAMタイル313(85.8 %)、DSP 42。スライス31,625(94.5 %。2回目は92.2 %で、AltSpreadLogicが論理を広げたため)。`CPU_TOP`はLUT 106,764(`OOO_CPU` 105,835)、LiteXは6,394。
+
+**いまの最悪経路**:
+- フロントエンド: フェッチの履歴(`hge`)からuBTBの`pc_q`へ(+0.218 ns、21段、配線81 %)と、uBTBの`pc_q`からPTWの`r_ptag`のリセットへ(+0.221 ns、22段)。
+- 発行キューから`OOO_BUSY`へ(+0.316 ns)。
+- L2の`f_rp`(B)は上位から消えました。
+
+**その他**:
+- DRC: 警告のみで、規則も件数も2回目と同じです。
+- クリティカル警告3件は、合成の時点ではまだ存在しないネットへの`create_clock`です(`jtag_tmsc`、`eth_rx_clk`、`eth_tx_clk`)。インプリメンテーションでは適用され、3つのクロックはすべてタイミングレポートにあります。2回目も同じ3件でした。
+- 消費電力の見積もり1.658 W、ジャンクション温度30.5 °C。
+- `digilent_nexys_video.bit`(md5 `fedd34f4…`)。ログとレポートはリポジトリの外に控えてあります。
+
+**次はゲートS2(作者が、またはこのVMから)**: ボードでBIOS。
+1. **書き込み**: J12をこのVMにつないで(Parallels: デバイス > USB)
+   `./LitexSystem/scripts/program_nexys_video.sh LitexSystem/build3/gateware/digilent_nexys_video.bit`。
+   またはWindowsのVivadoのハードウェアマネージャから。
+2. **コンソール**: J13のUART(`/dev/ttyUSB0`、115200ボー)。
+3. **期待する出力**:
+   - バナーに`CPU: mmRISC-3 (RV64GC, CPU 50MHz)`。
+   - BIOSのCRCが通る。
+   - LiteDRAMの初期化と較正。
+   - 0x8000_0000で**Memtest OK**。
+   - シリアルブートの待ちのあと**`litex>`**。
+4. **続けて**: `help`と`mem_speed 0x80000000 0x1000000`(mmRISC-2は書き込み54.3 MiB/s、読み出し36.3 MiB/s、18節)。

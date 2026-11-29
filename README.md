@@ -22,7 +22,7 @@ The top priority is **CoreMark performance**:
 
 Measured on the board under Linux, with the same bitstream that runs Linux.
 
-## Status (2026-11-15)
+## Status (2026-11-29)
 
 **The 4-wide core runs in lock-step with Spike and meets 50 MHz out of context.** `OOO_CPU` (`RTL/CPU/OOO`) is the core with
 its caches; its specification is [`Doc/UARCH.md`](Doc/UARCH.md) section A:
@@ -37,7 +37,7 @@ its caches; its specification is [`Doc/UARCH.md`](Doc/UARCH.md) section A:
 | Resources, timing | 105,963 LUTs (79 %), 284.5 block RAM tiles (78 %); WNS +0.035 ns at 20 ns (`OOO_CPU` out of context at the end of step 1.8, 2026-11-24) |
 
 **Now, step 2.6**: mmRISC-3 in the LiteX SoC on the Nexys Video (`RTL/CPU/TOP`, `LitexSystem/cpu/mmrisc3`; the BIOS runs in
-simulation), the whole chip in Vivado, then the BIOS on the board (gate S2); then Linux on it (step 3). Step 1.8 (interrupts,
+simulation; the whole chip met timing in Vivado on 2026-11-29, WNS +0.218 ns at 50 MHz, 113k LUTs), then the BIOS on the board (gate S2); then Linux on it (step 3). Step 1.8 (interrupts,
 Sv39, the FPU, debug, the PMU, Linux in simulation: gate S1-C) is done. The work order is [`Doc/STRATEGY.md`](Doc/STRATEGY.md) section 5; the steps so far
 are in [`Plan/OOC.md`](Plan/OOC.md) 29.
 

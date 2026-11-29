@@ -13636,3 +13636,40 @@ Both A and B in the next run, or A only?
 ```text
 I want to do A and B together, but the earlier open item "A: keep the replay and shorten the miss path" — has it already been dealt with? Or would it be better to put it in this time too?
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+**The earlier open item "A: keep the replay and shorten the miss path" has not been done.** Last time it was left to be decided after the resources were measured, and none of options A to D was taken. I suggest not putting it in this run either, but after gate S2 (the BIOS on the board).
+
+**Why not in this run**
+- It changes port 1's load → the miss request, the path `OOO_LSU4`'s header names as a timing risk, and right where the router is now short of wires.
+- The next run is to show whether A and B close the timing. With a functional change mixed in, a failure could not be traced to its cause.
+- CoreMark does not see it (8.249 unchanged: it runs in the caches). It helps memory-heavy work such as Linux: an L2 hit goes from 43 to about 28 cycles.
+- It would need the whole lock-step regression and Linux's boot in simulation (about 2.6 hours), and a few hundred LUTs more, with the slices at 92 %.
+- The order I have in mind: close the timing with A and B → the BIOS on the board (S2) → this improvement, with its own Vivado run → Linux on the board (step 3).
+
+**A and B are in**
+- **B**: the L2's read data from a register output instead of a mux reading the 4-entry FIFO (`CPU_L2.sv`). The pointer `f_rp`, fan-out 134 and the start of the last worst path, now drives only the L2's inside. The same to the cycle as before.
+- **A**: `build_soc.sh` gives Vivado congestion settings for mmRISC-3 only (opt `Explore`, place `AltSpreadLogic_high`, route `AggressiveExplore`); mmRISC-2's build unchanged. `build3` regenerated; its tcl differs from the last one in these 3 lines only.
+
+**Checks (all PASS)**
+- The L2's bench, 6 configurations.
+- The whole lock-step regression, 14 sets and 3,327 runs. On the first try 6 sets did not run, because CoreMark's build running alongside rebuilt the binaries; rerun with nothing alongside.
+- With every state at zero, 1,242 runs on `OOO_CPU` identical to HEAD's output.
+- CoreMark's windows unchanged at 1,211,996 / 1,212,298 cycles.
+  - In the result files only the sflto build's numbers moved, because the random initialization is drawn in a new order.
+- `CPU_TOP`'s DMA bench, OpenOCD's 50 checks (without and with authentication).
+- The BIOS in simulation to `litex>` at 3,391,542 cycles, the same as HEAD's.
+  - The BIOS carries its build date, which moves it by about a hundred cycles from build to build, so the date was fixed for the comparison.
+
+Recorded in `Plan/OOC.md` 29.110, section 31 of `LitexSystem/docs/BRINGUP.md` (both with Japanese versions) and STRATEGY's 2.6 row; pushed to dev (286af8f), no file under Ref/. The last run's log, reports and routed checkpoint are kept outside the repository. With congestion settings the run may take longer than the last one's 4 h 28 min.
+
+Will you run Vivado a third time (`LitexSystem\build3\gateware\build_nexys_video.bat`) ("Will run it")?
+<!-- /answer -->
+
+## 338. 2026-11-29 14:09:34 JST
+
+```text
+The Vivado run finished. Timing was met.
+```

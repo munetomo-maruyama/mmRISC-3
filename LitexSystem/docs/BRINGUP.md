@@ -894,3 +894,51 @@ The author chose both proposals of section 30 (`Plan/OOC.md` 29.110):
 
 **Next, the author's**: Vivado again, `LitexSystem\build3\gateware\build_nexys_video.bat` (AltSpreadLogic and
 AggressiveExplore may take longer than the second run's 4 h 28 min).
+
+## 32. Step 2.6's third Vivado run: every timing constraint met (2026-11-29)
+
+The author ran `build3` again with section 31's A and B (`Plan/OOC.md` 29.111). **Routed, every timing constraint
+met**, in 2 h 01 min (the second run 4 h 28 min): synthesis 20 min, placement 12 min, routing 1 h 18 min, the
+bitstream 2 min.
+
+| Clock | Setup WNS | Hold WHS | Second run |
+| --- | --- | --- | --- |
+| CPU, `main_basesoc_mmrisc3_clkout` (50 MHz) | **+0.218 ns** (222,123 endpoints) | +0.032 ns | −0.443 ns, 238 failing |
+| sys, `main_crg_clkout0` (100 MHz) | +0.394 ns | +0.028 ns | +0.003 ns |
+| Ethernet RX / TX (125 MHz) | +0.443 / +0.273 ns | +0.077 / +0.121 ns | +0.102 / +0.131 ns |
+| CPU ↔ sys crossings | +6.074 / +6.621 ns | +0.021 / +0.014 ns | |
+| The whole design | +0.218 ns, TNS 0 | +0.014 ns | |
+
+**How the router got there** (`route_design -directive AggressiveExplore`):
+- Placement ended at +0.339 ns and +0.307 ns after its `phys_opt_design`.
+- The router's first pass met congestion again (Route 35-447) and ended at −0.365 ns.
+- AggressiveExplore then changed the placement where the routing showed it (+0.273 ns) and routed again: +0.218 ns. The post-route `phys_opt_design` had nothing to fix.
+- The congestion is still there (East 16x16 at 91 %, South 8x8 at 91 % after routing), but no longer costs the timing.
+
+**After placement**: 113,157 LUTs (84.6 %; 17,392 as memory), 35,392 flip-flops, 313 block RAM tiles (85.8 %), 42
+DSPs; slices 31,625 (94.5 %; 92.2 % in the second run, since AltSpreadLogic spreads the logic). `CPU_TOP` 106,764
+LUTs (`OOO_CPU` 105,835), LiteX 6,394.
+
+**The worst paths now**:
+- The front end: the fetch's history (`hge`) into the uBTB's `pc_q` (+0.218 ns, 21 levels, 81 % route), and the uBTB's `pc_q` into the PTW's `r_ptag` reset (+0.221 ns, 22 levels).
+- The issue queue into `OOO_BUSY` (+0.316 ns).
+- The L2's `f_rp` (B) is gone from them.
+
+**Others**:
+- DRC: warnings only, the same rules and counts as the second run.
+- The 3 critical warnings are `create_clock` on nets that synthesis does not know yet (`jtag_tmsc`, `eth_rx_clk`, `eth_tx_clk`). Implementation applies them: all three clocks are in the timing report. The second run had the same 3.
+- Power 1.658 W estimated, junction 30.5 °C.
+- `digilent_nexys_video.bit` (md5 `fedd34f4…`). The log and reports are kept outside the repository.
+
+**Next, gate S2 (the author's, or from this VM)**: the BIOS on the board.
+1. **Program**: from this VM with J12 connected (Parallels: Devices > USB):
+   `./LitexSystem/scripts/program_nexys_video.sh LitexSystem/build3/gateware/digilent_nexys_video.bit`.
+   Or from Vivado's hardware manager on Windows.
+2. **Console**: J13's UART (`/dev/ttyUSB0`, 115200 baud).
+3. **Expected**:
+   - the banner with `CPU: mmRISC-3 (RV64GC, CPU 50MHz)`;
+   - the BIOS's CRC passed;
+   - LiteDRAM's initialization and calibration;
+   - **Memtest OK** at 0x8000_0000;
+   - the serial boot's wait, then **`litex>`**.
+4. **Then**: `help`, and `mem_speed 0x80000000 0x1000000` (mmRISC-2 gave 54.3 MiB/s write and 36.3 MiB/s read, section 18).
