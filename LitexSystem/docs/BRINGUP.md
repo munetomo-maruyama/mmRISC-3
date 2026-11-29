@@ -845,3 +845,37 @@ against sys and the CPU's clock name that net. `cpu/mmrisc` (mmRISC-2) unchanged
 
 **Next, the author's**: Vivado again, `LitexSystem\build3\gateware\build_nexys_video.bat` (the first run's log and
 reports are kept outside the repository; they are overwritten).
+
+## 30. Step 2.6's second Vivado run: routed, WNS −0.443 ns from congestion; flat kept, not a locked CPU (2026-11-29)
+
+**The run** (by the author, the SoC of 2bac033, 4 h 28 min): the DRC of section 29 gone, every net routed, a
+bitstream written, but **the CPU's clock fails: WNS −0.443 ns, TNS −40.676 ns, 238 endpoints**; hold met (+0.012
+ns). Every other clock met: sys 100 MHz +0.003 ns, the Ethernet clocks +0.102 / +0.131 ns, JTAG +42 ns; the crossings
++2.554 / +6.196 ns. After placement: **113,251 LUTs (84.6 %; 95,858 logic + 17,393 LUT RAM), 35,232 FF, 313 block RAM
+tiles (85.8 %), 30,844 slices (92.2 %)**; `OOO_CPU` 105,906 LUTs (105,963 out of context), LiteX 6,418.
+
+**Where it was lost: the router, by congestion.** After placement and `phys_opt_design` the estimate was +0.006 ns;
+the placer's congestion estimate East 32x32 (global); the router warned `Route 35-447` (congestion before timing),
+took 3 h 16 min and ended at −1.176 ns; the post-route `phys_opt_design` brought it to −0.443 ns. The 10 worst paths
+are 87 to 97 % route and spread over the core, not one loop:
+- the L2's read data → the D$'s data RAMs (`u_l2/f_rp` → 2 LUTs → `u_dch` RAMB36 DI, 19.5 ns of route; the L2's R
+  channel is its 4-entry FIFO read through `f_rp`, not a register, fan-out 134), and the same into the I$;
+- `OOO_CTRL`'s `ns_ok` / the issue queue → `OOO_BUSY` and the queue's ready bits (12 to 15 levels);
+- `OOO_FREN`'s checkpoints, port 1's destination → the integer file's LUT RAM, the LSU's E.
+
+**Hierarchical (the CPU placed and routed alone, locked, then the rest) or flat: flat.**
+- The CPU is 79 % of the LUTs and 78 % of the block RAM; out of context it met by +0.035 ns only with the whole device
+  free. Locking that placement leaves LiteX's 6.4k LUTs, 26 RAMB36 + 5 RAMB18 and the DDR3 PHY (fixed to its I/O
+  banks, 400 MHz) the holes between the CPU's cells, scattered over a chip at 92 % slices: sys at +0.003 ns now would
+  fail instead. Vivado's hierarchical flow (UG905) gives the module a Pblock; the CPU in less than the whole device
+  places worse than it did out of context, which had no margin to give.
+- Out of context the clock was an ideal port; here it comes through the MMCM and a BUFG (uncertainty 0.074 ns).
+- What a locked block buys is run time and the same result while the rest changes; here the CPU is what changes.
+
+**Proposed for the next run** (the author's choice):
+- **A, no RTL change**: directives for congestion through `build_soc.sh` (LiteX's `--vivado-*-directive`): place
+  `AltSpreadLogic_high`, route `AggressiveExplore`, opt `Explore`; the phys_opt passes already `AggressiveExplore`.
+- **B, a small RTL change**: the L2's R channel from a register (the FIFO's head registered, the same latency), so
+  the cross-chip fill into the D$ and the I$ starts at a flip-flop with no `f_rp` mux; checked in lock-step before
+  the run.
+- Then the routed checkpoint, if still short: `report_design_analysis -congestion` and the 238 endpoints by block.

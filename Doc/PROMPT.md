@@ -13554,3 +13554,43 @@ Run Vivado on `build3` ("Will run it")?
 ```text
 Vivado has run. Is it short of resources?
 ```
+
+<!-- answer -->**Claude Code's answer**
+
+**Not short of resources.** Synthesis went to the end and the chip fits; the run stopped at a DRC error before placement, whose cause is found and fixed. Vivado needs to run again.
+
+**After synthesis**
+
+| Item | Used | Share |
+| --- | --- | --- |
+| LUT | 114,778 | 85.3 % |
+| FF | 35,247 | 13.1 % |
+| Block RAM tiles | 313 | 85.8 % |
+| DSP | 42 | — |
+
+- Of the LUTs, `CPU_TOP` 108,113 and LiteX 6,665.
+- The CPU alone lost about 1,400 LUTs from synthesis to routing; the same here gives about 113.4k (84 %) after routing.
+- Synthesis's timing estimate is WNS +0.383 ns, no violation.
+
+**Why it stopped**
+- The DRC reported two drivers on the net of JTAG's TMS pin: synthesis had put a LUT1 between the TMS pin and its IOBUF (seen in synthesis's timing report).
+- LiteX marks a clock-constrained signal "not to be optimized away" (`dont_touch`). TMS is a bidirectional pin, input and output in cJTAG.
+- The clock constraint on it brought the mark, and synthesis kept the net with a LUT1.
+- mmRISC-2's run, with the same constraint, did not have it; nothing in mmRISC-3's RTL drives the pin.
+
+**Fix**
+- `cpu/mmrisc3/core.py` puts TMSC's clock constraint on the IOBUF's input net, not on the pin; TCK stays on its pin.
+- `build3` regenerated: the mark is off the bidirectional pin and the clock-group constraint names the new net.
+- mmRISC-2's wrapper unchanged.
+- The first run's log and reports, which the next run overwrites, are kept outside the repository.
+
+Recorded in section 29 of `LitexSystem/docs/BRINGUP.md` (with its Japanese version) and STRATEGY's 2.6 row. Pushed to dev (commit 2bac033), no file under Ref/.
+
+Run `LitexSystem\build3\gateware\build_nexys_video.bat` again ("Will run it")?
+<!-- /answer -->
+
+## 336. 2026-11-29 09:22:37 JST
+
+```text
+Vivado has run. WNS seems to be negative. Since it is large, would a hierarchical design be better, placing and routing only the CPU core physically and fixing it as a cluster, then synthesizing, placing and routing the periphery? Or would it be better to synthesize the whole thing flat and place and route it? What do you think?
+```
