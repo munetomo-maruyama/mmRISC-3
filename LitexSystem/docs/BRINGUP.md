@@ -1019,3 +1019,42 @@ bitstream; nothing to regenerate, no Vivado run):
 
 All four can be run from this VM by me with J12, J13 and the FT2232H connected to it; otherwise please paste the
 consoles (minicom and OpenOCD) as they are.
+
+## 35. Section 34's check 1: the DRAM's latency and throughput on mmRISC-3, the simulation's model confirmed (2026-11-29)
+
+The author ran `run_dramlat.py` with section 34's `dramlat.bin` from this VM. The clock check: 10,000,093 CPU
+cycles in 20,000,160 sys cycles (50 MHz against 100 MHz). Against the simulation's model, the same programs
+(`SIM/CORE/lat/gen_chase.py`) on `OOO_CPU` at `-mlat 16 -mspread 5`, the model as used since step 2.5:
+
+| Chase, cycles a load | Board, mmRISC-3 | Model | mmRISC-2 on the board (section 27) |
+| --- | --- | --- | --- |
+| 4-64 KB (D$ hits) | **1.99-2.00** | | 2.12 (4-16 KB) |
+| 128 KB (the D$'s size) | 2.34 | | |
+| 192 KB | 25.58 | 24.29 | |
+| 256 KB | 33.49 | 32.50 | 11.00 (L2 hit) |
+| 384 KB | 38.84 | 38.58 | |
+| 512 KB (the L2's size) | **40.42** | 40.21 | |
+| 1 MB | 59.62 | 60.69 | |
+| 4-64 MB (the DRAM) | **60.31-60.51** | 61.15 (2 MB) | 31.90-32.17 |
+| linear 16 / 64 MB | **55.80 / 55.84** | 61.15 (2 MB) | 27.92 |
+
+| Throughput, 16 MB | Board, mmRISC-3 | Model (2 MB) | mmRISC-2 on the board |
+| --- | --- | --- | --- |
+| read, 8 loads a line | **44.22 / 44.10 MiB/s**, 69.0 cycles a line | 73.7 cycles a line (41.4 MiB/s) | 54.6 MiB/s, 55.9 cycles |
+| write, 8 stores a line | **54.17 MiB/s**, 56.3 cycles a line | | 62.5 MiB/s, 48.9 cycles |
+
+**What it says**:
+- **The model holds**: the random chase within about 1 cycle of the board from the L2 to the DRAM. 29.108's breakdown of a miss (43 cycles from the L2, 61 from the DRAM, the replay's 13 in it) was found on this model, and 29.108's option A was estimated on it, so both stand.
+- **The DRAM's row hits are what the model lacks**: the board's linear chase is 4.7 cycles under its random one, the model's the same as its random. The stream's 69.0 against 73.7 is about the same 4.7.
+- **An L2 hit costs about 40 cycles** on mmRISC-3 against mmRISC-2's 11. A DRAM miss costs 60.5 against 32. The DRAM adds about 20 cycles in both CPUs (mmRISC-2 21.2), so the difference is in the CPU's miss path: the replay, port 1's way round, the whole line before the try (29.108).
+- **A stream reads at 44 MiB/s** against mmRISC-2's 54.6. Each line's miss replays, so the lines do not overlap.
+- **The write is as before**: 54.2 MiB/s, the same as the BIOS's Memspeed (54.0).
+
+**Why the BIOS's Memspeed read is faster** (70.8 MiB/s, section 33):
+- Its loop, as compiled for mmRISC-3, has 4 loads into the same register and 32 bytes an iteration (`ld a5, 0/8/16/24(s0)`, `addi s0, s0, 32`, `bgeu`).
+- In the model (`gen_chase.py 2048 bios`, new) it takes **37.2 cycles a line**, against the stream's 73.7. That is with 2 replays a line (65,275 for 32,768 lines) against the stream's one.
+- So in this loop shape the next line's miss is already asked for when the replay flushes, and the misses overlap. In the stream's they do not.
+- On the board: 43.1 cycles a line against the model's 37.2. The model's memory takes overlapping requests without queuing, LiteDRAM through the crossing does not; a guess, not checked.
+- Which load asks for the line, and on which port, decides this. Option A's first part (a port 1 miss asks for its line itself) would touch it. To be followed with `SIM/CORE/lat/probe.sv` when option A is taken up.
+
+**Next**: section 34's checks 2-4 (the SD card, Ethernet, the debug port), from the author's results.

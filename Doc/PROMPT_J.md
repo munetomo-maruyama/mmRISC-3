@@ -14617,3 +14617,79 @@ litex>
 ```text
 Board checks first
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+ボードでの確認に使うファイルはすべてビルドしました。手順は`LitexSystem/docs/BRINGUP.md`の34節(日本語版あり)に書いてあります。ビットストリームは今のままで使え、Vivadoを回し直す必要はありません。ボード上の確認はまだ一つも実行していません。
+
+**用意したもの**(いずれも`LitexSystem/build3/`の下)
+- **`dramlat/dramlat.bin`**: DRAMのレイテンシとスループットを測るプログラムです。もともと64ビットで書いてあったので、ソースは変えずにmmRISC-3向けにビルドできました。TFTPで読み込むための`dramlat.json`も作りました。
+- **`demo/demo.bin`、`boot.json`、`mm3.json`**: LiteXのデモと、SDカード用とTFTP用の起動ファイルです。mmRISC-2用の`demo.bin`とは中身が違うので、カードとTFTPサーバーのファイルは差し替えが必要です。
+
+**確認の手順**(CPU RESETの後、`litex>`の状態で始めます)
+1. **DRAMの測定**: J13をこのVMにつなぎ、minicomを閉じてから、LiteXのPython環境(`source ../mmRISC-2/LitexRocket/.venv/bin/activate`)で次を実行します。1分ほどで終わります。
+   ```bash
+   python3 LitexSystem/scripts/run_dramlat.py LitexSystem/build3/dramlat/dramlat.bin 0x80000000 dramlat3.log
+   ```
+   - minicomを使う場合は、手順3のコピーの後で`eth_dhcp`、`netboot dramlat.json`でも実行できます。
+2. **SDカード**: Macからカードのルートに`demo.bin`と`boot.json`を書き込みます。`litex>`で`sdcard_init`、`sdcardboot`と打ち、`Liftoff!`のあとデモのプロンプトが出れば成功です。続けて何も押さずにCPU RESETし、BIOSが自分でカードから起動するかも見てください。
+3. **Ethernet**: このVMで次を実行します(sudoが必要です)。
+   ```bash
+   sudo mkdir -p /srv/tftp/mm3
+   ```
+   ```bash
+   sudo cp LitexSystem/build3/demo/demo.bin LitexSystem/build3/dramlat/dramlat.bin /srv/tftp/mm3/
+   ```
+   ```bash
+   sudo cp LitexSystem/build3/demo/mm3.json LitexSystem/build3/dramlat/dramlat.json /srv/tftp/
+   ```
+   そのあと`litex>`で`eth_dhcp`、`ping 192.168.0.42`、`netboot mm3.json`と打ちます。
+4. **デバッグポート**: 手順2.4と同じ4つのケース(JTAG / cJTAG × 認証なし・あり)を、`openocd -f openocd/nexys_jtag.cfg -f scripts/jtag_check.tcl`などでmmRISC-3に対して実行します。
+
+devにpushしてあり(d2e181d)、Ref/以下のファイルは含まれていません。
+
+確認はご自身で実行しますか(「I'll run them」)、それともJ12・J13・FT2232HをこのVMにつないでいただいて、私がこのVMから実行しましょうか(「Run from the VM」)?
+<!-- /answer -->
+
+## 342. 2026-11-29 14:47:33 JST
+
+```text
+まずは、No.1の結果から。
+
+<pasted_content id="6b8c">
+taka@ubuntu:/media/psf/Home/Documents/CQ/RISCV/mmRISC/mmRISC-3$ source ../mmRISC-2/LitexRocket/.venv/bin/activate
+(.venv) taka@ubuntu:/media/psf/Home/Documents/CQ/RISCV/mmRISC/mmRISC-3$ python3 LitexSystem/scripts/run_dramlat.py LitexSystem/build3/dramlat/dramlat.bin 0x80000000 dramlat3.log
+[run_dramlat] loading dramlat.bin (4672 bytes) at 0x80000000
+Executing booted program at 0x80000000
+
+--============== Liftoff! ==============--
+
+DRAMLAT: pointer chase and throughput from the main RAM
+clock: 10000093 CPU cycles in 20000160 sys cycles (sys 100000000 Hz)
+lat random        4 KB  1.99 cycles/load
+lat random        8 KB  2.00 cycles/load
+lat random       12 KB  1.99 cycles/load
+lat random       16 KB  1.99 cycles/load
+lat random       32 KB  2.00 cycles/load
+lat random       64 KB  2.00 cycles/load
+lat random      128 KB  2.34 cycles/load
+lat random      192 KB  25.58 cycles/load
+lat random      256 KB  33.49 cycles/load
+lat random      384 KB  38.84 cycles/load
+lat random      512 KB  40.42 cycles/load
+lat random     1024 KB  59.62 cycles/load
+lat random     4096 KB  60.31 cycles/load
+lat random    16384 KB  60.47 cycles/load
+lat random    65536 KB  60.51 cycles/load
+lat linear    16384 KB  55.80 cycles/load
+lat linear    65536 KB  55.84 cycles/load
+bw  read      16384 KB  44.22 MiB/s  (69.00 cycles/line)
+bw  write     16384 KB  54.17 MiB/s  (56.33 cycles/line)
+bw  read      16384 KB  44.10 MiB/s  (69.18 cycles/line)
+DRAMLAT DONE
+
+[run_dramlat] done
+(.venv) taka@ubuntu:/media/psf/Home/Documents/CQ/RISCV/mmRISC/mmRISC-3$
+</pasted_content id="6b8c">
+```

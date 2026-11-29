@@ -6842,3 +6842,15 @@ done.** Memspeed over 16 MiB: write 54.0 MiB/s, read 70.8 MiB/s, about 43 CPU cy
 read was its uncached fetch from the ROM; mmRISC-3's I$ caches the ROM. That is about the L2 hit of 29.108's model
 (42.7 cycles), against its 73.7 for a stream from the DRAM. 29.108's option A was judged on those figures, so the
 board's own miss cost is to be measured first (`software/dramlat` built for RV64).
+
+### 29.113 The memory model against the board: dramlat on mmRISC-3 (2026-11-29)
+
+`software/dramlat` on the board with mmRISC-3 (`LitexSystem/docs/BRINGUP.md` 35) against the same programs on
+`OOO_CPU` at `-mlat 16 -mspread 5`: the random chase within about 1 cycle from 192 KB to the DRAM (512 KB: board
+40.42, model 40.21; the DRAM: 60.3-60.5 against 61.15). **29.108's breakdown and option A's estimate stand on a model
+the board confirms.** The model lacks the DRAM's row hits: the linear chase is 55.8 on the board, 61.15 in the model,
+and the stream 69.0 against 73.7 cycles a line (44.2 MiB/s, mmRISC-2 54.6). The BIOS Memspeed's read loop (4 loads into
+one register, 32 bytes an iteration; `gen_chase.py <KB> bios`, new): 37.2 cycles a line in the model, 43.1 on the
+board, with 2 replays a line. In that loop shape the next line's miss is asked for before the replay's flush and the
+misses overlap; in the stream's they do not. Which load asks for the line, on which port, decides it; option A's port 1
+part touches it, to be followed with `probe.sv` when option A is taken up.

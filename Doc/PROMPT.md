@@ -13893,3 +13893,77 @@ Next, the three points above and the `dramlat` measurement on the board first ("
 ```text
 Board checks first
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+I built everything for the board checks. The procedure is in section 34 of `LitexSystem/docs/BRINGUP.md` (with its Japanese version). The bitstream can stay as it is; no new Vivado run is needed. None of the board checks has been run yet.
+
+**What I prepared** (all under `LitexSystem/build3/`)
+- **`dramlat/dramlat.bin`**: the program that measures the DRAM's latency and throughput. It was written in 64 bits from the start, so it built for mmRISC-3 without changing the source. Also `dramlat.json`, to load it by TFTP.
+- **`demo/demo.bin`, `boot.json`, `mm3.json`**: LiteX's demo and the boot files for the SD card and TFTP. Its content differs from mmRISC-2's `demo.bin`, so the files on the card and on the TFTP server need replacing.
+
+**The procedure** (starting at `litex>` after CPU RESET)
+1. **The DRAM measurement**: connect J13 to this VM, close minicom, then in LiteX's Python environment (`source ../mmRISC-2/LitexRocket/.venv/bin/activate`) run the following. It takes about a minute.
+   ```bash
+   python3 LitexSystem/scripts/run_dramlat.py LitexSystem/build3/dramlat/dramlat.bin 0x80000000 dramlat3.log
+   ```
+   - With minicom, it can also be run by `eth_dhcp` and `netboot dramlat.json` after step 3's copy.
+2. **The SD card**: write `demo.bin` and `boot.json` into the card's root from the Mac. At `litex>`, `sdcard_init` then `sdcardboot`; success is the demo's prompt after `Liftoff!`. Then press CPU RESET with nothing else and see whether the BIOS boots from the card by itself.
+3. **Ethernet**: on this VM (needs sudo):
+   ```bash
+   sudo mkdir -p /srv/tftp/mm3
+   ```
+   ```bash
+   sudo cp LitexSystem/build3/demo/demo.bin LitexSystem/build3/dramlat/dramlat.bin /srv/tftp/mm3/
+   ```
+   ```bash
+   sudo cp LitexSystem/build3/demo/mm3.json LitexSystem/build3/dramlat/dramlat.json /srv/tftp/
+   ```
+   Then at `litex>`: `eth_dhcp`, `ping 192.168.0.42`, `netboot mm3.json`.
+4. **The debug port**: step 2.4's four cases (JTAG / cJTAG × without / with authentication) on mmRISC-3, with `openocd -f openocd/nexys_jtag.cfg -f scripts/jtag_check.tcl` and the like.
+
+Pushed to dev (d2e181d), no file under Ref/.
+
+Will you run the checks yourself ("I'll run them"), or connect J12, J13 and the FT2232H to this VM and have me run them from here ("Run from the VM")?
+<!-- /answer -->
+
+## 342. 2026-11-29 14:47:33 JST
+
+```text
+First, the results of No. 1.
+
+taka@ubuntu:/media/psf/Home/Documents/CQ/RISCV/mmRISC/mmRISC-3$ source ../mmRISC-2/LitexRocket/.venv/bin/activate
+(.venv) taka@ubuntu:/media/psf/Home/Documents/CQ/RISCV/mmRISC/mmRISC-3$ python3 LitexSystem/scripts/run_dramlat.py LitexSystem/build3/dramlat/dramlat.bin 0x80000000 dramlat3.log
+[run_dramlat] loading dramlat.bin (4672 bytes) at 0x80000000
+Executing booted program at 0x80000000
+
+--============== Liftoff! ==============--
+
+DRAMLAT: pointer chase and throughput from the main RAM
+clock: 10000093 CPU cycles in 20000160 sys cycles (sys 100000000 Hz)
+lat random        4 KB  1.99 cycles/load
+lat random        8 KB  2.00 cycles/load
+lat random       12 KB  1.99 cycles/load
+lat random       16 KB  1.99 cycles/load
+lat random       32 KB  2.00 cycles/load
+lat random       64 KB  2.00 cycles/load
+lat random      128 KB  2.34 cycles/load
+lat random      192 KB  25.58 cycles/load
+lat random      256 KB  33.49 cycles/load
+lat random      384 KB  38.84 cycles/load
+lat random      512 KB  40.42 cycles/load
+lat random     1024 KB  59.62 cycles/load
+lat random     4096 KB  60.31 cycles/load
+lat random    16384 KB  60.47 cycles/load
+lat random    65536 KB  60.51 cycles/load
+lat linear    16384 KB  55.80 cycles/load
+lat linear    65536 KB  55.84 cycles/load
+bw  read      16384 KB  44.22 MiB/s  (69.00 cycles/line)
+bw  write     16384 KB  54.17 MiB/s  (56.33 cycles/line)
+bw  read      16384 KB  44.10 MiB/s  (69.18 cycles/line)
+DRAMLAT DONE
+
+[run_dramlat] done
+(.venv) taka@ubuntu:/media/psf/Home/Documents/CQ/RISCV/mmRISC/mmRISC-3$
+```
