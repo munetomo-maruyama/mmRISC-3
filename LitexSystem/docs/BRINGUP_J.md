@@ -662,3 +662,27 @@ J12、J13、FT2232HをこのVMにつないでいただければ、4つとも私�
 - どのロードがどのポートでラインを要求するかで、これが決まります。案Aの最初の部分(ポート1のミスが自分でラインを要求する)はここに関わります。案Aに取りかかるときに`SIM/CORE/lat/probe.sv`で追います。
 
 **次**: 34節の確認2から4(SDカード、Ethernet、デバッグポート)を、作者の結果から。
+
+## 36. 34節の確認2から4: mmRISC-3でSDカード、Ethernet、デバッグポート(2026-11-29)
+
+**作者の実行**: 確認2、3、4はOK(SDカードからの起動、DHCPとTFTP、デバッグポートの4つのケース)。
+
+**確認2と3をこのVMからもう一度**(作者の依頼)。J13のUARTを**`scripts/board_check.py`**(今回新設)で操作し、minicomは閉じた状態で:
+
+| 確認 | 内容 | 結果 |
+| --- | --- | --- |
+| 2a | `litex>`で`sdcard_init`、`sdcardboot` | `Initialize SDCard: OK`。`Booting from boot.json...`、`Copying demo.bin to 0x80000000 (5784 bytes)`、`Liftoff!`、デモのプロンプト、`help`に応答: **PASS** |
+| 2b | デモの`reboot`、何も押さない | バナー、Memtest OK、シリアルブートの`Timeout`、`Booting from SDCard in SD-Mode...`、同じ読み込み、`Liftoff!`、デモ: **BIOSが自分でカードから起動、PASS** |
+| 3 | `litex>`で`eth_dhcp`、`ping 192.168.0.42`、`netboot mm3.json` | `Local IP: 192.168.0.10`。`32 bytes from 192.168.0.42: icmp_seq=1`。`Remote IP: 192.168.0.42`、`Copying mm3/demo.bin to 0x80000000... (5784 bytes)`、`Liftoff!`、デモ、`help`に応答: **PASS** |
+| 3b | `netboot dramlat.json` | `Copying mm3/dramlat.bin to 0x80000000... (4672 bytes)`、dramlatが`DRAMLAT DONE`まで。数字はすべて35節(シリアルブート)と0.04以内: **PASS** |
+
+`BOARD CHECK RESULT : PASS`。2回実行し、コミットした版でもう1回実行しました。
+
+**メモ**:
+- **スクリプトの1回目は14項目のうち6項目がFAILでしたが、原因はスクリプトで、ボードではありません。** BIOSのプロンプトは`litex` ESC`[0m` `>`なので、そのままの`litex>`では一致しませんでした。その回のログを見ると、中身は同じくPASSです(`Initialize SDCard: OK`、pingの応答、毎回`litex>`に到達)。スクリプトは色のコードを取り除いてから照合するように直しました。
+- **SDカードのDMAは新しい経路で動きます**: LiteSDCardの`block2mem`が`CPU_TOP`のDMAポートとD$を通ってSRAMのBIOSのバッファ(FatFsのセクタ、`boot.json`)へ、続いて`demo.bin`をメインRAMへ。
+- **起動時のBIOS自身のMemspeed**(2 MiB)は、読み出しが起動ごとに58.7から72.7 MiB/sまで変わり、書き込みは毎回53.0でした。読み出しループはミスを重ねるので(35節)、その重なり方がループの前のキャッシュの中身で変わるのかもしれません。調べていません。
+
+**34節の確認は完了**: DRAMの測定(35)、SDカード、Ethernet(DHCP、ping、TFTP)、デバッグポート(作者の4ケース)を、mmRISC-2が手順2.3と2.4で確かめたのと同じようにmmRISC-3で確認しました。
+
+**次**(作者の選択): 29.108の案A(ミスの経路。Vivado実行を別に取って)か、ボードでLinux(手順3)か。

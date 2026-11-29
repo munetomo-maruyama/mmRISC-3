@@ -13967,3 +13967,43 @@ DRAMLAT DONE
 [run_dramlat] done
 (.venv) taka@ubuntu:/media/psf/Home/Documents/CQ/RISCV/mmRISC/mmRISC-3$
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+I analysed No. 1 (dramlat). **The simulation's memory model matches the board's measurement within about 1 cycle.**
+
+**Pointer chase** (cycles a load)
+
+| Size | Board (mmRISC-3) | Model | mmRISC-2 (board) |
+|---|---|---|---|
+| 4-64 KB (D$ hits) | **2.00** | | 2.12 |
+| 256 KB | 33.49 | 32.50 | 11.00 |
+| 512 KB (the L2's size) | **40.42** | 40.21 | |
+| 4-64 MB (DRAM) | **60.3-60.5** | 61.15 | 32 |
+| Sequential 16 / 64 MB | 55.8 | 61.15 | 27.9 |
+
+**Throughput** (16 MB): read **44.2 MiB/s** (69.0 cycles a line; the model 73.7), write 54.2 MiB/s. mmRISC-2 read at 54.6 MiB/s.
+
+**What it shows**
+- **The model is confirmed.** The breakdown of a miss (29.108) and the estimate of the miss-path improvement (option A) both came from this model, so both stand.
+- **mmRISC-3's slowness is in the CPU's miss path.** An L2 hit costs about 40 cycles, nearly four times mmRISC-2's 11. The DRAM adds about 20 cycles in both CPUs, no difference there. The causes are the replay, port 1's way round, and waiting for the whole line before the retry.
+- **The only thing the model lacks is the DRAM's row hits.** Consecutive accesses to the same row are about 5 cycles faster on the board. That also explains the stream's 69.0 against 73.7.
+
+**Why the BIOS's mem_speed was as fast as 70.8 MiB/s**
+- The reason is the loop's shape. The BIOS loop as compiled for mmRISC-3 is "4 loads into the same register, 32 bytes an iteration".
+- Added to the simulation (`gen_chase.py`'s new `bios`), it takes 37.2 cycles a line, half of dramlat's loop.
+- In this shape the next line's miss is already asked for before the replay happens, so the misses overlap. In dramlat's loop they do not.
+- On the board it is 43.1 cycles, a little slower than the model. My guess is that overlapping requests wait in LiteDRAM, not checked.
+- Which load asks for the line on which port decides this difference, and option A's port 1 part is exactly there. To be followed in detail when option A is taken up.
+
+Recorded in section 35 of `LitexSystem/docs/BRINGUP.md`, `Plan/OOC.md` 29.113 (both with Japanese versions) and STRATEGY; pushed to dev (20b915c), no file under Ref/.
+
+Waiting for the results of No. 2 (the SD card) to No. 4 (the debug port).
+<!-- /answer -->
+
+## 343. 2026-11-29 15:02:20 JST
+
+```text
+No. 2, No. 3 and No. 4 were all OK on my side. Could you also run No. 2 and No. 3 — not No. 4, the debugger — from your side to check them?
+```

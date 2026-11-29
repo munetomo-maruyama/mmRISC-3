@@ -6854,3 +6854,10 @@ one register, 32 bytes an iteration; `gen_chase.py <KB> bios`, new): 37.2 cycles
 board, with 2 replays a line. In that loop shape the next line's miss is asked for before the replay's flush and the
 misses overlap; in the stream's they do not. Which load asks for the line, on which port, decides it; option A's port 1
 part touches it, to be followed with `probe.sv` when option A is taken up.
+
+### 29.114 The SD card, Ethernet and the debug port on mmRISC-3 (2026-11-29)
+
+`LitexSystem/docs/BRINGUP.md` 36: the author's run of BRINGUP 34's checks 2-4 OK; checks 2 and 3 again from this VM
+by `LitexSystem/scripts/board_check.py` (new): `sdcardboot`, the boot from the card by itself, `eth_dhcp`, `ping`,
+`netboot mm3.json`, and dramlat by TFTP (the same figures as 29.113): PASS. LiteSDCard's DMA through `CPU_TOP`'s DMA
+port and the D$ works on the board. Before Linux: option A of 29.108, or step 3 directly.

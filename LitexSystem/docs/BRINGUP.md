@@ -1058,3 +1058,30 @@ cycles in 20,000,160 sys cycles (50 MHz against 100 MHz). Against the simulation
 - Which load asks for the line, and on which port, decides this. Option A's first part (a port 1 miss asks for its line itself) would touch it. To be followed with `SIM/CORE/lat/probe.sv` when option A is taken up.
 
 **Next**: section 34's checks 2-4 (the SD card, Ethernet, the debug port), from the author's results.
+
+## 36. Section 34's checks 2-4: the SD card, Ethernet and the debug port on mmRISC-3 (2026-11-29)
+
+**The author's run**: checks 2, 3 and 4 OK (the SD card's boot, TFTP with DHCP, the debug port's four cases).
+
+**Checks 2 and 3 again from this VM** (the author asked for it), J13's UART driven by
+**`scripts/board_check.py`** (new, from this run), minicom closed:
+
+| Check | What | Result |
+| --- | --- | --- |
+| 2a | `litex>`: `sdcard_init`, `sdcardboot` | `Initialize SDCard: OK`; `Booting from boot.json...`, `Copying demo.bin to 0x80000000 (5784 bytes)`, `Liftoff!`, the demo's prompt, `help` answered: **PASS** |
+| 2b | the demo's `reboot`, nothing pressed | the banner, Memtest OK, the serial boot's `Timeout`, `Booting from SDCard in SD-Mode...`, the same load, `Liftoff!`, the demo: **the BIOS boots from the card by itself, PASS** |
+| 3 | `litex>`: `eth_dhcp`, `ping 192.168.0.42`, `netboot mm3.json` | `Local IP: 192.168.0.10`; `32 bytes from 192.168.0.42: icmp_seq=1`; `Remote IP: 192.168.0.42`, `Copying mm3/demo.bin to 0x80000000... (5784 bytes)`, `Liftoff!`, the demo, `help` answered: **PASS** |
+| 3b | `netboot dramlat.json` | `Copying mm3/dramlat.bin to 0x80000000... (4672 bytes)`, dramlat to `DRAMLAT DONE`, every figure within 0.04 of section 35's (serial boot): **PASS** |
+
+`BOARD CHECK RESULT : PASS`, run twice, and once more as committed.
+
+**Notes**:
+- **The first run of the script FAILed 6 of its 14 lines, from the script, not the board.** The BIOS's prompt is `litex` ESC`[0m` `>`, so a plain `litex>` never matched. The log of that run shows the same PASSes in substance (`Initialize SDCard: OK`, the ping's reply, `litex>` reached each time). The script now matches with the colour codes taken out.
+- **The SD card's DMA works through the new path**: LiteSDCard's `block2mem` through `CPU_TOP`'s DMA port and the D$, into the BIOS's buffers in the SRAM (FatFs's sectors, `boot.json`), then `demo.bin` into the main RAM.
+- **The BIOS's own Memspeed at boot** (2 MiB) read 58.7 to 72.7 MiB/s from boot to boot, the write 53.0 each time. The read loop overlaps its misses (section 35), and how much they overlap may depend on what the caches hold before it; not looked into.
+
+**Section 34's checks done**: the DRAM measured (35), the SD card, Ethernet (DHCP, ping, TFTP) and the debug port
+(the author's four cases) on mmRISC-3, the same as mmRISC-2 had at steps 2.3 and 2.4.
+
+**Next** (the author's choice): 29.108's option A (the miss path, with its own Vivado run), or Linux on the board
+(step 3).
