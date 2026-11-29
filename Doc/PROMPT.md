@@ -14373,3 +14373,86 @@ Next, go on to preparing the stress test ("Stress test next"), or stop here for 
 ```text
 Stress test next
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+A 10-minute trial is running first (with the wait for the random generator's seeding, about 20 minutes in all). I will continue once it is done.
+<!-- /answer -->
+
+## 355. 2026-11-29 21:40:17 JST
+
+```text
+What is the situation now?
+```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The 10-minute trial is over. **There was not a single data error, but the board was stopped for about 24 minutes in the middle.** Until this is understood, gate S3's 120-minute run is held.
+
+**The trial's results**
+
+| Check | Rounds | OK | NG |
+|---|---|---|---|
+| Memory (64 MB) | 12 | 12 | 0 |
+| SD card (2 MB written and read back) | 20 | 20 | 0 |
+| Network (a 15 MB TFTP transfer) | 3 | 2 | 1 (timeout) |
+
+No kernel warning was printed. The one network NG is a timeout caused by the stop below.
+
+**What happened on the way**
+- From about 21:17, when the trial started, the console stopped answering. Unlike last time, the network did not answer either (neither ping nor telnet got through).
+- Looking at the CPU by JTAG at about 21:40, the kernel was going round inside the timer interrupt's handling with interrupts masked. The next timer was not set.
+  - It looks as if it tried to catch up on delayed timer ticks and could not get out of that loop.
+  - Why it fell behind, and why it could not get out, are not known yet.
+- About a minute after that JTAG look, at 21:41, the board came back by itself. It printed the trial's results and `reboot` worked normally. The board's clock had advanced correctly.
+- Whether stopping and resuming by JTAG triggered the recovery is not known.
+
+**Where I suspect**
+- mmRISC-2 passed the same stress test for 240 minutes with the same kernel. I think mmRISC-3's timer hardware should be suspected before the software.
+  - The candidates: the `time` CSR, Sstc's `stimecmp`, raising and delivering the timer interrupt (STIP), and the CLINT's `mtime` through the crossing.
+- Last time's silent console (about 16:40) is probably the same kind of problem.
+
+Recorded in section 43 of `LitexSystem/docs/BRINGUP.md`, `Plan/OOC.md` 29.121 (both with Japanese versions) and STRATEGY. Including the new `LitexSystem/scripts/stress_board.py`, pushed to dev (1016124). No file under Ref/. The board is at `litex>`.
+
+Look into the stop's cause from the timer path ("Look into it"), or run the 120 minutes once first ("Run 120 min anyway")?
+<!-- /answer -->
+
+## 356. 2026-11-29 21:53:40 JST
+
+```text
+Look into it
+```
+
+<!-- answer -->
+**Claude Code's answer**
+
+I have paused just after starting the investigation.
+
+**What is known so far**
+- The kernel's timer setting is the periodic tick (`HZ_PERIODIC`, `HZ=100`, no high-resolution timers). So the `tick_handle_periodic` it was stuck in is not an unusual path but the normal tick handling itself.
+- This loop exits once the next tick's time is later than the present time. That it could not exit for 24 minutes means either the next time never caught up with the present, or one turn of the processing took 10 ms or more.
+- To tell which, I wrote `LitexSystem/scripts/tick_probe.tcl`. During a stop it reads these values by JTAG every few seconds and compares which advance and how:
+  - the `time` CSR and `stimecmp`
+  - `jiffies`
+  - `tick_next_period`
+  - the timer's `next_event` and `retries`
+- The kernel has no debug information, so the variables' addresses are given directly from the symbol table.
+
+**An apology**
+When I opened the UART to check the probe's addresses on a normally running Linux, it collided with minicom (opened about a minute before). My script had already sent `Ctrl-U`, Enter and `reboot` to the board's Linux shell. If you were working at the shell, the reboot may have interrupted it. I am sorry. I am not touching the UART now.
+
+**What comes next**
+1. Run the stress test again to reproduce the stop.
+2. Measure with `tick_probe.tcl` during the stop.
+3. From the result, narrow down whether the cause is in the hardware (`time`, `stimecmp`, the timer interrupt) or the processing is too heavy.
+
+Reproducing needs the UART. If you close minicom I will go ahead ("Minicom closed"). Or will you drive the board yourself ("I'll drive it")?
+<!-- /answer -->
+
+## 357. 2026-11-29 21:57:38 JST
+
+```text
+Minicom closed
+```

@@ -1333,3 +1333,55 @@ Interrupts: timer 56,110, eth0 80,204, litex-mmc 12,779, liteuart 1,359.
 - Whether the JTAG halt and resume ended the freeze is not known.
 
 **Gate S3's 120-minute run is held** until this is understood. The data the workers check was right in every round.
+
+## 44. The freeze looked into: a load at the ROB's head that never completes (2026-11-29)
+
+The author chose to look into section 43's freeze before the 120-minute run.
+
+**The kernel's tick**: mmRISC-2's kernel is built `HZ_PERIODIC`, `HZ=100`, without high-resolution timers. So
+`tick_handle_periodic` is the ordinary tick: it ends once the next tick it programs is still in the future, and
+otherwise loops, catching up.
+
+**New tools** (all from `LitexSystem/`):
+- `scripts/tick_probe.tcl`: halts a few times and reads `time`, `stimecmp`, `jiffies_64`, `tick_next_period` and the per-CPU `riscv_clock_event`'s `next_event`. The debug module reads physical memory only, so the kernel's addresses are turned into physical ones by hand.
+- `scripts/tick_watch.tcl`: reads `mtime` and `jiffies_64` every second through the system bus access, without halting.
+- `scripts/hang_dpc.tcl` with `openocd/nexys_jtag_raw.cfg` (`-defer-examine`, `poll off`): raw DMI scans. It watches `jiffies` through the system bus without halting, and when `jiffies` has stood still for 5 s it takes the snapshot:
+  - `dmstatus` first, before anything;
+  - one halt request;
+  - `dpc`, `dcsr`, CSRs and registers by abstract commands;
+  - a resume.
+- `scripts/board_shell.py`: commands on the board's Linux over J13.
+
+**What came out, in order**:
+1. **22:05, the second stress run**: `tick_probe.tcl` at the freeze found the tick 70 s behind (`next_event` 422.6 s against a clock of about 492 s), `stimecmp` disarmed, the hart inside the catch-up loop. **Within 3 s after that halt it had caught up all 73 s** (`jiffies` +7,300), at about 0.4 ms a turn, and ran normally from then on. Section 43's freeze had likewise ended a minute after the JTAG look, which is how long catching up 24 minutes takes.
+2. **22:10, the halt-free watch**: `jiffies` stopped completely at 22:10:14 and stood still for 28 minutes. Throughout, the system bus reads (which go through the D$'s miss handler, as the SD card's DMA does) worked every second without an error, so the miss handler was not stuck. What ended it was OpenOCD's own examine, which halts the hart for a moment when it connects. So **any halt request ends a freeze**, and only that does.
+3. **An artifact of my own on the way**: a boot hung right after the BIOS's `Liftoff!`, before OpenSBI's banner. The hart was halted in debug mode, `dcsr` cause 1 (`ebreak`) at OpenSBI's semihosting probe (`slli x0,x0,0x1f; ebreak; srai x0,x0,7`), with `dcsr.ebreakm/s/u` set.
+   - OpenOCD sets those bits when it examines the hart and does not clear them on exit; a CPU reset does.
+   - My test session had examined the hart, and the BIOS then booted without a reset in between.
+   - **After an OpenOCD session, the board must be reset before Linux is booted.** Otherwise OpenSBI's probe hangs, and any `ebreak` in the kernel (`WARN`, `BUG`) would halt the hart silently.
+   - The FPGA was loaded again, and from then on only the raw script was used during runs.
+4. **23:41, the freeze caught at its moment** (`hang_dpc.tcl`, the 60-minute run, about 6 minutes into the stress, no halt before):
+
+| | |
+| --- | --- |
+| `dmstatus` before the halt | allrunning 1: **the hart was running**, not halted |
+| `dpc` | 0xffffffff80013e8a in `__fstate_restore` (called from `__schedule`): **`lw t0,256(a0)`**, the task's saved `fcsr` from its `task_struct` (0xffffffd6014cb068, ordinary cacheable memory), the first instruction after the address arithmetic, before `csrs sstatus` and the 32 `fld` |
+| `dcsr` | cause 3 (the halt request), S mode |
+| `mstatus` | SIE 0 (a context switch, interrupts masked) |
+| `mip` / `mie` | STIP and SEIP pending (0x220); STIE and SEIE enabled |
+| `stimecmp` / `time` | 0x0b5518af / 0x0b81cb59: the tick 5.9 s overdue |
+| `scause` | 8 (the last trap a system call from user mode) |
+| after the resume | `jiffies` caught up and ran at 100 a second again |
+
+**So**:
+- The freeze is **a load at the ROB's head that never completes**. With interrupts masked nothing else can flush it. `OOO_SYS` / `OOO_TRAP` take no interrupt while the head's non-speculative µop has issued, so an issued load blocks an interrupt even with them enabled.
+- A debug halt request does flush it: the load runs again and completes, and the kernel catches up on its ticks.
+- That is a fault in the core's D$ miss path, `OOO_LSU4` (its replays, port 1's way round through port 0) with `OOO_DMISS2`. Probably the event a waiting load is woken by is lost, under this mix of traffic: the SD card's DMA through the D$ (`OOO_DMISS2` serves it before the core's own misses), the network's uncached reads, and the memory worker's streams.
+- The lock-step regression never ran DMA at the same time as the core's misses, which is where it would show.
+- mmRISC-2's 240-minute run had a different core; the kernel and the rest are the same.
+
+**Next, proposed**:
+1. On the board, the stress workers one at a time (`stress.sh`'s sd, net, mem separately), with `hang_dpc.tcl` watching, to name the traffic that sets it off.
+2. In simulation, a bench of `CPU_TOP` with the core's loads and stores over lines that DMA reads and writes at the same time, a hang counted as a load not completing within a bound. Then the fix found there, the whole regression, and a Vivado run.
+
+Gate S3's 120-minute run stays held.

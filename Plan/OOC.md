@@ -6917,3 +6917,15 @@ no ARP). By JTAG, the kernel was in its periodic tick handler with interrupts ma
 loop catching up on ticks; it came back by itself about a minute after the JTAG look. mmRISC-2 ran the same test 240
 minutes with the same kernel, so mmRISC-3's timer path comes first (the `time` CSR, Sstc's `stimecmp`, STIP, the CLINT
 through the crossing). Gate S3's 120-minute run held.
+
+### 29.122 The freeze: a load at the ROB's head that never completes (2026-11-29)
+
+`LitexSystem/docs/BRINGUP.md` 44: caught at its moment by raw DMI scans (`LitexSystem/scripts/hang_dpc.tcl`, no halt
+before; OpenOCD's own examine halts, and any halt request ends the freeze): the hart running, `dpc` at
+`__fstate_restore`'s `lw t0,256(a0)` (a cacheable load from a `task_struct`) in a context switch with interrupts masked,
+STIP and SEIP pending, the tick 5.9 s overdue; a halt flushes it, the load runs again, the kernel catches up. So
+`OOO_LSU4` / `OOO_DMISS2` leave an issued load waiting for good under the stress test's mix (the SD card's DMA through the
+D$, which `OOO_DMISS2` serves before the core's misses; uncached network reads; memory streams); an issued head µop blocks
+interrupts too. Not seen in lock-step: DMA never ran there alongside the core's misses. Next: the workers one at a time on
+the board; a `CPU_TOP` bench with DMA and the core on the same lines. Also: OpenOCD leaves `dcsr.ebreakm/s/u` set, so
+OpenSBI's semihosting probe hangs unless the board is reset after an OpenOCD session.
