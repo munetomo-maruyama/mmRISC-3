@@ -14236,3 +14236,36 @@ Recorded in section 39 of `LitexSystem/docs/BRINGUP.md`, `Plan/OOC.md` 29.117 (b
 ```text
 I have set up the board.
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+**Step 3.1's gate is passed. Linux boots from the SD card in J3 to BusyBox's shell.** The root file system is in an initramfs loaded from the card (in RAM).
+
+**What I did first**
+After the power came back, the FPGA was running Digilent's demo from its flash, since the bitstream is lost at power-off. So I loaded section 32's bitstream again from this VM over J12. J13's UART had changed its number to `/dev/ttyUSB2`, but the scripts find it by name, so they worked as they were.
+
+**What was confirmed**
+- **The boot by itself**: with nothing pressed after the load, the BIOS booted Linux from the card's `boot.json` on its own. When the script started, the shell was already there.
+- **The boot by `sdcardboot`**: the shell came 15 seconds after the command. With TFTP it took about 2 minutes, so the card is much faster.
+- **The card's files**: the md5s of the 4 files all match the ones copied on the Mac.
+- **Others**: `uname`, the CPU's information, the memory size, writing and reading back a file on the root, and `reboot` back to `litex>` all PASS.
+
+**There were 2 FAILs, neither of them mmRISC-3's problem**
+- **Ethernet**: there was no link. The PHY's registers show the link down and no partner. In the BIOS too DHCP and ARP fail, so it is the cable or the switch port. The same Ethernet worked in this evening's boot (A).
+- **Where the root is**: this card layout puts the root in RAM by design, but the script FAILed it as "not on the card's second partition". It now decides the root's place from the kernel's command line.
+
+**What is still left**
+- The layout with the root on the card's second partition (ext4) is not done yet. The second partition is still part way through its deletion.
+- Last time's silent console did not appear this time. But it ran only a short while, so it stays open.
+
+Recorded in section 40 of `LitexSystem/docs/BRINGUP.md`, `Plan/OOC.md` 29.118 (both with Japanese versions), STRATEGY and the READMEs; pushed to dev (5366646), no file under Ref/.
+
+Could you check the Ethernet cable? Once it is connected, I will run the check again for a full PASS. Have you connected the cable ("Cable connected"), or skip Ethernet this time ("Skip Ethernet")?
+<!-- /answer -->
+
+## 351. 2026-11-29 20:47:04 JST
+
+```text
+Cable connected
+```

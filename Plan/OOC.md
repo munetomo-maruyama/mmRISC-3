@@ -6895,3 +6895,9 @@ card by itself, Linux to BusyBox's shell 15 s after `sdcardboot`, the checks as 
 (the root in an initramfs from the card; the root on the card's ext4 left for later). Ethernet had no link this time
 (the PHY: link down, no partner; the BIOS alike), the cable or the switch port. `linux_check.py` takes the root's place
 from `/proc/cmdline`.
+
+### 29.119 Step 3.1's gate, every check PASS (2026-11-29)
+
+`LitexSystem/docs/BRINGUP.md` 41: with the Ethernet cable reconnected, Linux from the SD card: all 14 checks PASS
+(DHCP lease, ping, the root in the initramfs, reboot). BusyBox's shell 6 s after `sdcardboot` (the card loads 16.5 MB in
+about 3 s; section 40's 15 s included udhcpc's retries with no link).

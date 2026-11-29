@@ -1245,3 +1245,17 @@ open.
 
 **Next**: the Ethernet cable, then `linux_check.py ... sdcard` once more for a clean PASS. Then step 3.2 (Ethernet
 under Linux), the root on the card's second partition, and the console's silence under a long run.
+
+## 41. Step 3.1 C again with the cable: every check PASS (2026-11-29)
+
+The author reconnected the Ethernet cable. `linux_check.py linux_c.log sdcard` once more, with section 40's fix
+(the root's place from `/proc/cmdline`): **`LINUX CHECK RESULT : PASS`, all 14 lines.**
+- `sdcardboot`: the three files from the card, `Liftoff!`, `Run /init` at 2.34 s, **BusyBox's shell 6 s after the command**.
+  - Section 40's 15 s included udhcpc's three unanswered discovers with no link (about 9 s before the shell).
+  - So the card loads the 16.5 MB in about 3 s, against about 2 minutes by the BIOS's TFTP (section 38). Section 40's "about 8 times as fast" was wrong; it is about 40 times.
+- Ethernet: `lease of 192.168.0.10 obtained from 192.168.0.1`, eth0 RX 7 packets without errors, `192.168.0.42 is alive!`.
+- The root: `rootfs / rootfs rw` (the initramfs, as the command line asks); a file written and read back; `reboot` back to `litex>`.
+- The card's second partition, looked at read-only: the kernel replayed its journal again, since it was mounted when the board was powered off in section 39. Only `lost+found`, `usr` and `var` are left, so section 39's deletion had got that far.
+
+**Step 3.1's gate stands with every check passed.** Left for later, as section 40 says: the root on the card's ext4,
+and section 39's silent console under a long run.

@@ -5920,3 +5920,7 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 ### 29.118 手順3.1の関門を通過: SDカードからLinux(2026-11-29)
 
 `LitexSystem/docs/BRINGUP_J.md` 40: カードの第1パーティションをMacから書き込み(`build3/linux/sdcard_initrd/`: `Image`、`fw_jump_initrd.bin`、`initrd.cpio.gz`、`boot.json`)、32節のビットストリームを書き込み直して: BIOSは自分でカードから起動、`sdcardboot`から15秒でBusyBoxのシェル、確認はAと同じ、リブート。**手順3.1の関門を通過**(ルートはカードからのinitramfs。カードのext4にルートを置く構成は後に残す)。今回はEthernetのリンクがありませんでした(PHY: リンクダウン、相手なし。BIOSでも同じ)。ケーブルかスイッチのポートです。`linux_check.py`はルートの場所を`/proc/cmdline`で判断します。
+
+### 29.119 手順3.1の関門、全項目PASS(2026-11-29)
+
+`LitexSystem/docs/BRINGUP_J.md` 41: Ethernetのケーブルをつなぎ直して、SDカードからLinux: 14項目すべてPASS(DHCPのリース、ping、initramfsのルート、リブート)。`sdcardboot`から6秒でBusyBoxのシェル(カードは16.5 MBを約3秒で読み込む。40節の15秒にはリンクがない状態でのudhcpcの再試行が含まれていた)。

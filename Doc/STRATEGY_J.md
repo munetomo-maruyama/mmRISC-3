@@ -229,7 +229,7 @@ DDR3が決めるのはLiteXのクロックで、CPUのクロックではない�
 
 | # | 作業 | 終わりの条件 |
 |---|---|---|
-| 3.1 | OpenSBI、デバイスツリー(512 MiB、新しいCSRマップ)、LiteEth / LiteSDCardを含むカーネル(まずmmRISC-2で、2.4のあと)。**2026-11-29に準備**(`LitexSystem/docs/BRINGUP_J.md` 37): mmRISC-2のカーネル、OpenSBI、BusyBox。`software/boot/mmrisc3_nexys.dts`、`scripts/build_linux.sh`、`scripts/linux_check.py`。A initramfsをTFTPで、B ルートをカードに、C すべてカードから。**Aは2026-11-29に完了**(BRINGUP 38): ボードで最初の試みでBusyBoxのシェルまで、Ethernet、SDカード、リブート。**Cも完了、関門を通過 2026-11-29**(BRINGUP 40): カードの第1パーティションをMacから、BIOSが自分で起動、`sdcardboot`から15秒でBusyBoxのシェル(ルートはカードからのinitramfs。カードのext4にルートを置く構成は後に残す)。未解決: 長時間動かしたときのコンソールの無応答(BRINGUP 39) | J3からBusyBoxまで起動 |
+| 3.1 | OpenSBI、デバイスツリー(512 MiB、新しいCSRマップ)、LiteEth / LiteSDCardを含むカーネル(まずmmRISC-2で、2.4のあと)。**2026-11-29に準備**(`LitexSystem/docs/BRINGUP_J.md` 37): mmRISC-2のカーネル、OpenSBI、BusyBox。`software/boot/mmrisc3_nexys.dts`、`scripts/build_linux.sh`、`scripts/linux_check.py`。A initramfsをTFTPで、B ルートをカードに、C すべてカードから。**Aは2026-11-29に完了**(BRINGUP 38): ボードで最初の試みでBusyBoxのシェルまで、Ethernet、SDカード、リブート。**Cも完了、関門を通過 2026-11-29**(BRINGUP 40): カードの第1パーティションをMacから、BIOSが自分で起動、`sdcardboot`から6秒でBusyBoxのシェル、ケーブルをつなぎ直して全項目PASS(BRINGUP 41。ルートはカードからのinitramfs。カードのext4にルートを置く構成は後に残す)。未解決: 長時間動かしたときのコンソールの無応答(BRINGUP 39) | J3からBusyBoxまで起動 |
 | 3.2 | LinuxでEthernet(DHCP、ping、TFTP、NFSかssh)、MACアドレス | RTL8211Eで通信 |
 | 3.3 | 第2パーティションにDebian 13。ボードでgcc | ボードでCoreMarkをビルド |
 | 3.4 | LinuxでCoreMark。120分のストレステスト(メモリ、Ethernet、SDを同時に) | **ゲートS3**: `-O2`が7.8以上、ストレステストPASS |
