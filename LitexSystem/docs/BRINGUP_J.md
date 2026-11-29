@@ -498,3 +498,14 @@ CPUが動いている間はLD1、停止中はLD0、デバッグモジュール�
 - **A、RTLは変えない**: 混雑向けのディレクティブを`build_soc.sh`から(LiteXの`--vivado-*-directive`): 配置`AltSpreadLogic_high`、配線`AggressiveExplore`、opt`Explore`。phys_optは既に`AggressiveExplore`。
 - **B、RTLの小さな変更**: L2のRチャネルをレジスタから出す(FIFOの先頭をレジスタに、レイテンシは同じ)。D$とI$へチップを横切るフィルが`f_rp`のマルチプレクサなしにフリップフロップから始まる。実行前にロックステップで確認。
 - それでも足りなければ、配線済みチェックポイントで`report_design_analysis -congestion`と、238エンドポイントのブロック別内訳。
+
+## 31. 手順2.6: 3回目のVivado実行に向けたAとB(2026-11-29)
+
+作者は30節の提案を両方選びました(`Plan/OOC.md` 29.110):
+- **A**: `CPU=mmrisc3`の`build_soc.sh`はVivadoに`opt_design -directive Explore`、`place_design -directive AltSpreadLogic_high`、`route_design -directive AggressiveExplore`を指定します(`OPT_DIR`、`PLACE_DIR`、`ROUTE_DIR`で変更可。mmRISC-2のビルドは`default`のまま)。
+- **B**: `CPU_L2`のRチャネルをレジスタ出力に(FIFOの先頭をレジスタに)、サイクル単位で同じ。D$とI$へのフィルは`f_rp`のマルチプレクサではなくフリップフロップから始まります。
+- 確認: `SIM/L2` 6/6、`run_core.sh`(ロックステップ3,327本)、全状態ゼロで`OOO_CPU`の1,242本がHEADと同一、CoreMarkの計測区間は不変(8.249)、`SIM/TOP`、`CPU_TOP`経由のOpenOCD 50 + 50、シミュレーションのBIOSはHEADと同じサイクル: すべてPASS。
+- `build3`を作り直しました。2回目の実行のログ、レポート、配線済みチェックポイントはリポジトリの外に残してあります。
+- 29.108の案A(ミスの経路)は今回の実行には入れません。タイミングが閉じてゲートS2の後、Vivado実行を別に取って。
+
+**次(作者)**: もう一度Vivado、`LitexSystem\build3\gateware\build_nexys_video.bat`(AltSpreadLogicとAggressiveExploreは、2回目の4時間28分より長くかかるかもしれません)。

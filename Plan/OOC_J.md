@@ -5864,3 +5864,15 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 手順2.6で、手順2.1〜2.5のLiteXのSoCにmmRISC-3を入れます(`LitexSystem/docs/BRINGUP_J.md` 28)。そのために`OOO_CPU`の周りに必要だったRTL、**`RTL/CPU/TOP/CPU_TOP.sv`**(新規): `OOO_CPU`と`DBG_TOP`、起動(`RESET_VECTOR`からboot)、そして`OOO_CPU`のバスマスタポートをDMと共用する**DMAポート**(AXI4-Liteスレーブ): SoCのDMAは`OOO_DMISS2`のデバッガポート、つまりD$を通り、コアともL2とも一貫します(1度に1アクセス。書き込みはストローブで整列した部分に分ける)。`OOO_CPU`は変えていません。`SIM/TOP/run_top.sh` PASS(D$でダーティな語をDMAで読む、DMAで分割して書いたものがコアに見える、デバイス、SLVERR)。`SIM/OCD/run_ocd.sh top` 50 + 50 PASS。
 
 **途中で見えた、SoCが考慮すべきコアの性質**: `OOO_ICACHE`はフェッチするものをすべてキャッシュするので、ブートROMのラインはL2のメモリバスに出ます。またフロントエンドは予測が指す所ならどこでも投機的にフェッチします(BIOSの最初のシミュレーションでは、戻りの`ld ra`が返る前に0番地をフェッチし、LiteXのバスはどのスレーブも受け持たないそのアドレスをタイムアウトまで保持しました)。SoCはメモリバスからROMの領域だけを振り分け、残りはすぐにDECERRで応答します(`cpu/mmrisc3`の`AXIErrorSlave`)。エラー応答のビートは、I$にもL2にもラインを残しません。これでシミュレーションのBIOSは`litex>`まで動きます(Memtest OK、`help`に応答)。
+
+### 29.110 L2のRチャネルをレジスタ出力に。混雑向けディレクティブ(手順2.6、2026-11-29)
+
+**理由**(BRINGUP 30): チップ全体の2回目の実行は、配線の混雑でCPUクロックが −0.443 ns 未達。最悪経路は`CPU_L2`のR FIFOの読み出しポインタ`f_rp`(ファンアウト134)から始まり、その`f_data`の4対1マルチプレクサ(LUT6)が`OOO_DMISS2`のフィルのマルチプレクサ(LUT5)を経て、チップを横切ってD$のデータRAMへ、配線だけで19.5 ns。I$へのフィルも同様。
+
+**B、`CPU_L2`**: FIFOの先頭をレジスタ(`o_data`、`o_last`、`o_resp`、`o_id`)に持ち、毎サイクル次の読み出しポインタ(`f_rp + f_pop`)のエントリを、そのエントリにこのサイクル書き込まれるとき(空のFIFO、または最後のビートが出ていくとき)は書き込まれる値を取り込みます。`s_axi4_r*`はそこから。Rチャネルはサイクルもビットも同じ: 先頭レジスタは毎サイクル、旧設計の`f_data[f_rp]`を持っています。フィルはフリップフロップから出て、LUT 1段(D$のフィルのマルチプレクサ)でRAMへ。`f_rp`はその場のマルチプレクサだけを駆動します。
+
+**A、ディレクティブ**(`LitexSystem/scripts/build_soc.sh`、`CPU=mmrisc3`のみ。`OPT_DIR`、`PLACE_DIR`、`ROUTE_DIR`で変更可): `opt_design -directive Explore`、`place_design -directive AltSpreadLogic_high`、`route_design -directive AggressiveExplore`。2つの`phys_opt_design`は`AggressiveExplore`のまま。mmRISC-2のビルドは変えていません(`default`)。`build3`を作り直し、tclは2回目の実行のものとこの3行だけが違います。
+
+**確認**: `CPU_L2`のverilator -Wallは警告なし。`SIM/L2/run.sh` 6/6 PASS。`run_core.sh` PASS(14セット、両トップでロックステップ3,327本)。シミュレーションのBIOS(`LitexSystem/sim/run_sim.sh`)は`litex>`まで、Memtest OK、HEADの`CPU_L2`でもこの版でも3,391,542サイクル(BIOSは`SOURCE_DATE_EPOCH`を固定してビルド。固定しないとビルド日時とCRCでプロンプトがビルドごとに百サイクルほど動く)。`SIM/TOP/run_top.sh` PASS。`SIM/OCD/run_ocd.sh top`は認証なし・ありともPASS(50 + 50)。全状態ゼロで、**`OOO_CPU`の1,242本はHEAD(HEADのツリーからビルド)と完全に同じ**(B2の80、B3の96、割り込みを含むB4の615、-p- / -v-の330、デバッガの115、CoreMarkの3本を2つのメモリレイテンシで)。CoreMarkの計測区間は不変(1,211,996、`-mlat 16 -mspread 5`で1,212,298)。`run_coremark.sh` PASS(その`+verilator+rand+reset+2`は新しいフリップフロップのぶん別の乱数状態を引くので、sfltoビルドのサイクル数が −136〜+60 動いた。g14-o2とg13は不変)。
+
+**今回は入れず後回し**: 29.108の案A(リプレイは残したままミスの経路を短くする。L2ヒット43 → 約28サイクル)。CoreMarkには効きません(8.249: キャッシュ内で走る)。変えるのはポート1のM → ミス要求で、`OOO_LSU4`のヘッダがタイミングの危険として挙げている経路であり、いま配線が足りない領域です。また、AとBでタイミングが閉じるかを見るための実行に機能変更が混ざります。タイミングが閉じてボードでBIOSが動いた(ゲートS2)後、ボードでLinux(手順3)の前に、Vivado実行を別に取って入れます。

@@ -13594,3 +13594,45 @@ Run `LitexSystem\build3\gateware\build_nexys_video.bat` again ("Will run it")?
 ```text
 Vivado has run. WNS seems to be negative. Since it is large, would a hierarchical design be better, placing and routing only the CPU core physically and fixing it as a cluster, then synthesizing, placing and routing the periphery? Or would it be better to synthesize the whole thing flat and place and route it? What do you think?
 ```
+
+<!-- answer -->**Claude Code's answer**
+
+**Flat, the whole chip synthesized, placed and routed at once, is better, I think.** Placing and routing the CPU alone first and locking it would likely work against us here.
+
+**This run**
+- Every net routed and a bitstream written.
+- Only the CPU's clock fails: WNS −0.443 ns, 238 endpoints; hold met.
+- Every other clock met; LiteX's 100 MHz at +0.003 ns, with almost no margin.
+- After placement: LUT 113,251 (84.6 %), block RAM 313 tiles (85.8 %), slices 92.2 %.
+
+**Lost in the router, to congestion**
+- Just after placement the estimate was +0.006 ns, met.
+- The router warned of congestion, took 3 h 16 min and reached −1.176 ns; the post-route optimization brought it back to −0.443 ns.
+- The worst paths are 87 to 97 % route, spread over the whole core rather than one loop:
+  - the L2's write data into the D$ and I$
+  - the issue queue into busy
+  - the FP map's checkpoints
+  - the writes into the integer register file
+
+**Why not a locked CPU**
+- The CPU is 79 % of the LUTs and 78 % of the block RAM; it met +0.035 ns alone only because the whole device was free.
+- Locked, LiteX (6.4k LUTs, 31 block RAMs) and the DDR3 PHY (fixed to its I/O banks, 400 MHz) can only go into the CPU's scattered gaps; LiteX's side, at +0.003 ns now, would fail instead.
+- Vivado's hierarchical flow gives the CPU a region (Pblock), smaller than the whole device, so worse than the CPU alone, which had no margin to give.
+- Alone the clock was ideal; in the chip it goes through the MMCM and a BUFG, which adds its share.
+- Locking buys a shorter run and a result that stays as the periphery changes; here it is the CPU that keeps changing.
+
+**Proposed for the next run** (about 4.5 hours each, so together)
+- **A (no RTL change)**: congestion settings in `build_soc.sh`: place `AltSpreadLogic_high`, route `AggressiveExplore`, opt_design `Explore`.
+- **B (a small RTL change)**: the L2's read data from a register output instead of a mux reading the 4-entry FIFO, the latency unchanged; the cross-chip write into the D$ and I$ then starts at a flip-flop. Checked in lock-step before the run.
+- If still short, the routed checkpoint for where the congestion is and the 238 endpoints by block.
+
+Recorded in section 30 of `LitexSystem/docs/BRINGUP.md` (with its Japanese version) and STRATEGY's 2.6 row; pushed to dev, no file under Ref/. A and B not made yet.
+
+Both A and B in the next run, or A only?
+<!-- /answer -->
+
+## 337. 2026-11-29 09:37:15 JST
+
+```text
+I want to do A and B together, but the earlier open item "A: keep the replay and shorten the miss path" — has it already been dealt with? Or would it be better to put it in this time too?
+```

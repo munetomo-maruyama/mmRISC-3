@@ -292,6 +292,12 @@ module CPU_L2
     logic [63:0]           f_in_data;
     logic                  f_in_last;
     logic [1:0]            f_in_resp;
+    // the FIFO's head in registers: the R channel leaves from flip-flops,
+    // not through a mux on f_rp (the fill crosses the chip to the D$ and I$)
+    logic [63:0]           o_data;
+    logic                  o_last;
+    logic [1:0]            o_resp;
+    logic [ID_WIDTH-1:0]   o_id;
 
     logic [1:0]            b_resp;                   // the answer of a part write
 
@@ -434,10 +440,10 @@ module CPU_L2
     //-----------------------------------------------------------------
     assign f_pop          = s_axi4_rvalid & s_axi4_rready;
     assign s_axi4_rvalid  = (f_cnt != 3'd0);
-    assign s_axi4_rdata   = f_data[f_rp];
-    assign s_axi4_rlast   = f_last[f_rp];
-    assign s_axi4_rresp   = f_resp[f_rp];
-    assign s_axi4_rid     = f_id[f_rp];
+    assign s_axi4_rdata   = o_data;                   // = f_data[f_rp]
+    assign s_axi4_rlast   = o_last;
+    assign s_axi4_rresp   = o_resp;
+    assign s_axi4_rid     = o_id;
 
     // what goes into it this cycle
     logic [3:0] last_beat;                            // index of the last beat in the line
@@ -791,6 +797,29 @@ module CPU_L2
     //-----------------------------------------------------------------
     // R FIFO
     //-----------------------------------------------------------------
+    // the head after this cycle: the entry at the next read pointer,
+    // or what is written into it this cycle (a push into an empty FIFO)
+    logic [1:0] f_rp_n;
+    assign f_rp_n = f_rp + 2'(f_pop);
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            o_data <= 64'd0;
+            o_last <= 1'b0;
+            o_resp <= 2'b00;
+            o_id   <= '0;
+        end else if (f_push && (f_wp == f_rp_n)) begin
+            o_data <= f_in_data;
+            o_last <= f_in_last;
+            o_resp <= f_in_resp;
+            o_id   <= cur_id;
+        end else begin
+            o_data <= f_data[f_rp_n];
+            o_last <= f_last[f_rp_n];
+            o_resp <= f_resp[f_rp_n];
+            o_id   <= f_id[f_rp_n];
+        end
+    end
+
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             f_wp  <= '0;

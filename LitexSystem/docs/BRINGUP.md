@@ -879,3 +879,18 @@ are 87 to 97 % route and spread over the core, not one loop:
   the cross-chip fill into the D$ and the I$ starts at a flip-flop with no `f_rp` mux; checked in lock-step before
   the run.
 - Then the routed checkpoint, if still short: `report_design_analysis -congestion` and the 238 endpoints by block.
+
+## 31. Step 2.6: A and B for the third Vivado run (2026-11-29)
+
+The author chose both proposals of section 30 (`Plan/OOC.md` 29.110):
+- **A**: `build_soc.sh` with `CPU=mmrisc3` gives Vivado `opt_design -directive Explore`, `place_design -directive
+  AltSpreadLogic_high`, `route_design -directive AggressiveExplore` (`OPT_DIR`, `PLACE_DIR`, `ROUTE_DIR` change them;
+  mmRISC-2's build keeps `default`).
+- **B**: `CPU_L2`'s R channel from registers (the FIFO's head registered), the same to the cycle: the fill into the
+  D$ and the I$ starts at a flip-flop, not at `f_rp`'s mux.
+- Checked: `SIM/L2` 6 of 6, `run_core.sh` (3,327 runs in lock-step), 1,242 runs on `OOO_CPU` with every state at zero identical to HEAD's, CoreMark's windows unchanged (8.249), `SIM/TOP`, OpenOCD's 50 + 50 through `CPU_TOP`, the BIOS in simulation at the same cycle as HEAD's: all PASS.
+- `build3` regenerated; the second run's log, reports and routed checkpoint are kept outside the repository.
+- 29.108's option A (the miss path) is not in this run: after timing closure and gate S2, with its own run.
+
+**Next, the author's**: Vivado again, `LitexSystem\build3\gateware\build_nexys_video.bat` (AltSpreadLogic and
+AggressiveExplore may take longer than the second run's 4 h 28 min).

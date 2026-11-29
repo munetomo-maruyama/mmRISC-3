@@ -6785,3 +6785,29 @@ simulation of the BIOS fetched address 0 before a return's `ld ra` came back, an
 slave decodes until its timeout). The SoC routes only the ROM's region from the memory bus and answers the rest with
 DECERR at once (`cpu/mmrisc3`'s `AXIErrorSlave`); a beat with an error answer leaves no line in the I$ or the L2.
 With that the BIOS runs in simulation to `litex>` (Memtest OK, `help` answered).
+
+### 29.110 The L2's R channel from registers; congestion directives (step 2.6, 2026-11-29)
+
+**Why** (BRINGUP 30): the whole chip's second run failed the CPU's clock by −0.443 ns after the router's congestion;
+its worst path started at `CPU_L2`'s R FIFO pointer `f_rp` (fan-out 134), whose 4-to-1 mux on `f_data` (a LUT6) fed
+`OOO_DMISS2`'s fill mux (a LUT5) and the D$'s data RAMs across the chip, 19.5 ns of route; the I$'s fill the same.
+
+**B, `CPU_L2`**: the FIFO's head held in registers (`o_data`, `o_last`, `o_resp`, `o_id`), loaded every cycle with the
+entry at the next read pointer (`f_rp + f_pop`), or with what is pushed this cycle when it is pushed into that entry
+(an empty FIFO, or its last beat leaving); `s_axi4_r*` from them. The R channel is the same to the cycle and the bit:
+the head register holds `f_data[f_rp]` of the old design in every cycle. The fill now leaves a flip-flop and passes
+one LUT (the D$'s fill mux) to the RAMs; `f_rp` drives only the local mux.
+
+**A, the directives** (`LitexSystem/scripts/build_soc.sh`, `CPU=mmrisc3` only; `OPT_DIR`, `PLACE_DIR`, `ROUTE_DIR`
+to change them): `opt_design -directive Explore`, `place_design -directive AltSpreadLogic_high`, `route_design
+-directive AggressiveExplore`; the two `phys_opt_design` stay `AggressiveExplore`. mmRISC-2's build unchanged
+(`default`). `build3` regenerated: the tcl differs from the second run's in these three lines only.
+
+**Checks**: verilator -Wall on `CPU_L2` clean; `SIM/L2/run.sh` 6 of 6 PASS; `run_core.sh` PASS (14 sets, 3,327 runs in lock-step on both tops); the BIOS in simulation (`LitexSystem/sim/run_sim.sh`) to `litex>`, Memtest OK, at cycle 3,391,542 with HEAD's `CPU_L2` and with this one alike (the BIOS built with `SOURCE_DATE_EPOCH` fixed: its build date and CRC otherwise move the prompt by a hundred cycles or so from build to build); `SIM/TOP/run_top.sh` PASS;
+`SIM/OCD/run_ocd.sh top` PASS with and without authentication (50 + 50); with every state at zero, **1,242 runs on `OOO_CPU` identical to HEAD's** (built from HEAD's tree: B2's 80, B3's 96, B4's 615 with the interrupts, the -p- / -v- 330, the debugger's 115, CoreMark's 3 at both memory latencies), CoreMark's windows unchanged (1,211,996; 1,212,298 at `-mlat 16 -mspread 5`); `run_coremark.sh` PASS (its `+verilator+rand+reset+2` draws other random states with the new flip-flops: the sflto build's cycles moved by −136 to +60, g14-o2 and g13 unchanged).
+
+**Left for later, not in this run**: 29.108's option A (the miss path with the replay kept, an L2 hit 43 → about 28
+cycles). CoreMark does not see it (8.249: it runs in the caches); it changes port 1's M → the miss request, the path
+`OOO_LSU4`'s header names as the timing risk, in the region the router is short of now; and it would mix a functional
+change into the run that is to show whether A and B close the timing. After timing closure and the BIOS on the board
+(gate S2), before Linux on the board (step 3), with its own Vivado run.
