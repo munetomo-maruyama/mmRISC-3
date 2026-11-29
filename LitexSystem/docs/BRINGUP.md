@@ -1259,3 +1259,39 @@ The author reconnected the Ethernet cable. `linux_check.py linux_c.log sdcard` o
 
 **Step 3.1's gate stands with every check passed.** Left for later, as section 40 says: the root on the card's ext4,
 and section 39's silent console under a long run.
+
+## 42. CoreMark on the board under Linux: 8.189 CoreMark/MHz (2026-11-29)
+
+The author chose CoreMark on the board next (the project's first goal; gate S3: `-O2` ≥ 7.8 on the board under
+Linux, with the bitstream that runs Linux). The same bitstream (section 32), Linux from the card (section 41), and on
+it EEMBC's CoreMark, its POSIX port as it is (`ITERATIONS=0`: it chose 6,000 iterations, 13.6 to 17.8 s, more than the
+10 s a valid result needs).
+
+**The builds**:
+- **`software/bench/build_coremark.sh`** (new), with the compiler of the simulation's number: gcc 14.2 of Debian 13, in its root fs under qemu-user, `-fno-pie -no-pie -fno-stack-protector -static` as `Plan/icount` builds it.
+  - `coremark_o2_zbsc`: `-O2 -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond`, the build of the simulation's 8.249.
+  - `coremark_sflto_zbsc`: mmRISC-2's "most optimization" (`-O3 -funroll-all-loops ...`) with `-flto`, the same march.
+  - Both validated under qemu first.
+- `coremark_mm2_o2`: mmRISC-2's own binary from the TFTP server (gcc 13.2, `-march=rv64imafdc -O2 -static`), the build of mmRISC-2's 2.794 on its board.
+
+**The run**: **`scripts/coremark_board.py`** (new) from this VM over J13:
+- `sdcardboot`, then Linux to the shell with its DHCP lease;
+- each binary fetched with BusyBox's `tftp` into `/tmp` and run in turn on a quiet system;
+- `reboot`.
+- The binaries go on the TFTP server (`/srv/tftp/mm3/`, copied by the author with sudo). A first try served them by HTTP from this VM, but its firewall (ufw) lets TFTP through and not other ports, so the board's `wget` timed out. The firewall was left as it is.
+
+| Build | Iterations/s | **CoreMark/MHz** (50 MHz) | Ticks (ms) | Simulation | mmRISC-2 on its board |
+| --- | --- | --- | --- | --- | --- |
+| `coremark_o2_zbsc` (gcc 14, `-O2`, Zba/Zbb/Zbs/Zicond) | 409.445 | **8.189** | 14,654 | 8.249 (`OOO_CPU`, the board's memory, bare metal) | |
+| `coremark_sflto_zbsc` (gcc 14, `-O3 ... -flto`) | 441.176 | **8.824** | 13,600 | | |
+| `coremark_mm2_o2` (mmRISC-2's binary, gcc 13, rv64gc `-O2`) | 336.776 | **6.736** | 17,816 | | **2.794** |
+
+All three print `Correct operation validated` (seedcrc 0xe9f5, crcfinal 0xa14c); `COREMARK BOARD RESULT : PASS`.
+
+**What it says**:
+- **Gate S3's CoreMark part is met: 8.189 against 7.8** on the board under Linux, with the bitstream that runs Linux. The working target in RTL was 8.0.
+- Against the simulation: **−0.7 %** (8.189 against 8.249). That is a bare-metal run of the timed part against a Linux process with the kernel's timer ticks (HZ 100) and the POSIX port's clock. The simulation's model of the core, the caches and the memory holds on the board.
+- Against mmRISC-2: the same binary runs **2.41 times** as fast per MHz (6.736 against 2.794). With the compiler and the extensions mmRISC-3 was tuned for, 2.93 times (8.189).
+- The most optimized build: 8.824.
+
+**Gate S3 still needs** its 120-minute stress test (memory, Ethernet and the SD card at once), which is also where section 39's silent console would show. Step 3.3's CoreMark built on the board needs Debian on the card.

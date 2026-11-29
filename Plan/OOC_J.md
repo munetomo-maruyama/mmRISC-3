@@ -5924,3 +5924,7 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 ### 29.119 手順3.1の関門、全項目PASS(2026-11-29)
 
 `LitexSystem/docs/BRINGUP_J.md` 41: Ethernetのケーブルをつなぎ直して、SDカードからLinux: 14項目すべてPASS(DHCPのリース、ping、initramfsのルート、リブート)。`sdcardboot`から6秒でBusyBoxのシェル(カードは16.5 MBを約3秒で読み込む。40節の15秒にはリンクがない状態でのudhcpcの再試行が含まれていた)。
+
+### 29.120 ボードのLinuxでCoreMark: 8.189 CoreMark/MHz(2026-11-29)
+
+`LitexSystem/docs/BRINGUP_J.md` 42: シミュレーションと同じビルド(Debian 13のgcc 14.2、`-O2`、Zba / Zbb / Zbs / Zicond)をCoreMarkのPOSIX版として、Linuxを動かすのと同じビットストリームで、ボードのLinux上で実行: **8.189 CoreMark/MHz**(シミュレーション8.249、−0.7 %。ゲートS3の7.8を満たす。RTLでの作業上の目標は8.0)。`-O3 ... -flto`は8.824。mmRISC-2自身の`-O2`バイナリは6.736(その2.794の2.41倍)。ゲートS3には120分のストレステストが残っています。

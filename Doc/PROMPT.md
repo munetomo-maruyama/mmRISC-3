@@ -14269,3 +14269,69 @@ Could you check the Ethernet cable? Once it is connected, I will run the check a
 ```text
 Cable connected
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+With the cable connected, the rerun gave **all 14 checks PASS.** So step 3.1's gate is passed with every check in place.
+
+**Results**
+- **Boot**: BusyBox's shell came 6 seconds after `sdcardboot`.
+  - Last time it was 15 seconds, but about 9 of them were DHCP retrying three times with no link.
+  - Loading from the card (16.5 MB) takes about 3 seconds, about 40 times as fast as the BIOS's TFTP (about 2 minutes). I wrote "about 8 times" last time, which was wrong; the record is corrected.
+- **Ethernet**: 192.168.0.10 obtained by DHCP, and `ping` of the TFTP server answered `is alive!`. No errors in the received packets.
+- **The root**: as the kernel's command line asks, the initramfs in RAM. A file could be written and read back, and `reboot` went back to `litex>`.
+- **The second partition** (only looked into): just `lost+found`, `usr` and `var` were left. The deletion before stopping last time had nearly finished.
+
+Recorded in section 41 of `LitexSystem/docs/BRINGUP.md`, `Plan/OOC.md` 29.119 (both with Japanese versions) and STRATEGY; pushed to dev (98ffa41), no file under Ref/.
+
+**What could come next**
+- **CoreMark on the board**: the top goal of this project. Linux boots from the card and the network works, so we are at the point of running CoreMark on the board and taking the real number.
+  - The TFTP server has CoreMark binaries built for mmRISC-2.
+  - Gate S3's target is 7.8 or more on the board.
+- **Looking into the silent console**: a problem to clear before long runs (Debian, the stress test).
+  - It did not appear this time, so it would start from reproducing it. With BusyBox's `telnetd`, it could be looked into from inside through a shell over the network.
+
+My recommendation is to take CoreMark's real number first. If the silence appears during CoreMark, it can be looked into then.
+
+Next, run CoreMark on the board ("CoreMark on board"), or look into the silent console first ("Console silence")?
+<!-- /answer -->
+
+## 352. 2026-11-29 20:53:21 JST
+
+```text
+CoreMark on board
+```
+
+<!-- answer -->
+**Claude Code's answer**
+
+CoreMark for Linux is ready, but **it has not been measured on the board yet.** It stopped at moving the binaries to the board.
+
+**What I prepared**
+- **`LitexSystem/software/bench/build_coremark.sh`** (new): builds under the same conditions as the simulation's 8.249: Debian 13's gcc 14, `-O2`, `-march=rv64imafdc_zba_zbb_zbs_zicond`. The difference is that it is for Linux (CoreMark's standard POSIX port), not bare metal.
+  - `coremark_o2_zbsc`: the same build as 8.249.
+  - `coremark_sflto_zbsc`: the most optimized build (`-O3` and so on plus `-flto`).
+  - Both were run under qemu and print "Correct operation validated".
+- For comparison, mmRISC-2's build (gcc 13, rv64gc, `-O2`; the one that gave 2.794 on mmRISC-2) runs on the same board too. It is already on the TFTP server.
+- **`LitexSystem/scripts/coremark_board.py`** (new): runs the following by itself.
+  1. Boots Linux from the SD card.
+  2. Fetches the 3 binaries into `/tmp` and runs them in turn.
+  3. Checks each result is correct (validated) and computes CoreMark/MHz.
+  4. Finally `reboot`.
+
+**Why it stopped**
+At first I set up an HTTP server on this VM for the board's `wget` to fetch from, but the connection timed out. This VM's firewall (ufw) seems to let TFTP through but not other ports. I left the firewall's settings alone and changed the script to fetch by TFTP. The board stayed healthy meanwhile, and its console answers.
+
+Copying to the TFTP server needs sudo, so could you run this on this VM?
+```bash
+sudo cp LitexSystem/build3/bench/coremark_o2_zbsc LitexSystem/build3/bench/coremark_sflto_zbsc /srv/tftp/mm3/
+```
+Once copied, I will run CoreMark from here. Have you copied them ("Copied")?
+<!-- /answer -->
+
+## 353. 2026-11-29 21:05:58 JST
+
+```text
+Copied
+```

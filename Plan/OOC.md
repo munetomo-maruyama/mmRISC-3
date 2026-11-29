@@ -6901,3 +6901,10 @@ from `/proc/cmdline`.
 `LitexSystem/docs/BRINGUP.md` 41: with the Ethernet cable reconnected, Linux from the SD card: all 14 checks PASS
 (DHCP lease, ping, the root in the initramfs, reboot). BusyBox's shell 6 s after `sdcardboot` (the card loads 16.5 MB in
 about 3 s; section 40's 15 s included udhcpc's retries with no link).
+
+### 29.120 CoreMark on the board under Linux: 8.189 CoreMark/MHz (2026-11-29)
+
+`LitexSystem/docs/BRINGUP.md` 42: the simulation's build (gcc 14.2 of Debian 13, `-O2`, Zba / Zbb / Zbs / Zicond) as
+CoreMark's POSIX port, run under Linux on the board with the bitstream that runs Linux: **8.189 CoreMark/MHz**
+(simulation 8.249, −0.7 %; gate S3's 7.8 met; the working target 8.0 in RTL). `-O3 ... -flto` 8.824; mmRISC-2's own
+`-O2` binary 6.736 (2.41 times its 2.794). Gate S3 still needs its 120-minute stress test.

@@ -16,9 +16,9 @@ Ethernet (RTL8211E) and a JTAG / cJTAG port on Pmod JA. The peripherals come fro
 
 The top priority is **CoreMark performance**:
 
-| Build | Goal | mmRISC-2 Rev.02 (board) |
-|---|---|---|
-| `-O2` | **as high a CoreMark/MHz as can be had, the clock not insisted on**; CPU at 50 MHz (working target 8.0 in RTL, 7.8 on the board) | 2.794 at 50 MHz |
+| Build | Goal | mmRISC-3 (board, 2026-11-29) | mmRISC-2 Rev.02 (board) |
+|---|---|---|---|
+| `-O2` | **as high a CoreMark/MHz as can be had, the clock not insisted on**; CPU at 50 MHz (working target 8.0 in RTL, 7.8 on the board) | **8.189** at 50 MHz (gcc 14, Zba/Zbb/Zbs/Zicond; mmRISC-2's own binary 6.736) | 2.794 at 50 MHz |
 
 Measured on the board under Linux, with the same bitstream that runs Linux.
 
@@ -39,7 +39,7 @@ its caches; its specification is [`Doc/UARCH.md`](Doc/UARCH.md) section A:
 **Step 2.6 done, gate S2 passed (2026-11-29)**: mmRISC-3 in the LiteX SoC on the Nexys Video (`RTL/CPU/TOP`, `LitexSystem/cpu/mmrisc3`)
 meets timing in Vivado (WNS +0.218 ns at 50 MHz, 113k LUTs) and runs the BIOS on the board (DDR3-800 512 MiB, Memtest OK, `litex>`).
 The SD card, Ethernet and the debug port work on the board, and **Linux boots on it to BusyBox's shell** (step 3.1 A, 2026-11-29: an
-initramfs loaded by TFTP); and **from the SD card in J3** (step 3.1's gate, 2026-11-29); next Ethernet under Linux, Debian and CoreMark under Linux (step 3). Step 1.8 (interrupts,
+initramfs loaded by TFTP); and **from the SD card in J3** (step 3.1's gate, 2026-11-29); and runs **CoreMark under Linux at 8.189 CoreMark/MHz** (2026-11-29); next the 120-minute stress test (gate S3) and Debian (step 3). Step 1.8 (interrupts,
 Sv39, the FPU, debug, the PMU, Linux in simulation: gate S1-C) is done. The work order is [`Doc/STRATEGY.md`](Doc/STRATEGY.md) section 5; the steps so far
 are in [`Plan/OOC.md`](Plan/OOC.md) 29.
 

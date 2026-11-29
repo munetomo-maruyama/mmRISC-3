@@ -842,3 +842,36 @@ md5 /Volumes/<名前>/{Image,fw_jump_initrd.bin,initrd.cpio.gz,boot.json}
 - カードの第2パーティション(読み取り専用で中を見ただけ): 39節で電源を切ったときマウントされたままだったので、カーネルはまたジャーナルを再生しました。残っているのは`lost+found`、`usr`、`var`だけで、39節の削除はそこまで進んでいました。
 
 **手順3.1の関門は全項目PASSで通過です。** 40節のとおり、カードのext4にルートを置く構成と、39節の長時間動かしたときのコンソールの無応答は後に残します。
+
+## 42. ボードのLinuxでCoreMark: 8.189 CoreMark/MHz(2026-11-29)
+
+作者は次にボードでのCoreMarkを選びました(プロジェクトの第一の目標。ゲートS3: ボードのLinuxで、Linuxを動かすのと同じビットストリームで`-O2`が7.8以上)。同じビットストリーム(32節)、カードから起動したLinux(41節)の上で、EEMBCのCoreMarkをPOSIX版そのままで実行しました(`ITERATIONS=0`: 6,000回を選び13.6から17.8秒。有効な結果に必要な10秒を超えています)。
+
+**ビルド**:
+- **`software/bench/build_coremark.sh`**(新設)で、シミュレーションの数字と同じコンパイラを使います: Debian 13のgcc 14.2を、そのルートファイルシステムの中でqemu-userで動かし、`Plan/icount`と同じく`-fno-pie -no-pie -fno-stack-protector -static`。
+  - `coremark_o2_zbsc`: `-O2 -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond`。シミュレーションの8.249のビルドです。
+  - `coremark_sflto_zbsc`: mmRISC-2の「最大の最適化」(`-O3 -funroll-all-loops ...`)に`-flto`、march同じ。
+  - どちらも先にqemuでvalidatedを確認しました。
+- `coremark_mm2_o2`: TFTPサーバーにあるmmRISC-2自身のバイナリ(gcc 13.2、`-march=rv64imafdc -O2 -static`)。mmRISC-2がそのボードで2.794を出したビルドです。
+
+**実行**: このVMからJ13を通して**`scripts/coremark_board.py`**(新設)で:
+- `sdcardboot`、続いてDHCPのリースを取ったLinuxのシェルまで。
+- 各バイナリをBusyBoxの`tftp`で`/tmp`に取り、静かな状態で順に実行。
+- `reboot`。
+- バイナリはTFTPサーバー(`/srv/tftp/mm3/`。作者がsudoでコピー)に置きます。最初はこのVMからHTTPで配ろうとしましたが、VMのファイアウォール(ufw)がTFTPは通しても他のポートは通さないため、ボードの`wget`がタイムアウトしました。ファイアウォールはそのままにしています。
+
+| ビルド | Iterations/s | **CoreMark/MHz**(50 MHz) | Ticks(ms) | シミュレーション | mmRISC-2(そのボード) |
+| --- | --- | --- | --- | --- | --- |
+| `coremark_o2_zbsc`(gcc 14、`-O2`、Zba/Zbb/Zbs/Zicond) | 409.445 | **8.189** | 14,654 | 8.249(`OOO_CPU`、ボードのメモリ、ベアメタル) | |
+| `coremark_sflto_zbsc`(gcc 14、`-O3 ... -flto`) | 441.176 | **8.824** | 13,600 | | |
+| `coremark_mm2_o2`(mmRISC-2のバイナリ、gcc 13、rv64gc `-O2`) | 336.776 | **6.736** | 17,816 | | **2.794** |
+
+3つとも`Correct operation validated`(seedcrc 0xe9f5、crcfinal 0xa14c)。`COREMARK BOARD RESULT : PASS`。
+
+**わかること**:
+- **ゲートS3のCoreMarkの条件を満たしました: 7.8に対して8.189**(ボードのLinux上、Linuxを動かすのと同じビットストリーム)。RTLでの作業上の目標は8.0でした。
+- シミュレーションとの差は**−0.7 %**(8.249に対して8.189)。計測区間のベアメタル実行と、カーネルのタイマー割り込み(HZ 100)とPOSIX版の時計があるLinuxのプロセスとの差です。コア、キャッシュ、メモリのシミュレーションのモデルはボードでも成り立っています。
+- mmRISC-2との比較: 同じバイナリでMHzあたり**2.41倍**(2.794に対して6.736)。mmRISC-3の調整に使ったコンパイラと拡張では2.93倍(8.189)。
+- 最も最適化したビルド: 8.824。
+
+**ゲートS3に残るもの**: 120分のストレステスト(メモリ、Ethernet、SDカードを同時に)。39節のコンソールの無応答が出るとすればそこです。手順3.3の「ボードでCoreMarkをビルド」には、カードにDebianが必要です。
