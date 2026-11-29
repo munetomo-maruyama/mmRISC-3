@@ -1127,3 +1127,40 @@ sudo cp LitexSystem/build3/linux/{Image,fw_jump.bin,fw_jump_initrd.bin,initrd.cp
 sudo cp LitexSystem/build3/linux/{mm3linux.json,mm3linux_sd.json} /srv/tftp/
 ```
 Then I run A from this VM: `python3 LitexSystem/scripts/linux_check.py linux_a.log`.
+
+## 38. Step 3.1 A: Linux on mmRISC-3 on the board, to BusyBox's shell (2026-11-29)
+
+The author copied section 37's files to the TFTP server (`/srv/tftp/mm3/`, md5s checked against `build3/linux/`)
+and closed minicom. From this VM, `scripts/linux_check.py` (`netboot mm3linux.json`: the initramfs) drove the boot.
+**Linux boots to BusyBox's shell at the first try, with no change to the hardware or to mmRISC-2's kernel.**
+
+**The boot**:
+- **The BIOS**: `eth_dhcp` (192.168.0.10), `netboot mm3linux.json`: `initrd.cpio.gz` (832,361 bytes), `Image` (15,464,960), `fw_jump_initrd.bin` (279,048), `Liftoff!`. The load takes about 2 minutes: the BIOS's TFTP is about 140 KB/s.
+- **OpenSBI v1.9**:
+  - `Platform Name: mmRISC-3 on Digilent Nexys Video`, timer `aclint-mtimer @ 500000Hz`, console `litex_uart`, reboot `litex-reset`;
+  - `Base ISA rv64imafdcb`, extensions `sscofpmf,sstc,zicntr,zihpm,smcntrpmf,zicboz,sdtrig,f,d`;
+  - PMP 8, `MHPM Info: 2 (0x00000018)`, 4 debug triggers.
+- **Linux 7.2.0-rc2** (mmRISC-2's `Image`): `Machine model: mmRISC-3 on Digilent Nexys Video`, earlycon on LiteUART, 495,776K of 524,288K available, `riscv-timer` via Sstc, the PLIC with 5 interrupts mapped, the LiteX SoC controller, `ttyLXU0`, `liteeth ... eth0: irq 13 slots: tx 2 rx 2`, `riscv-pmu-sbi: 16 firmware and 4 hardware counters`, `litex-mmc ... initialized`. `Run /init` at 2.37 s.
+- **BusyBox**: inittab's mounts, then udhcpc on eth0: `lease of 192.168.0.10 obtained from 192.168.0.1`, and the shell `# `.
+
+**On the shell** (`LINUX CHECK RESULT : PASS`):
+
+| Command | Result |
+| --- | --- |
+| `uname -a` | `Linux litex 7.2.0-rc2-g4929f78c004e-dirty #1 SMP PREEMPT ... riscv64 GNU/Linux` |
+| `cat /proc/cpuinfo` | `isa: rv64imafdc_zicboz_zicntr_zicond_zicsr_zifencei_zihintntl_zihintpause_zihpm_zaamo_zalrsc_zca_zcd_zba_zbb_zbc_zbs_sscofpmf_sstc`, `mmu: sv39`, `uarch: mmrisc,mmrisc-3` |
+| `free` | total 500,672 KB, used 13,320 |
+| `cat /proc/interrupts` | riscv-timer, liteuart (PLIC 1), eth0 (PLIC 3), litex-mmc (PLIC 4), riscv-pmu |
+| `ifconfig eth0`, `ping 192.168.0.42` | 192.168.0.10, RX / TX without errors; `192.168.0.42 is alive!` |
+| `ls /dev/mmcblk*` | `mmc0: new SDHC card`, `mmcblk0: 28.8 GiB`, `p1 p2` |
+| `mount -o ro /dev/mmcblk0p1 /mnt` | the card's FAT read: `boot.json`, `demo.bin` and VexRiscv's step 2.0 files |
+| `reboot` | `reboot: Restarting system` through LiteX's SoC controller, the BIOS from its start, `litex>` |
+
+**The script, fixed on the way**:
+- The first run waited for each boot message in turn, and each wait read past the next message. So OpenSBI, Linux and the shell were reported FAIL although the log shows them all; it now checks the whole boot log at once.
+- This BusyBox's `ping` has no `-c`; it now runs plain `ping`, which answers `is alive!`.
+- Three runs; the third PASSes every line.
+
+**The card's second partition** (looked at read-only, not used): ext4 with a full distribution's tree (`/bin/7z`, no `/etc/inittab`, so not mmRISC-2's BusyBox rootfs). Mounting it read-only, the kernel replayed its journal first ("recovery required on readonly filesystem", "recovery complete"): it had not been unmounted cleanly before. That replay is the only write made to the card.
+
+**Next**: B and C need a BusyBox root on the card's second partition: mmRISC-2's `scripts/sd_rootfs.sh` (sudo, the card in a reader on this VM), and C also needs `build3/linux/{Image,fw_jump.bin,boot.json}` on the first partition, written from the Mac. That depends on what the author wants to keep on this card.

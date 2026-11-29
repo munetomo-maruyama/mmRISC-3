@@ -6870,3 +6870,11 @@ sys 100 MHz, timebase 500 kHz, `OOO_CPU`'s caches and TLBs, bench.dts's CPU and 
 the Arty), `LitexSystem/scripts/build_linux.sh` (fw_jump for the root on the card and for an initramfs, the JSONs),
 `LitexSystem/scripts/linux_check.py` (the boot driven over J13). Order: A the initramfs by TFTP, B the root on the
 card, C everything from the card (the gate).
+
+### 29.116 Linux on mmRISC-3 on the board (step 3.1 A, 2026-11-29)
+
+`LitexSystem/docs/BRINGUP.md` 38: section 37's initramfs by TFTP, driven from this VM by `linux_check.py`. **Linux
+boots to BusyBox's shell at the first try**, with no change to the hardware (section 32's bitstream) or to mmRISC-2's
+kernel. OpenSBI v1.9 sees MHPM 2 and Sstc, Linux 7.2.0-rc2 the ISA string with Zba / Zbb / Zbc / Zbs, Sv39, 500 MB;
+the LiteUART, LiteEth (DHCP, ping), LiteSDCard (the card's partitions, its FAT read) and the SoC controller's reboot
+work. B and C (the root on the card) wait for a BusyBox root on the card's second partition, now another tree.

@@ -14769,3 +14769,65 @@ No.2(SDカード)とNo.3(Ethernet)を、このVMから実際にボードを操�
 ```text
 Linux first
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+Linux(手順3.1)をボードで起動するためのファイルをビルドしました。**ボードでの起動はまだ試していません。** ビットストリームは今のままで、Vivadoの実行は要りません。
+
+**mmRISC-2から流用したもの**(mmRISC-2のLinuxは、そのボードで動いた実績があります)
+- **カーネル**: mmRISC-2の`Image`をそのまま使います。LiteUART、SDカード、Ethernetのドライバが入っています。手順1.8のシミュレーションで`OOO_CPU`上で起動したのも同じカーネルです。
+- **OpenSBI**: mmRISC-2のパッチを当てて、同じ方法でビルドしました。
+- **BusyBox**: mmRISC-2のものを使い、起動時の設定ファイル(マウント、eth0のDHCP、コンソールのシェル)も同じものを重ねました。
+
+**今回新しく作ったもの**
+- **`LitexSystem/software/boot/mmrisc3_nexys.dts`**: Nexys Video用のデバイスツリーです。Artyとの違いは、メモリ512 MiB、LiteXのクロック100 MHz、mmRISC-3のキャッシュとTLB、性能カウンタ2本です。周辺の番地と割り込み番号は`build3/csr.csv`と照らし合わせ、Artyと同じであることを確かめました。
+- **`LitexSystem/scripts/build_linux.sh`**: OpenSBIを2種類作ります。ルートファイルシステムをSDカードの第2パーティションに置く版と、メモリ上のinitramfsに置く版(カード不要)です。TFTP用のjsonも出力します。
+- **`LitexSystem/scripts/linux_check.py`**: このVMからJ13経由で起動を操作します。シェルが出たら`uname`、CPU情報、メモリ量、ping、SDカードのマウントを確認し、`reboot`で`litex>`に戻します。
+
+**起動を試す順序**
+1. **A**: カーネルとinitramfsをTFTPで読み込みます。カードを使わずに、CPU・MMU・割り込み・UART・Ethernetの動作を確かめます。
+2. **B**: カーネルはTFTPで読み込み、ルートファイルシステムはカードから使います。mmRISC-2と同じ2パーティション構成のカードが必要です。
+3. **C(ゲート)**: すべてをカードから起動します。
+
+記録は`LitexSystem/docs/BRINGUP.md`の37節、`Plan/OOC.md`の29.115(いずれも日本語版あり)とSTRATEGYです。devにpushしてあり(93fd880)、Ref/以下のファイルは含まれていません。
+
+TFTPサーバーへのコピーにはsudoが必要なので、このVMで次の2行を実行していただけますか。
+```bash
+sudo cp LitexSystem/build3/linux/{Image,fw_jump.bin,fw_jump_initrd.bin,initrd.cpio.gz} /srv/tftp/mm3/
+```
+```bash
+sudo cp LitexSystem/build3/linux/{mm3linux.json,mm3linux_sd.json} /srv/tftp/
+```
+コピーが済んだら、Aの起動確認をこちらから実行します。コピーは済みましたか(「Copied」)?
+<!-- /answer -->
+
+## 345. 2026-11-29 15:27:33 JST
+
+```text
+Copied
+```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+コピーしていただいたファイルを確かめました。TFTPサーバー上の4つのファイル(`Image`、`fw_jump.bin`、`fw_jump_initrd.bin`、`initrd.cpio.gz`)は、ビルドしたものとmd5がすべて一致しています。
+
+ただ、Linuxの起動(A)はまだ始めていません。J13のUART(`/dev/ttyUSB0`)をminicom(`minicom -D /dev/ttyUSB0`、PID 331814)が開いたままになっているためです。2つのプログラムが同じポートを同時に読むと、受信した文字がどちらか一方にしか届かず、ログが欠けてしまいます。minicomは止めずにそのまま残してあります。
+
+minicomを閉じていただけますか(Ctrl-A、X)。閉じたら、`linux_check.py`でinitramfsをTFTPから読み込み、BusyBoxのシェルまでの起動と、シェルでの確認を実行します。
+
+minicomは閉じていただけましたか(「Closed」)?
+<!-- /answer -->
+
+## 346. 2026-11-29 15:28:28 JST
+
+```text
+Closed
+```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+The third run of A is going. I'll carry on when it finishes.
+<!-- /answer -->

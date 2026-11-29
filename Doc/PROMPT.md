@@ -14043,3 +14043,59 @@ Next, Linux (step 3) first ("Linux first"), or the miss-path improvement first (
 ```text
 Linux first
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+I built the files for booting Linux (step 3.1) on the board. **It has not been tried on the board yet.** The bitstream stays as it is; no Vivado run is needed.
+
+**Reused from mmRISC-2** (mmRISC-2's Linux has run on its board)
+- **The kernel**: mmRISC-2's `Image` as it is. It has the drivers for LiteUART, the SD card and Ethernet. The same kernel booted on `OOO_CPU` in step 1.8's simulation.
+- **OpenSBI**: built the same way with mmRISC-2's patches.
+- **BusyBox**: mmRISC-2's, with the same start-up files on top (the mounts, DHCP on eth0, the console's shell).
+
+**New this time**
+- **`LitexSystem/software/boot/mmrisc3_nexys.dts`**: the device tree for the Nexys Video. What differs from the Arty: 512 MiB of memory, LiteX's clock at 100 MHz, mmRISC-3's caches and TLBs, 2 performance counters. The peripherals' addresses and interrupt numbers were checked against `build3/csr.csv` and are the same as the Arty's.
+- **`LitexSystem/scripts/build_linux.sh`**: makes two OpenSBI images, one with the root file system on the SD card's second partition and one with it in an initramfs in memory (no card needed). It also writes the JSONs for TFTP.
+- **`LitexSystem/scripts/linux_check.py`**: drives the boot from this VM over J13. At the shell it checks `uname`, the CPU's information, the memory size, ping and mounting the SD card, then goes back to `litex>` with `reboot`.
+
+**The order of the boot tries**
+1. **A**: the kernel and the initramfs loaded by TFTP. Without the card, it checks the CPU, the MMU, the interrupts, the UART and Ethernet.
+2. **B**: the kernel by TFTP, the root file system from the card. Needs a card with mmRISC-2's two partitions.
+3. **C (the gate)**: everything booted from the card.
+
+Recorded in section 37 of `LitexSystem/docs/BRINGUP.md`, `Plan/OOC.md` 29.115 (both with Japanese versions) and STRATEGY; pushed to dev (93fd880), no file under Ref/.
+
+Copying to the TFTP server needs sudo, so could you run these two lines on this VM?
+```bash
+sudo cp LitexSystem/build3/linux/{Image,fw_jump.bin,fw_jump_initrd.bin,initrd.cpio.gz} /srv/tftp/mm3/
+```
+```bash
+sudo cp LitexSystem/build3/linux/{mm3linux.json,mm3linux_sd.json} /srv/tftp/
+```
+Once they are copied, I will run A's boot check from here. Have you copied them ("Copied")?
+<!-- /answer -->
+
+## 345. 2026-11-29 15:27:33 JST
+
+```text
+Copied
+```
+
+<!-- answer -->
+**Claude Code's answer**
+
+I checked the files you copied. The four files on the TFTP server (`Image`, `fw_jump.bin`, `fw_jump_initrd.bin`, `initrd.cpio.gz`) all have the same md5 as the ones built.
+
+But I have not started the Linux boot (A) yet, because minicom (`minicom -D /dev/ttyUSB0`, PID 331814) still has J13's UART (`/dev/ttyUSB0`) open. If two programs read the same port at once, each received character reaches only one of them and the log has gaps. I left minicom running as it is.
+
+Could you close minicom (Ctrl-A, X)? Once it is closed, `linux_check.py` loads the initramfs from TFTP and runs the boot to BusyBox's shell and the checks on the shell.
+
+Have you closed minicom ("Closed")?
+<!-- /answer -->
+
+## 346. 2026-11-29 15:28:28 JST
+
+```text
+Closed
+```

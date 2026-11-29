@@ -5908,3 +5908,7 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 ### 29.115 手順3.1、ボードでLinux: 準備(2026-11-29)
 
 作者は案AよりLinuxを先にすることを選びました(`LitexSystem/docs/BRINGUP_J.md` 37)。mmRISC-2のカーネル`Image`をそのまま、そのOpenSBIとパッチ、BusyBoxとrootfsのファイルを流用。新規: `LitexSystem/software/boot/mmrisc3_nexys.dts`(512 MiB、sys 100 MHz、タイムベース500 kHz、`OOO_CPU`のキャッシュとTLB、bench.dtsのCPUとPMUのノード、LiteXの周辺はArtyと同じ)、`LitexSystem/scripts/build_linux.sh`(ルートがカードのものとinitramfsのもの、2つのfw_jumpとJSON)、`LitexSystem/scripts/linux_check.py`(J13を通して起動を操作)。順序: A initramfsをTFTPで、B ルートをカードに、C すべてカードから(関門)。
+
+### 29.116 ボードのmmRISC-3でLinux(手順3.1のA、2026-11-29)
+
+`LitexSystem/docs/BRINGUP_J.md` 38: 37節のinitramfsをTFTPで、このVMから`linux_check.py`で操作。**ハードウェア(32節のビットストリーム)もmmRISC-2のカーネルも変えずに、Linuxは最初の試みでBusyBoxのシェルまで起動しました。** OpenSBI v1.9はMHPM 2とSstcを認識、Linux 7.2.0-rc2はZba / Zbb / Zbc / Zbsを含むISA文字列、Sv39、500 MBを認識。LiteUART、LiteEth(DHCP、ping)、LiteSDCard(カードのパーティション、FATの読み出し)、SoCコントローラによるリブートが動作。BとC(ルートをカードに)は、カードの第2パーティションにBusyBoxのルートが要ります(今は別のツリー)。

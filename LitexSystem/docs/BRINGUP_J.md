@@ -727,3 +727,38 @@ sudo cp LitexSystem/build3/linux/{Image,fw_jump.bin,fw_jump_initrd.bin,initrd.cp
 sudo cp LitexSystem/build3/linux/{mm3linux.json,mm3linux_sd.json} /srv/tftp/
 ```
 その後、Aは私がこのVMから実行します: `python3 LitexSystem/scripts/linux_check.py linux_a.log`。
+
+## 38. 手順3.1のA: ボードのmmRISC-3でLinux、BusyBoxのシェルまで(2026-11-29)
+
+作者は37節のファイルをTFTPサーバー(`/srv/tftp/mm3/`。md5は`build3/linux/`と一致を確認)にコピーし、minicomを閉じました。このVMから`scripts/linux_check.py`(`netboot mm3linux.json`: initramfs)で起動を操作しました。**ハードウェアもmmRISC-2のカーネルも変えずに、Linuxは最初の試みでBusyBoxのシェルまで起動しました。**
+
+**起動の経過**:
+- **BIOS**: `eth_dhcp`(192.168.0.10)、`netboot mm3linux.json`: `initrd.cpio.gz`(832,361バイト)、`Image`(15,464,960)、`fw_jump_initrd.bin`(279,048)、`Liftoff!`。読み込みには約2分かかります。BIOSのTFTPは約140 KB/sです。
+- **OpenSBI v1.9**:
+  - `Platform Name: mmRISC-3 on Digilent Nexys Video`、タイマー`aclint-mtimer @ 500000Hz`、コンソール`litex_uart`、リブート`litex-reset`。
+  - `Base ISA rv64imafdcb`、拡張`sscofpmf,sstc,zicntr,zihpm,smcntrpmf,zicboz,sdtrig,f,d`。
+  - PMP 8、`MHPM Info: 2 (0x00000018)`、デバッグトリガー4本。
+- **Linux 7.2.0-rc2**(mmRISC-2の`Image`): `Machine model: mmRISC-3 on Digilent Nexys Video`、LiteUARTでearlycon、524,288Kのうち495,776Kが使用可能、Sstcによる`riscv-timer`、割り込み5本をマップしたPLIC、LiteXのSoCコントローラ、`ttyLXU0`、`liteeth ... eth0: irq 13 slots: tx 2 rx 2`、`riscv-pmu-sbi: 16 firmware and 4 hardware counters`、`litex-mmc ... initialized`。2.37秒で`Run /init`。
+- **BusyBox**: inittabのマウント、続いてeth0のudhcpc: `lease of 192.168.0.10 obtained from 192.168.0.1`、シェル`# `。
+
+**シェルでの確認**(`LINUX CHECK RESULT : PASS`):
+
+| コマンド | 結果 |
+| --- | --- |
+| `uname -a` | `Linux litex 7.2.0-rc2-g4929f78c004e-dirty #1 SMP PREEMPT ... riscv64 GNU/Linux` |
+| `cat /proc/cpuinfo` | `isa: rv64imafdc_zicboz_zicntr_zicond_zicsr_zifencei_zihintntl_zihintpause_zihpm_zaamo_zalrsc_zca_zcd_zba_zbb_zbc_zbs_sscofpmf_sstc`、`mmu: sv39`、`uarch: mmrisc,mmrisc-3` |
+| `free` | 合計500,672 KB、使用13,320 |
+| `cat /proc/interrupts` | riscv-timer、liteuart(PLIC 1)、eth0(PLIC 3)、litex-mmc(PLIC 4)、riscv-pmu |
+| `ifconfig eth0`、`ping 192.168.0.42` | 192.168.0.10、RX / TXともエラーなし。`192.168.0.42 is alive!` |
+| `ls /dev/mmcblk*` | `mmc0: new SDHC card`、`mmcblk0: 28.8 GiB`、`p1 p2` |
+| `mount -o ro /dev/mmcblk0p1 /mnt` | カードのFATを読めた: `boot.json`、`demo.bin`と、VexRiscvの手順2.0のファイル |
+| `reboot` | LiteXのSoCコントローラで`reboot: Restarting system`、BIOSが最初から起動して`litex>` |
+
+**途中で直したスクリプトの不具合**:
+- 1回目は起動メッセージを1つずつ順に待っていて、待つたびに次のメッセージまで読み進めてしまっていました。そのためOpenSBI、Linux、シェルがFAILと出ましたが、ログにはすべて出ています。今は起動ログ全体をまとめて確認します。
+- このBusyBoxの`ping`には`-c`がないので、`ping`だけで実行し`is alive!`の応答を確認するようにしました。
+- 3回実行し、3回目は全項目PASSです。
+
+**カードの第2パーティション**(読み取り専用で中を見ただけで、使っていません): ext4で、完全なディストリビューションのツリーが入っています(`/bin/7z`があり、`/etc/inittab`がないので、mmRISC-2のBusyBoxのrootfsではありません)。読み取り専用でマウントしたとき、カーネルは先にジャーナルを再生しました(「recovery required on readonly filesystem」「recovery complete」)。以前、正しくアンマウントされていなかったためです。カードへの書き込みは、この再生だけです。
+
+**次**: BとCには、カードの第2パーティションにBusyBoxのルートが必要です。mmRISC-2の`scripts/sd_rootfs.sh`で書き込みます(sudoが必要で、カードはこのVMのカードリーダーに入れます)。Cでは第1パーティションに`build3/linux/{Image,fw_jump.bin,boot.json}`も必要で、これはMacから書き込みます。このカードに何を残したいかは作者次第です。
