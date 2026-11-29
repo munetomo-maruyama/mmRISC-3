@@ -5912,3 +5912,7 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 ### 29.116 ボードのmmRISC-3でLinux(手順3.1のA、2026-11-29)
 
 `LitexSystem/docs/BRINGUP_J.md` 38: 37節のinitramfsをTFTPで、このVMから`linux_check.py`で操作。**ハードウェア(32節のビットストリーム)もmmRISC-2のカーネルも変えずに、Linuxは最初の試みでBusyBoxのシェルまで起動しました。** OpenSBI v1.9はMHPM 2とSstcを認識、Linux 7.2.0-rc2はZba / Zbb / Zbc / Zbsを含むISA文字列、Sv39、500 MBを認識。LiteUART、LiteEth(DHCP、ping)、LiteSDCard(カードのパーティション、FATの読み出し)、SoCコントローラによるリブートが動作。BとC(ルートをカードに)は、カードの第2パーティションにBusyBoxのルートが要ります(今は別のツリー)。
+
+### 29.117 手順3.1を中断: Linuxの下でコンソールが無応答に(2026-11-29)
+
+`LitexSystem/docs/BRINGUP_J.md` 39: ボードのLinuxからカードを準備しているとき(`sd_linux.py`)、第2パーティションの削除が30分を超え、作者が電源を切る必要がありました。そのときコンソールは何も返さず(エコーもなし)、一方でLinuxはpingに応答し、JTAGで見るとタイマーが動いたままアイドルループにいました。未解決: Linuxの下でのLiteUARTの経路(イベントの取りこぼし、PLIC、tty)。ネットワーク越しのシェル(BusyBoxのtelnetd)を使って調べます。次: Macからカードの第1パーティションに、ルートをinitramfsに置く構成(`build3/linux/sdcard_initrd/`)を書き込み、第2パーティションなしで関門へ。

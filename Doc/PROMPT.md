@@ -14099,3 +14099,96 @@ Have you closed minicom ("Closed")?
 ```text
 Closed
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+**Linux booted to BusyBox's shell on mmRISC-3 on the board (step 3.1 A).** Neither the hardware nor mmRISC-2's kernel was changed, and it booted at the first try.
+
+**How the boot went**
+- **The BIOS**: loaded the initramfs, the kernel and OpenSBI by TFTP. The 15 MB kernel takes about 2 minutes to load.
+- **OpenSBI v1.9**: sees the board name `mmRISC-3 on Digilent Nexys Video`, the timer at 500 kHz, 2 performance counters and Sstc.
+- **Linux 7.2**: init (the first user process) ran 2.4 seconds after the start, and the shell's prompt came after an IP address was obtained by DHCP.
+
+**Checks on the shell** (all PASS)
+
+| Check | Result |
+|---|---|
+| `uname -a` | `riscv64 GNU/Linux` |
+| `/proc/cpuinfo` | the ISA string includes Zba/Zbb/Zbc/Zbs, `mmu: sv39`, `uarch: mmrisc,mmrisc-3` |
+| `free` | 500,672 KB in total |
+| Interrupts | the timer, the UART, Ethernet, the SD card, the PMU |
+| Network | 192.168.0.10 obtained; `ping` of the TFTP server answers `is alive!` |
+| SD card | the 28.8 GiB card and its two partitions seen; the FAT partition read |
+| `reboot` | LiteX's reset restarted the BIOS from the beginning, back to `litex>` |
+
+**Fixes to the check script**
+- On the first and second runs some items FAILed, both times from `linux_check.py`'s side; Linux behaved correctly.
+  - First run: while waiting for the boot messages one by one it read past the next message, missing OpenSBI's, Linux's and the shell's start. It now checks the whole boot log at once.
+  - Second run: this BusyBox's `ping` has no `-c` option, so only the ping item FAILed.
+- After the fixes the third run PASSes every item.
+
+**About the card's second partition**
+- Looking inside, it holds a whole other distribution, not BusyBox (`/bin/7z` is there, `/etc/inittab` is not).
+- I only mounted it read-only, but because it had not been unmounted cleanly before, the kernel replayed its journal on mounting. That replay is the only write made to the card.
+
+Recorded in section 38 of `LitexSystem/docs/BRINGUP.md`, `Plan/OOC.md` 29.116 (both with Japanese versions), STRATEGY and the READMEs; pushed to dev (b770be3), no file under Ref/.
+
+**Next (B and C)**
+- To use the root file system from the card, BusyBox has to be on the second partition.
+- It is written with mmRISC-2's `scripts/sd_rootfs.sh`, which needs sudo, with the card in a reader on this VM.
+- For C, `Image`, `fw_jump.bin` and `boot.json` also go on the first partition, written from the Mac.
+
+The steps depend on whether the card's present contents are to be kept. Will you prepare a new card ("Write a new card"), or may the present card's second partition be overwritten ("Overwrite this one")?
+<!-- /answer -->
+
+## 347. 2026-11-29 15:50:50 JST
+
+```text
+Overwrite this one
+```
+
+<!-- answer -->
+**Claude Code's answer**
+
+`linux_check.py` now checks that the root is mounted read-write from the card and writes a file there. Waiting for the card preparation to finish.
+<!-- /answer -->
+
+## 348. 2026-11-29 16:26:39 JST
+
+```text
+What is the situation now?
+```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The SD card's preparation is still under way.
+
+**Done so far**
+- Linux (the initramfs version) booted from the BIOS by TFTP up to the shell (about 15:56).
+- The card's second partition was mounted read-write. 4.08 GB of its 4.7 GB (91 %) is in use, and it holds a whole distribution that looks like Debian.
+
+**Running now**
+- Everything on the second partition except `lost+found` is being deleted. At 16:27 about 30 minutes have passed and it has not ended.
+- It takes long because 4 GB of files are deleted one by one; the CPU is at 50 MHz and the card is reached through LiteX's SD controller.
+- Meanwhile the shell is busy with the deletion, so how much is left cannot be seen from outside.
+- The wait for the deletion is capped at 60 minutes, so about 30 more minutes can be waited.
+
+**What follows** (each short once the deletion ends)
+1. The running BusyBox root (about 1 MB) is copied onto the second partition.
+2. The first partition's present files are moved into `old/` (nothing deleted). Then `Image`, `fw_jump.bin` and `boot.json` are fetched by TFTP and their md5s checked.
+3. `reboot` back to `litex>`.
+4. Then B (the kernel by TFTP, the root on the card) and C (everything from the card = step 3.1's gate).
+
+**What I am watching for**
+Past 60 minutes the script would send the next commands without waiting for the deletion to end. They would run in order after the deletion, so the card would not be damaged, but the checks' results would be out of step and show FAIL. In that case I would read the log and redo it if needed.
+
+I will report when it is done.
+<!-- /answer -->
+
+## 349. 2026-11-29 16:30:07 JST
+
+```text
+I have to step away now and want to power the FPGA board OFF, so I want to suspend the current work for now. (After that, next I want to write the SD card from the Mac and continue the checks.)
+```

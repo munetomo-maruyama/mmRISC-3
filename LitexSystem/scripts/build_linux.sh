@@ -24,6 +24,11 @@
 #   mm3linux_sd.json     for `netboot mm3linux_sd.json`: mm3/Image,
 #                        mm3/fw_jump.bin (the kernel by TFTP, the root on the
 #                        card)
+#   sdcard_initrd/       the card's first partition with the root in an
+#                        initramfs: Image, fw_jump_initrd.bin, initrd.cpio.gz,
+#                        boot.json (the Mac alone can write it: FAT only)
+#   sdcard_ext4/         the card's first partition with the root on its
+#                        second partition: Image, fw_jump.bin, boot.json
 # The BIOS jumps to the last file of a JSON (fw_jump at 0x8000_0000); OpenSBI
 # copies its tree to 0x8240_0000 and jumps to 0x8020_0000, as mmRISC-2's.
 #
@@ -87,6 +92,12 @@ echo "== the JSONs"
 printf '{\n    "Image":       "0x80200000",\n    "fw_jump.bin": "0x80000000"\n}\n' > "$OUT/boot.json"
 printf '{\n    "mm3/initrd.cpio.gz":     "0x82000000",\n    "mm3/Image":              "0x80200000",\n    "mm3/fw_jump_initrd.bin": "0x80000000"\n}\n' > "$OUT/mm3linux.json"
 printf '{\n    "mm3/Image":       "0x80200000",\n    "mm3/fw_jump.bin": "0x80000000"\n}\n' > "$OUT/mm3linux_sd.json"
+
+echo "== the SD card's first partition, two ways (copy one directory's files into its root, from the Mac)"
+mkdir -p "$OUT/sdcard_initrd" "$OUT/sdcard_ext4"
+cp "$OUT/Image" "$OUT/fw_jump_initrd.bin" "$OUT/initrd.cpio.gz" "$OUT/sdcard_initrd/"
+printf '{\n    "initrd.cpio.gz":     "0x82000000",\n    "Image":              "0x80200000",\n    "fw_jump_initrd.bin": "0x80000000"\n}\n' > "$OUT/sdcard_initrd/boot.json"
+cp "$OUT/Image" "$OUT/fw_jump.bin" "$OUT/boot.json" "$OUT/sdcard_ext4/"
 
 ( cd "$OUT" && ls -l Image fw_jump.bin fw_jump_initrd.bin initrd.cpio.gz *.json && md5sum Image fw_jump.bin fw_jump_initrd.bin initrd.cpio.gz )
 echo "initramfs 0x82000000-$INITRD_END"

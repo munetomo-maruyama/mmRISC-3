@@ -6878,3 +6878,11 @@ boots to BusyBox's shell at the first try**, with no change to the hardware (sec
 kernel. OpenSBI v1.9 sees MHPM 2 and Sstc, Linux 7.2.0-rc2 the ISA string with Zba / Zbb / Zbc / Zbs, Sv39, 500 MB;
 the LiteUART, LiteEth (DHCP, ping), LiteSDCard (the card's partitions, its FAT read) and the SoC controller's reboot
 work. B and C (the root on the card) wait for a BusyBox root on the card's second partition, now another tree.
+
+### 29.117 Step 3.1 suspended: the console went silent under Linux (2026-11-29)
+
+`LitexSystem/docs/BRINGUP.md` 39: preparing the card from Linux on the board (`sd_linux.py`), the second partition's
+deletion ran over 30 minutes; the author had to power off. The console then answered nothing (no echo), while Linux
+answered ping and, by JTAG, sat in its idle loop with the timer ticking. Open: the LiteUART path under Linux (a lost
+event, the PLIC, the tty), to be looked into with a network shell (BusyBox's telnetd). Next: the card's first partition
+from the Mac with the root in an initramfs (`build3/linux/sdcard_initrd/`), the gate without the second partition.

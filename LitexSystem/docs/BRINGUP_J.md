@@ -762,3 +762,47 @@ sudo cp LitexSystem/build3/linux/{mm3linux.json,mm3linux_sd.json} /srv/tftp/
 **カードの第2パーティション**(読み取り専用で中を見ただけで、使っていません): ext4で、完全なディストリビューションのツリーが入っています(`/bin/7z`があり、`/etc/inittab`がないので、mmRISC-2のBusyBoxのrootfsではありません)。読み取り専用でマウントしたとき、カーネルは先にジャーナルを再生しました(「recovery required on readonly filesystem」「recovery complete」)。以前、正しくアンマウントされていなかったためです。カードへの書き込みは、この再生だけです。
 
 **次**: BとCには、カードの第2パーティションにBusyBoxのルートが必要です。mmRISC-2の`scripts/sd_rootfs.sh`で書き込みます(sudoが必要で、カードはこのVMのカードリーダーに入れます)。Cでは第1パーティションに`build3/linux/{Image,fw_jump.bin,boot.json}`も必要で、これはMacから書き込みます。このカードに何を残したいかは作者次第です。
+
+## 39. 手順3.1: ボードのLinuxからカードを準備、中断。コンソールが無応答に(2026-11-29)
+
+作者はこのカードの第2パーティションを上書きすることを選びました。カードをボードに入れたまま(カードリーダーもsudoも、Macの書き戻しも不要)にするため、**`scripts/sd_linux.py`**(新設)でLinux自身から行います:
+1. initramfsをTFTPで起動。
+2. 第2パーティションを`lost+found`以外空にし、動いているBusyBoxのルートをコピー(mmRISC-2の`sd_rootfs.sh`が書くのと同じツリー)。
+3. 第1パーティションのファイルを`old/`へ移し、`tftp`で`Image`、`fw_jump.bin`、`boot.json`を取得してmd5を確認。
+4. `reboot`。
+
+`linux_check.py`には、BとC用に、ルートがカードの第2パーティション(ext4、書き込み可)であることと、そこにファイルを書いて読み戻せることの確認を加えました。
+
+**起きたこと**(15:56から16:40):
+- initramfsからシェルまでLinuxが起動。第2パーティションを読み書き可でマウント(1Kブロック4,762,816のうち4,084,408使用: 別のディストリビューションのツリー)。削除を開始。
+- 約30分たっても削除は終わりませんでした。作者が席を外してボードの電源を切る必要があり、作業を中断しました。
+- スクリプトを止めてコンソールにCtrl-CとEnterを送りましたが、**何も返ってきませんでした**。打った文字のエコーもありません。Linuxが最後に出した行は`[  122.478422] random: crng init done`です。
+
+**Linux自体は動いていました**:
+- このVMから`ping 192.168.0.10`: 3回とも応答。
+- デバッグポート経由(OpenOCD、JTAG、JAのFT2232H。`jtag_check.tcl`の設定)で:
+  - ハートは停止も再開もできました。
+  - 50 ms間隔の12回のサンプルはすべて`default_idle_call`(アイドルループの`wfi`)で、`wfi`のときと同じくS-modeの割り込みはマスクされていました。
+  - `mtime`は進んでいます(0x57a44cbb → 0x57ab0491。500 kHzでリセットから約49分)。
+  - `stimecmp`は`time`に追従し、STIPが立ったり消えたりしているので、タイマーは動いています。
+  - それより前のサンプルは`__timekeeping_advance`と`_raw_spin_lock_irqsave`でした。
+  - `mcycle`と`minstret`が止まっているのは、`mcountinhibit`が0x1dだからです(LinuxのSBI PMUドライバが使わないカウンタを止める)。クロックが止まったわけではありません。
+- PLIC: 保留中の割り込みなし。Sコンテキストではソース1(UART)、3(Ethernet)、4(SDカード)が有効。
+
+**つまり**: カーネルは動いていてアイドル状態で、ネットワークにも応答しますが、コンソールは出力もエコーもしません。Linuxの下でのLiteUARTの経路が疑わしいです: 送信か受信のイベントの取りこぼし、PLICのclaim / complete、またはtty。削除が終わったかどうか、その後に打ったコマンド(`sync`、`umount`)が実行されたかどうかはわかりません。**未解決で、ボードの電源を入れたときに調べます。** BusyBoxには`telnetd`があるので、initramfsにネットワーク越しのシェル(`telnetd -l /bin/sh`)を入れておけば、コンソールが無応答のときでも`/proc/interrupts`やUARTのレジスタを読めます。
+
+**電源を切ったときのカードの状態**:
+- 第1パーティションは手つかず(今回はマウントしていません)。
+- 第2パーティションは一部だけ空になり、マウントされたままでした(ext4のジャーナルが守っていて、どのみち書き直します)。
+
+**次の作業に向けて(作者の希望: カードをMacから書き込む)**: `build_linux.sh`は第1パーティションのファイルを2通りの構成でも作るようにしました:
+- **`build3/linux/sdcard_initrd/`**: `Image`、`fw_jump_initrd.bin`、`initrd.cpio.gz`と、この3つを読む`boot.json`。カードからBusyBoxを起動し、ルートはRAMに置きます。**Macだけで書き込めます**(FATのみ)。第2パーティションなしで関門「J3からBusyBoxまでLinuxが起動」を満たします。
+- **`build3/linux/sdcard_ext4/`**: `Image`、`fw_jump.bin`、`boot.json`で、ルートは第2パーティション。そのパーティションの書き込みにはLinuxが必要です(ボードで`sd_linux.py`、またはこのVMでsudoを使ってmmRISC-2の`sd_rootfs.sh`)。
+
+Macから(カードの第1パーティションが`/Volumes/<名前>`にマウントされている状態。今あるファイルは`old/`に残します):
+```
+cd /Volumes/<名前> && mkdir -p old && mv Image boot.json demo.bin opensbi.bin rootfs.cpio rv32.dtb old/ 2>/dev/null
+cp ~/Documents/CQ/RISCV/mmRISC/mmRISC-3/LitexSystem/build3/linux/sdcard_initrd/* /Volumes/<名前>/ && sync
+md5 /Volumes/<名前>/{Image,fw_jump_initrd.bin,initrd.cpio.gz,boot.json}
+```
+期待するmd5: `Image` 1d886448…、`fw_jump_initrd.bin` 00fe6528…、`initrd.cpio.gz` cc86ed6e…、`boot.json` 5f7377e8…。その後、カードをJ3に入れ、このVMから`linux_check.py linux_c.log sdcard`を実行します(minicomは閉じた状態で)。

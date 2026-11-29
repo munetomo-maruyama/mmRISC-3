@@ -1164,3 +1164,48 @@ and closed minicom. From this VM, `scripts/linux_check.py` (`netboot mm3linux.js
 **The card's second partition** (looked at read-only, not used): ext4 with a full distribution's tree (`/bin/7z`, no `/etc/inittab`, so not mmRISC-2's BusyBox rootfs). Mounting it read-only, the kernel replayed its journal first ("recovery required on readonly filesystem", "recovery complete"): it had not been unmounted cleanly before. That replay is the only write made to the card.
 
 **Next**: B and C need a BusyBox root on the card's second partition: mmRISC-2's `scripts/sd_rootfs.sh` (sudo, the card in a reader on this VM), and C also needs `build3/linux/{Image,fw_jump.bin,boot.json}` on the first partition, written from the Mac. That depends on what the author wants to keep on this card.
+
+## 39. Step 3.1: the card from Linux on the board, suspended; the console went silent (2026-11-29)
+
+The author chose to overwrite this card's second partition. To keep the card in the board (no reader, no sudo, no
+Mac write-back), **`scripts/sd_linux.py`** (new) does it from Linux itself:
+1. the initramfs by TFTP;
+2. the second partition emptied but `lost+found`, and the running BusyBox root copied onto it (the tree mmRISC-2's `sd_rootfs.sh` writes);
+3. the first partition's files moved into `old/`, then `Image`, `fw_jump.bin` and `boot.json` fetched by `tftp` and their md5s checked;
+4. `reboot`.
+
+`linux_check.py` now also checks, for B and C, that the root is the card's second partition, ext4, writable, and that a file can be written and read back there.
+
+**What happened** (15:56 to 16:40):
+- Linux from the initramfs to the shell; the second partition mounted read-write (4,762,816 1K blocks, 4,084,408 used: the other distribution's tree); the deletion started.
+- After about 30 minutes the deletion had not ended. The author had to leave and power the board off, so the work was suspended.
+- I stopped the script and sent Ctrl-C and Enter on the console: **nothing came back at all**, not even the echo of the characters typed. The last line Linux printed was `[  122.478422] random: crng init done`.
+
+**Linux itself was still alive**:
+- `ping 192.168.0.10` from this VM: 3 of 3 answered.
+- Through the debug port (OpenOCD, JTAG, the FT2232H on JA; `jtag_check.tcl`'s configuration):
+  - the hart halts and resumes;
+  - 12 samples 50 ms apart are all in `default_idle_call` (the idle loop's `wfi`), with S-mode interrupts masked as `wfi` has them;
+  - `mtime` advances (0x57a44cbb → 0x57ab0491, about 49 minutes since the reset at 500 kHz);
+  - `stimecmp` follows `time`, and STIP comes and goes, so the timer ticks;
+  - an earlier sample was in `__timekeeping_advance`, another in `_raw_spin_lock_irqsave`.
+  - `mcycle` and `minstret` stand still because `mcountinhibit` is 0x1d (Linux's SBI PMU driver stops the counters it does not use). That is not a stopped clock.
+- The PLIC: nothing pending; the S context enables sources 1 (UART), 3 (Ethernet), 4 (SD card).
+
+**So**: the kernel runs, is idle, and answers on the network, but its console neither prints nor echoes. That points at the LiteUART path under Linux: a lost transmit or receive event, the PLIC's claim / complete, or the tty. Whether the deletion ended, and whether the commands typed afterwards (`sync`, `umount`) ran, cannot be told. **Open; to be looked into** when the board is on again: BusyBox has `telnetd`, so a network shell in the initramfs (`telnetd -l /bin/sh`) would let `/proc/interrupts` and the UART's registers be read while the console is silent.
+
+**The card's state** when it was powered off:
+- the first partition untouched (not mounted in this run);
+- the second partition partly emptied, still mounted (ext4's journal covers it, and it is to be rewritten anyway).
+
+**For the next session (the author's wish: write the card from the Mac)**: `build_linux.sh` now also makes the first partition's files in two layouts:
+- **`build3/linux/sdcard_initrd/`**: `Image`, `fw_jump_initrd.bin`, `initrd.cpio.gz`, and a `boot.json` for those three. BusyBox from the card with the root in RAM. **The Mac alone can write it** (FAT only), and it meets the gate "Linux boots to BusyBox from J3" without the second partition.
+- **`build3/linux/sdcard_ext4/`**: `Image`, `fw_jump.bin`, `boot.json`, with the root on the second partition. That partition needs Linux to write it (`sd_linux.py` on the board, or mmRISC-2's `sd_rootfs.sh` with sudo on this VM).
+
+From the Mac (the card's first partition mounted as `/Volumes/<name>`; its present files kept in `old/`):
+```
+cd /Volumes/<name> && mkdir -p old && mv Image boot.json demo.bin opensbi.bin rootfs.cpio rv32.dtb old/ 2>/dev/null
+cp ~/Documents/CQ/RISCV/mmRISC/mmRISC-3/LitexSystem/build3/linux/sdcard_initrd/* /Volumes/<name>/ && sync
+md5 /Volumes/<name>/{Image,fw_jump_initrd.bin,initrd.cpio.gz,boot.json}
+```
+Expected md5s: `Image` 1d886448…, `fw_jump_initrd.bin` 00fe6528…, `initrd.cpio.gz` cc86ed6e…, `boot.json` 5f7377e8…. Then, with the card in J3, `linux_check.py linux_c.log sdcard` from this VM (minicom closed).
