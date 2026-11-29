@@ -13854,3 +13854,42 @@ Memspeed at 0x80000000 (Sequential, 16.0MiB)...
    Read speed: 70.8MiB/s
 litex>
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+**Gate S2 is passed. The BIOS runs on the board with mmRISC-3, and step 2.6 is done with that.**
+
+**What the log shows**
+- **Start**: the BIOS's CRC passed; the banner is `CPU: mmRISC-3 (RV64GC, CPU 50MHz) @ 100MHz`.
+- **DDR3-800 512 MiB calibration**: m0 bitslip 3 at 24 ± 5 taps, m1 bitslip 2 at 8 ± 6 taps. The same PHY as mmRISC-2, with windows about as wide.
+- **Memtest OK**: 2 MiB written and read back through the D$ and the L2.
+- **`litex>`**: the prompt came up and `help` answered.
+
+**Memspeed**
+
+| 16 MiB | Write | Read |
+|---|---|---|
+| mmRISC-3 | 54.0 MiB/s | **70.8 MiB/s** |
+| mmRISC-2 (section 18) | 54.3 MiB/s | 36.3 MiB/s |
+
+- The read nearly doubled, but it is not a like-for-like comparison. mmRISC-2 fetched the ROM uncached, a word at a time, so it measured the BIOS's own fetch. mmRISC-3's I$ caches the ROM too, so this figure is the memory's.
+- One thing stands out. 70.8 MiB/s is about 43 CPU cycles a line. In the simulation's model a stream from the DRAM took 73.7 cycles and an L2 hit 42.7. So the board measures as fast as the model's L2 hit.
+  - The model may be pessimistic for sequential accesses (consecutive accesses to the same DRAM row are fast), or the BIOS's loop may just read differently from the simulation's.
+  - The pending "shorten the miss path" improvement (29.108's option A) was estimated with the simulation's figures. Before putting it in, the real cost of a miss on the board should be measured with `dramlat`, which needs rebuilding for 64 bits.
+
+**Not yet checked on the board with mmRISC-3**
+- The SD card (`sdcardboot`): the DMA's path changed from mmRISC-2's and now goes through `CPU_TOP`'s DMA port and the D$.
+- Ethernet (`netboot`, `ping`).
+- The debug port through JA (OpenOCD).
+
+Recorded in section 33 of `LitexSystem/docs/BRINGUP.md`, `Plan/OOC.md` 29.112 (both with Japanese versions), STRATEGY and the READMEs; pushed to dev (03304c0), no file under Ref/.
+
+Next, the three points above and the `dramlat` measurement on the board first ("Board checks first"), or straight on to Linux (step 3) ("Straight to Linux")?
+<!-- /answer -->
+
+## 341. 2026-11-29 14:32:18 JST
+
+```text
+Board checks first
+```

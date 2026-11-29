@@ -975,3 +975,47 @@ The author programmed section 32's bitstream and pasted J13's console:
 **Next** (the author's choice):
 - The board's own checks above, with the DRAM measured by `dramlat`.
 - Then 29.108's option A with its own Vivado run, or Linux on the board directly (step 3).
+
+## 34. The board checks on mmRISC-3 before Linux: prepared (2026-11-29)
+
+The author chose the board checks first (section 33's list). Built here for `build3` (the SoC of section 32's
+bitstream; nothing to regenerate, no Vivado run):
+- `scripts/build_dramlat.sh LitexSystem/build3` → `build3/dramlat/dramlat.bin` (4,672 bytes, RV64, at 0x8000_0000). `software/dramlat` needed no change: it is all 64-bit already (`ld`, `sd`, `rdcycle` into 64 bits). Also `build3/dramlat/dramlat.json` for TFTP.
+- `scripts/build_demo.sh LitexSystem/build3 mm3` → `build3/demo/demo.bin` (5,784 bytes, at 0x8000_0000), `boot.json` for the card, `mm3.json` for `netboot mm3.json`. It is not mmRISC-2's `demo.bin` (another md5), so the card and the server need this one.
+
+**The procedure** (the BIOS at `litex>` after CPU RESET; Q or ESC at the serial boot):
+
+1. **DRAM latency and throughput** (from this VM, J13 connected, minicom closed):
+   `python3 LitexSystem/scripts/run_dramlat.py LitexSystem/build3/dramlat/dramlat.bin 0x80000000 dramlat3.log`
+   with LiteX's Python (`source ../mmRISC-2/LitexRocket/.venv/bin/activate`). It types `serialboot`, loads,
+   prints, and ends at `DRAMLAT DONE` (the program resets the SoC), about a minute.
+   - Or by TFTP from minicom: step 3's copy, then `eth_dhcp` and `netboot dramlat.json`.
+   - Expected, a chase table:
+     - the D$ (128 KB) and the L2 (512 KB) as plateaus;
+     - the DRAM beyond 1 MB;
+     - the linear 16 / 64 MB;
+     - read and write MiB/s.
+   - The figures to compare: section 27 (mmRISC-2 on the board) and `Plan/OOC.md` 29.108 (mmRISC-3's model: an L2 hit 42.7 cycles a line, the DRAM 73.7).
+2. **The SD card** (written from the Mac, FAT): `build3/demo/demo.bin` and `boot.json` in its root, replacing step
+   2.3's (mmRISC-2's demo). At `litex>`: `sdcard_init`, then **`sdcardboot`**.
+   - Expected: `Copying demo.bin to 0x80000000 (5784 bytes)`, `Liftoff!`, the demo's prompt; `help`, `donut` there.
+   - Then CPU RESET with nothing pressed: after the serial boot's timeout the BIOS boots from the card by itself.
+   - The DMA path is new (`CPU_TOP`'s DMA port and the D$, into the SRAM's buffers, section 33).
+3. **Ethernet**:
+   - On this VM (sudo): `sudo mkdir -p /srv/tftp/mm3`, then
+     `sudo cp LitexSystem/build3/demo/demo.bin LitexSystem/build3/dramlat/dramlat.bin /srv/tftp/mm3/`, then
+     `sudo cp LitexSystem/build3/demo/mm3.json LitexSystem/build3/dramlat/dramlat.json /srv/tftp/`.
+   - At `litex>`: **`eth_dhcp`** (expected `Local IP: 192.168.0.x`), `ping 192.168.0.42`, then **`netboot mm3.json`**.
+   - Expected: `Copying mm3/demo.bin to 0x80000000... (5784 bytes)`, `Liftoff!`, the demo's prompt.
+4. **The debug port** (the FT2232H on JA, JA8 open; from `LitexSystem/`; the BIOS at `litex>` or the demo running): section 25's four cases, now on mmRISC-3 (IDCODE 0x36D6D001, misa 0x800000000014112f):
+
+| Case | Switches | Command | Expected |
+| --- | --- | --- | --- |
+| 1 | SW3 down, SW2 down | `openocd -f openocd/nexys_jtag.cfg -f scripts/jtag_check.tcl` | `JTAG CHECK RESULT : PASS` |
+| 2 | SW3 down, SW2 up (before OpenOCD starts) | the same | PASS |
+| 2a | SW3 down, SW2 up | `AUTH_KEY=0x12345678 openocd -f openocd/nexys_jtag.cfg` | `Debugger is not authenticated`, `examination failed` |
+| 3 | SW3 up (LD3 on), SW2 down | `openocd -f openocd/nexys_cjtag.cfg -f scripts/jtag_check.tcl` | PASS |
+| 4 | SW3 up, SW2 up | the same | PASS |
+
+All four can be run from this VM by me with J12, J13 and the FT2232H connected to it; otherwise please paste the
+consoles (minicom and OpenOCD) as they are.

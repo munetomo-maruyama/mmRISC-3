@@ -585,3 +585,43 @@ CPUが動いている間はLD1、停止中はLD0、デバッグモジュール�
 **次**(作者の選択):
 - 上のボードでの確認と、`dramlat`でのDRAMの測定。
 - その後、29.108の案AをVivado実行を別に取って入れるか、そのままボードでLinux(手順3)へ進むか。
+
+## 34. Linuxの前にmmRISC-3でボード確認: 準備(2026-11-29)
+
+作者はボードでの確認を先にすることを選びました(33節の一覧)。`build3`(32節のビットストリームのSoC。作り直しもVivado実行も不要)に対して、ここでビルドしたもの:
+- `scripts/build_dramlat.sh LitexSystem/build3` → `build3/dramlat/dramlat.bin`(4,672バイト、RV64、0x8000_0000)。`software/dramlat`は変更不要でした。もともと全部64ビットです(`ld`、`sd`、`rdcycle`を64ビットで)。TFTP用に`build3/dramlat/dramlat.json`も作りました。
+- `scripts/build_demo.sh LitexSystem/build3 mm3` → `build3/demo/demo.bin`(5,784バイト、0x8000_0000)、カード用の`boot.json`、`netboot mm3.json`用の`mm3.json`。mmRISC-2の`demo.bin`とは別物(md5が違う)なので、カードとサーバーにはこちらを置く必要があります。
+
+**手順**(CPU RESETの後、BIOSが`litex>`にいる状態。シリアルブートでQかESC):
+
+1. **DRAMのレイテンシとスループット**(このVMから。J13を接続し、minicomは閉じて):
+   `python3 LitexSystem/scripts/run_dramlat.py LitexSystem/build3/dramlat/dramlat.bin 0x80000000 dramlat3.log`
+   をLiteXのPythonで(`source ../mmRISC-2/LitexRocket/.venv/bin/activate`)。`serialboot`を打って読み込み、出力を表示し、`DRAMLAT DONE`で終わります(プログラムがSoCをリセット)。1分ほどです。
+   - minicomからTFTPでも実行できます: 手順3のコピーの後、`eth_dhcp`と`netboot dramlat.json`。
+   - 期待するのはポインタチェイスの表です:
+     - D$(128 KB)とL2(512 KB)がそれぞれ平らな段になる。
+     - 1 MBを超えるとDRAM。
+     - 16 / 64 MBの連続。
+     - 読み出しと書き込みのMiB/s。
+   - 比べる数字: 27節(ボードのmmRISC-2)と`Plan/OOC_J.md` 29.108(mmRISC-3のモデル: L2ヒットで1ライン42.7サイクル、DRAMで73.7)。
+2. **SDカード**(Macから書き込み、FAT): ルートに`build3/demo/demo.bin`と`boot.json`を置き、手順2.3のもの(mmRISC-2のデモ)と置き換えます。`litex>`で`sdcard_init`、続けて**`sdcardboot`**。
+   - 期待: `Copying demo.bin to 0x80000000 (5784 bytes)`、`Liftoff!`、デモのプロンプト。そこで`help`、`donut`。
+   - 続けて何も押さずにCPU RESET: シリアルブートのタイムアウトの後、BIOSが自分でカードから起動します。
+   - DMAの経路は新しいものです(`CPU_TOP`のDMAポートとD$を通してSRAMのバッファへ。33節)。
+3. **Ethernet**:
+   - このVMで(sudo): `sudo mkdir -p /srv/tftp/mm3`、続けて
+     `sudo cp LitexSystem/build3/demo/demo.bin LitexSystem/build3/dramlat/dramlat.bin /srv/tftp/mm3/`、続けて
+     `sudo cp LitexSystem/build3/demo/mm3.json LitexSystem/build3/dramlat/dramlat.json /srv/tftp/`。
+   - `litex>`で**`eth_dhcp`**(期待は`Local IP: 192.168.0.x`)、`ping 192.168.0.42`、続けて**`netboot mm3.json`**。
+   - 期待: `Copying mm3/demo.bin to 0x80000000... (5784 bytes)`、`Liftoff!`、デモのプロンプト。
+4. **デバッグポート**(FT2232HをJAに、JA8は開放。`LitexSystem/`から。BIOSが`litex>`にいるかデモが動いている状態): 25節の4つのケースを、今度はmmRISC-3で(IDCODE 0x36D6D001、misa 0x800000000014112f):
+
+| ケース | スイッチ | コマンド | 期待 |
+| --- | --- | --- | --- |
+| 1 | SW3下、SW2下 | `openocd -f openocd/nexys_jtag.cfg -f scripts/jtag_check.tcl` | `JTAG CHECK RESULT : PASS` |
+| 2 | SW3下、SW2上(OpenOCDを起動する前に) | 同じ | PASS |
+| 2a | SW3下、SW2上 | `AUTH_KEY=0x12345678 openocd -f openocd/nexys_jtag.cfg` | `Debugger is not authenticated`、`examination failed` |
+| 3 | SW3上(LD3点灯)、SW2下 | `openocd -f openocd/nexys_cjtag.cfg -f scripts/jtag_check.tcl` | PASS |
+| 4 | SW3上、SW2上 | 同じ | PASS |
+
+J12、J13、FT2232HをこのVMにつないでいただければ、4つとも私がこのVMから実行できます。そうでなければ、コンソール(minicomとOpenOCD)の出力をそのまま貼ってください。
