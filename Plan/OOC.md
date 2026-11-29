@@ -6886,3 +6886,12 @@ deletion ran over 30 minutes; the author had to power off. The console then answ
 answered ping and, by JTAG, sat in its idle loop with the timer ticking. Open: the LiteUART path under Linux (a lost
 event, the PLIC, the tty), to be looked into with a network shell (BusyBox's telnetd). Next: the card's first partition
 from the Mac with the root in an initramfs (`build3/linux/sdcard_initrd/`), the gate without the second partition.
+
+### 29.118 Step 3.1's gate passed: Linux from the SD card (2026-11-29)
+
+`LitexSystem/docs/BRINGUP.md` 40: the card's first partition written from the Mac (`build3/linux/sdcard_initrd/`:
+`Image`, `fw_jump_initrd.bin`, `initrd.cpio.gz`, `boot.json`), section 32's bitstream loaded again: the BIOS boots the
+card by itself, Linux to BusyBox's shell 15 s after `sdcardboot`, the checks as A's, reboot. **Step 3.1's gate passed**
+(the root in an initramfs from the card; the root on the card's ext4 left for later). Ethernet had no link this time
+(the PHY: link down, no partner; the BIOS alike), the cable or the switch port. `linux_check.py` takes the root's place
+from `/proc/cmdline`.

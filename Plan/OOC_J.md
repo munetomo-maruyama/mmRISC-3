@@ -5916,3 +5916,7 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 ### 29.117 手順3.1を中断: Linuxの下でコンソールが無応答に(2026-11-29)
 
 `LitexSystem/docs/BRINGUP_J.md` 39: ボードのLinuxからカードを準備しているとき(`sd_linux.py`)、第2パーティションの削除が30分を超え、作者が電源を切る必要がありました。そのときコンソールは何も返さず(エコーもなし)、一方でLinuxはpingに応答し、JTAGで見るとタイマーが動いたままアイドルループにいました。未解決: Linuxの下でのLiteUARTの経路(イベントの取りこぼし、PLIC、tty)。ネットワーク越しのシェル(BusyBoxのtelnetd)を使って調べます。次: Macからカードの第1パーティションに、ルートをinitramfsに置く構成(`build3/linux/sdcard_initrd/`)を書き込み、第2パーティションなしで関門へ。
+
+### 29.118 手順3.1の関門を通過: SDカードからLinux(2026-11-29)
+
+`LitexSystem/docs/BRINGUP_J.md` 40: カードの第1パーティションをMacから書き込み(`build3/linux/sdcard_initrd/`: `Image`、`fw_jump_initrd.bin`、`initrd.cpio.gz`、`boot.json`)、32節のビットストリームを書き込み直して: BIOSは自分でカードから起動、`sdcardboot`から15秒でBusyBoxのシェル、確認はAと同じ、リブート。**手順3.1の関門を通過**(ルートはカードからのinitramfs。カードのext4にルートを置く構成は後に残す)。今回はEthernetのリンクがありませんでした(PHY: リンクダウン、相手なし。BIOSでも同じ)。ケーブルかスイッチのポートです。`linux_check.py`はルートの場所を`/proc/cmdline`で判断します。

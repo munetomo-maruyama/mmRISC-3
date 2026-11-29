@@ -806,3 +806,27 @@ cp ~/Documents/CQ/RISCV/mmRISC/mmRISC-3/LitexSystem/build3/linux/sdcard_initrd/*
 md5 /Volumes/<名前>/{Image,fw_jump_initrd.bin,initrd.cpio.gz,boot.json}
 ```
 期待するmd5: `Image` 1d886448…、`fw_jump_initrd.bin` 00fe6528…、`initrd.cpio.gz` cc86ed6e…、`boot.json` 5f7377e8…。その後、カードをJ3に入れ、このVMから`linux_check.py linux_c.log sdcard`を実行します(minicomは閉じた状態で)。
+
+## 40. 手順3.1のC: SDカードからLinux、手順3.1の関門を通過(2026-11-29)
+
+作者は39節の`build3/linux/sdcard_initrd/`をMacからカードの第1パーティションに書き込み、ボードをセットアップし直しました。電源を切ったあとFPGAはフラッシュからDigilentのデモを動かしていたので、32節のビットストリームをこのVMから書き込み直しました(`program_nexys_video.sh`、J12。md5 `fedd34f4…`)。J13のUARTは今は`/dev/ttyUSB2`です。スクリプトは名前で探すので、そのまま動きます。
+
+**カードからの自動起動**: ビットストリームを書き込んだ後、何も押さないと、BIOSはシリアルブートのタイムアウトの後にカードの`boot.json`で起動しました。`linux_check.py`を始めた時点で、LinuxはもうBusyBoxのシェルにいました。スクリプトはそれをリブートし、改めて`sdcardboot`で起動しました:
+- `Booting from boot.json...`、続いて`Copying initrd.cpio.gz to 0x82000000 (832361 bytes)`、`Image to 0x80200000 (15464960 bytes)`、`fw_jump_initrd.bin to 0x80000000 (279048 bytes)`、そして`Liftoff!`。
+- OpenSBI、Linux、2.34秒で`Run /init`、**コマンドから15秒でBusyBoxのシェル**(カードからの読み込みはBIOSのTFTPの約8倍速い)。
+
+| 確認 | 結果 |
+| --- | --- |
+| `uname`、`/proc/cpuinfo`、`free` | 38節と同じ: riscv64、ISA文字列、Sv39、`mmrisc,mmrisc-3`、500,672 KB |
+| カード | `mmcblk0: p1 p2`。第1パーティションの`Image` 1d886448…、`fw_jump_initrd.bin` 00fe6528…、`initrd.cpio.gz` cc86ed6e…、`boot.json` 5f7377e8…: Macでコピーしたものとバイト単位で同じ |
+| ルートでファイルを書いて読み戻す | PASS |
+| `reboot` | BIOSへ戻り`litex>` |
+| Ethernet | **リンクがないため**FAIL: udhcpcは`no lease`、`LITEETH_READER_READY not ready`、eth0のRXは0。BIOSでも`DHCP: no offer`、`ARP failed`。PHYのMDIOの状態(アドレス0と1で同じ): BMSR 0x7949(リンクダウン、オートネゴシエーション未完了)、リンク相手0x0000、RTL8211EのPHYSR 0x4000(リアルタイムのリンクなし)。ケーブルかスイッチのポートの問題です。同じEthernetは38節では動きました |
+
+**手順3.1の関門を通過: LinuxはJ3のSDカードからBusyBoxのシェルまで起動します**(ルートはカードから読み込んだinitramfs)。ルートをカードの第2パーティションに置く構成(ext4、mmRISC-2の方式)は後に残します。そのパーティションは今も別のディストリビューションのツリーが一部削除された状態で(39節)、書き込むにはLinuxが必要です。
+
+**スクリプト**: この実行では、ルートが第2パーティションにないことをFAILと報告しましたが、この構成ではそれが設計どおりです。`linux_check.py`は、ルートの場所をファイルの読み込み方ではなく、カーネルのコマンドライン(`root=/dev/mmcblk0p2`の有無)で判断するようにしました。ルートがinitramfsのときは`rootfs / rootfs rw`を確認し、第2パーティションは中を見るだけにします。
+
+**今回は出なかったもの**: 39節のコンソールの無応答。今回のセッションは短かった(起動1回、確認、リブート)ので、未解決のままです。
+
+**次**: Ethernetのケーブルを確認し、`linux_check.py ... sdcard`をもう一度実行して全項目PASSを取ります。その後、手順3.2(LinuxでのEthernet)、ルートをカードの第2パーティションに置く構成、長時間動かしたときのコンソールの無応答の調査です。

@@ -14918,3 +14918,53 @@ SDカードの準備は、まだ途中です。
 ```text
 今から席を外す必要があり、FPGA基板の電源をOFFにしたいので、今の作業を一旦サスペンドしたい。（その後、次はSDCARDをMacから書き込んで確認を進めたい。）
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+ボードの電源は切っていただいて大丈夫です。作業は中断し、状態を記録してあります。
+
+**止める前に起きていたこと**
+- 第2パーティションの削除を待っている間に、ボードのUARTコンソールが無応答になりました。Ctrl-CやEnterを送っても、打った文字のエコーすら返りません。
+- それでも、Linux自体は動いていました。
+  - このVMからの`ping 192.168.0.10`には3回とも応答しました。
+  - デバッグポート(JTAG)でCPUを止めて見ると、カーネルはアイドルループにいて、タイマーも進んでいました。
+- 動いているのにコンソールだけが無応答なので、Linuxの下でのUARTの経路が疑わしいと考えています(割り込みの取りこぼしなど)。**未解決の問題として記録しました。**
+- 次回の調べ方: BusyBoxには`telnetd`があるので、ネットワーク越しのシェルを用意しておけば、コンソールが無応答になったときもUARTの状態を中から読めます。
+
+**電源を切ったときのカードの状態**
+- 第1パーティションは手つかずです。今回は一度もマウントしていません。
+- 第2パーティションは削除が途中のまま、マウントされた状態でした。ext4のジャーナルがあるうえ、どのみち書き直す予定なので問題ありません。
+- 削除が最後まで終わったかどうかは、コンソールが無応答だったため確かめられていません。
+
+**次回: Macからのカードの書き込み**
+Macだけで書き込める構成を`LitexSystem/build3/linux/sdcard_initrd/`に用意しました。
+- 中身は`Image`、`fw_jump_initrd.bin`、`initrd.cpio.gz`と、この3つを読み込む`boot.json`です。
+- ルートファイルシステムをRAM上に置くので、第2パーティションは使いません。それでも「J3からBusyBoxまで起動」という手順3.1のゲートを満たせます。
+
+Macでの手順です。`<名前>`はカードの第1パーティションのボリューム名です。今あるファイルは`old/`に移して残します。
+```bash
+cd /Volumes/<名前> && mkdir -p old && mv Image boot.json demo.bin opensbi.bin rootfs.cpio rv32.dtb old/ 2>/dev/null
+```
+```bash
+cp ~/Documents/CQ/RISCV/mmRISC/mmRISC-3/LitexSystem/build3/linux/sdcard_initrd/* /Volumes/<名前>/ && sync
+```
+```bash
+md5 /Volumes/<名前>/{Image,fw_jump_initrd.bin,initrd.cpio.gz,boot.json}
+```
+期待するmd5の先頭は、`Image` 1d886448、`fw_jump_initrd.bin` 00fe6528、`initrd.cpio.gz` cc86ed6e、`boot.json` 5f7377e8です。書き込んだらカードをJ3に戻してボードの電源を入れ、minicomを閉じた状態で声をかけてください。こちらから`linux_check.py`でCの起動確認を実行します。
+
+記録は`LitexSystem/docs/BRINGUP.md`の39節、`Plan/OOC.md`の29.117(いずれも日本語版あり)です。手順はBRINGUPにも書いてあります。devにpushしてあり(a9d23a5)、Ref/以下のファイルは含まれていません。
+<!-- /answer -->
+
+## 350. 2026-11-29 20:01:16 JST
+
+```text
+ボード、セットアップした。
+```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+FPGAに書き込み直したうえで、いまC(すべてをSDカードから起動)を実行しています。終わり次第続けます。
+<!-- /answer -->

@@ -14192,3 +14192,47 @@ I will report when it is done.
 ```text
 I have to step away now and want to power the FPGA board OFF, so I want to suspend the current work for now. (After that, next I want to write the SD card from the Mac and continue the checks.)
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+You may power the board off. The work is suspended and its state recorded.
+
+**What happened before stopping**
+- While waiting for the second partition's deletion, the board's UART console stopped answering. Ctrl-C or Enter got nothing back, not even the echo of the characters typed.
+- Linux itself was still running.
+  - `ping 192.168.0.10` from this VM answered all three times.
+  - Halting the CPU through the debug port (JTAG) showed the kernel in its idle loop, with the timer advancing.
+- It runs but only the console is silent, so I suspect the UART's path under Linux (a lost interrupt or the like). **Recorded as an open problem.**
+- How to look next time: BusyBox has `telnetd`, so with a shell over the network ready, the UART's state can be read from inside even when the console is silent.
+
+**The card's state when powered off**
+- The first partition is untouched; it was never mounted this time.
+- The second partition was mounted, with the deletion part way. ext4's journal covers it, and it is to be rewritten anyway, so no problem.
+- Whether the deletion finished could not be checked, since the console was silent.
+
+**Next time: writing the card from the Mac**
+A layout the Mac alone can write is ready in `LitexSystem/build3/linux/sdcard_initrd/`.
+- It holds `Image`, `fw_jump_initrd.bin`, `initrd.cpio.gz` and a `boot.json` that loads those three.
+- The root file system is put in RAM, so the second partition is not used. It still meets step 3.1's gate "boots to BusyBox from J3".
+
+The steps on the Mac. `<name>` is the volume name of the card's first partition. The present files are moved into `old/` and kept.
+```bash
+cd /Volumes/<name> && mkdir -p old && mv Image boot.json demo.bin opensbi.bin rootfs.cpio rv32.dtb old/ 2>/dev/null
+```
+```bash
+cp ~/Documents/CQ/RISCV/mmRISC/mmRISC-3/LitexSystem/build3/linux/sdcard_initrd/* /Volumes/<name>/ && sync
+```
+```bash
+md5 /Volumes/<name>/{Image,fw_jump_initrd.bin,initrd.cpio.gz,boot.json}
+```
+The md5s should begin `Image` 1d886448, `fw_jump_initrd.bin` 00fe6528, `initrd.cpio.gz` cc86ed6e, `boot.json` 5f7377e8. Once written, put the card back in J3, power the board on, and tell me with minicom closed. I will then run C's boot check with `linux_check.py` from here.
+
+Recorded in section 39 of `LitexSystem/docs/BRINGUP.md`, `Plan/OOC.md` 29.117 (both with Japanese versions). The steps are in BRINGUP too. Pushed to dev (a9d23a5), no file under Ref/.
+<!-- /answer -->
+
+## 350. 2026-11-29 20:01:16 JST
+
+```text
+I have set up the board.
+```

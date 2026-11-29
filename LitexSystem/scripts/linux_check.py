@@ -103,19 +103,21 @@ if p is PROMPT:
     sh("sleep 5; ifconfig eth0", 30)
     b = sh("ping " + SERVER, 30);        check("ping the TFTP server", b"is alive" in b)   # this BusyBox's ping has no -c
     b = sh("ls -l /dev/mmcblk*");         check("the SD card's block devices", b"mmcblk0" in b)
-    b = sh("mkdir -p /mnt; mount -o ro /dev/mmcblk0p1 /mnt && ls -l /mnt && md5sum /mnt/*.json; umount /mnt", 60)
+    b = sh("mkdir -p /mnt; mount -o ro /dev/mmcblk0p1 /mnt && ls -l /mnt && md5sum /mnt/*.json /mnt/Image /mnt/fw_jump*.bin /mnt/initrd.cpio.gz 2>/dev/null; umount /mnt", 60)
     check("the card's first partition mounted and read", b"boot.json" in b)
-    if JSON == "mm3linux.json":
-        # the initramfs: what the card's root partition holds (not checked)
-        sh("mount -o ro /dev/mmcblk0p2 /mnt && ls /mnt && ls /mnt/bin | head -5 && cat /mnt/etc/inittab | head -3; umount /mnt", 60)
-        sh("cat /proc/mounts")
-    else:
-        # the root on the card: mounted from mmcblk0p2, ext4, writable
-        b = sh("cat /proc/mounts")
+    # where the root is comes from the kernel's command line (the tree in
+    # fw_jump: build_linux.sh), not from how the files were loaded
+    on_card = b"root=/dev/mmcblk0p2" in sh("cat /proc/cmdline")
+    b = sh("cat /proc/mounts")
+    if on_card:
         check("the root on the card's second partition (ext4, rw)",
               re.search(rb"(/dev/root|/dev/mmcblk0p2) / ext4 rw", b) is not None)
-        b = sh("echo mmrisc3 > /root/written && sync && cat /root/written && rm /root/written")
-        check("a file written and read back on the root", b.count(b"mmrisc3") >= 2)
+    else:
+        check("the root in the initramfs", re.search(rb"rootfs / rootfs rw", b) is not None)
+        # what the card's root partition holds (not checked)
+        sh("mount -o ro /dev/mmcblk0p2 /mnt && ls /mnt && ls /mnt/bin | head -5 && cat /mnt/etc/inittab | head -3; umount /mnt", 60)
+    b = sh("echo mmrisc3 > /root/written && sync && cat /root/written && rm /root/written")
+    check("a file written and read back on the root", b.count(b"mmrisc3") >= 2)
     port.write(b"reboot\r")
     p, b = wait_for(b"litex>", 90, react={b"Press Q or ESC": b"Q"})
     check("reboot back to the BIOS", p is not None)

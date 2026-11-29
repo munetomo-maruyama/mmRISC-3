@@ -1209,3 +1209,39 @@ cp ~/Documents/CQ/RISCV/mmRISC/mmRISC-3/LitexSystem/build3/linux/sdcard_initrd/*
 md5 /Volumes/<name>/{Image,fw_jump_initrd.bin,initrd.cpio.gz,boot.json}
 ```
 Expected md5s: `Image` 1d886448…, `fw_jump_initrd.bin` 00fe6528…, `initrd.cpio.gz` cc86ed6e…, `boot.json` 5f7377e8…. Then, with the card in J3, `linux_check.py linux_c.log sdcard` from this VM (minicom closed).
+
+## 40. Step 3.1 C: Linux from the SD card, gate of step 3.1 passed (2026-11-29)
+
+The author wrote section 39's `build3/linux/sdcard_initrd/` onto the card's first partition from the Mac and set the
+board up again. After the power-off the FPGA ran Digilent's demo from its flash, so section 32's bitstream was loaded
+again from this VM (`program_nexys_video.sh`, J12; md5 `fedd34f4…`). The J13 UART is now `/dev/ttyUSB2`; the scripts
+find it by its name.
+
+**The boot from the card by itself**: with nothing pressed after the bitstream was loaded, the BIOS's serial boot timed
+out and it booted the card's `boot.json`. When `linux_check.py` started, Linux was already at BusyBox's shell. The
+script rebooted it and then booted it again with `sdcardboot`:
+- `Booting from boot.json...`, then `Copying initrd.cpio.gz to 0x82000000 (832361 bytes)`, `Image to 0x80200000 (15464960 bytes)`, `fw_jump_initrd.bin to 0x80000000 (279048 bytes)`, and `Liftoff!`;
+- OpenSBI, Linux, `Run /init` at 2.34 s, and **BusyBox's shell 15 s after the command** (the card loads about 8 times as fast as the BIOS's TFTP).
+
+| Check | Result |
+| --- | --- |
+| `uname`, `/proc/cpuinfo`, `free` | as section 38: riscv64, the ISA string, Sv39, `mmrisc,mmrisc-3`, 500,672 KB |
+| The card | `mmcblk0: p1 p2`. On its first partition, `Image` 1d886448…, `fw_jump_initrd.bin` 00fe6528…, `initrd.cpio.gz` cc86ed6e…, `boot.json` 5f7377e8…: the Mac's copy, byte for byte |
+| A file written and read back on the root | PASS |
+| `reboot` | back to the BIOS, `litex>` |
+| Ethernet | **no link**, so FAILed: udhcpc `no lease`, `LITEETH_READER_READY not ready`, eth0 RX 0. The BIOS too: `DHCP: no offer`, `ARP failed`. The PHY's MDIO status (address 0 and 1 alike): BMSR 0x7949 (link down, auto-negotiation not complete), link partner 0x0000, RTL8211E PHYSR 0x4000 (no real-time link). The cable or the switch port; the same Ethernet worked in section 38 |
+
+**Step 3.1's gate is passed: Linux boots from the SD card in J3 to BusyBox's shell** (the root in an initramfs loaded
+from the card). The root on the card's second partition (ext4, mmRISC-2's arrangement) is left for later. That
+partition is still another distribution's tree, partly deleted (section 39), and it needs Linux to write it.
+
+**The script**: the run reported the root not on the second partition as a FAIL, but that is this layout by design.
+`linux_check.py` now takes where the root is from the kernel's command line (`root=/dev/mmcblk0p2` or not), not from
+how the files were loaded. With the root in the initramfs it checks `rootfs / rootfs rw` and only looks at the second
+partition.
+
+**Not seen this time**: section 39's silent console. The session was short (one boot, the checks, a reboot); it stays
+open.
+
+**Next**: the Ethernet cable, then `linux_check.py ... sdcard` once more for a clean PASS. Then step 3.2 (Ethernet
+under Linux), the root on the card's second partition, and the console's silence under a long run.
