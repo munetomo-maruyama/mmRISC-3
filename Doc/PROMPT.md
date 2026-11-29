@@ -13673,3 +13673,184 @@ Will you run Vivado a third time (`LitexSystem\build3\gateware\build_nexys_video
 ```text
 The Vivado run finished. Timing was met.
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+I checked that in the third Vivado run the whole chip meets every timing constraint. The CPU's 50 MHz clock went from WNS −0.443 ns last time to +0.218 ns.
+
+| Clock | Third run | Second run |
+|---|---|---|
+| CPU (50 MHz) WNS | **+0.218 ns**, 0 failing | −0.443 ns, 238 failing |
+| sys (100 MHz) WNS | +0.394 ns | +0.003 ns |
+| Hold WHS (all) | +0.014 ns | +0.012 ns |
+| Run time | **2 h 01 min** | 4 h 28 min |
+
+**How the routing went**
+- Just after placement it was +0.339 ns.
+- The router's first pass met congestion again and ended at −0.365 ns.
+- `AggressiveExplore` then corrected the placement from the routing's result, and the second pass reached +0.218 ns. The congestion remains, but no longer costs the timing.
+
+**Utilization and worst paths**
+- 113,157 LUTs (84.6 %), 313 block RAM tiles (85.8 %).
+- Slices 94.5 %, up from 92.2 %, because `AltSpreadLogic_high` spreads the logic.
+- The tightest now is the front end's branch prediction (the fetch's history → the uBTB). The L2's `f_rp`, the last worst path, is gone from the top paths.
+
+**Warnings in the reports**
+- DRC: warnings only, the same rules and counts as the second run.
+- 3 critical warnings, the same as the second run: `create_clock` on nets that do not exist yet at synthesis; they are applied in implementation (the 3 clocks are in the timing report).
+
+Recorded in section 32 of `LitexSystem/docs/BRINGUP.md`, `Plan/OOC.md` 29.111 (both with Japanese versions), STRATEGY and the READMEs; pushed to dev (9e373e2), no file under Ref/. The log and reports are kept outside the repository.
+
+**Next is gate S2, the BIOS on the board.** Not done yet.
+- **Program**: with J12 connected to this VM, `./LitexSystem/scripts/program_nexys_video.sh LitexSystem/build3/gateware/digilent_nexys_video.bit`; Vivado on Windows works too.
+- **Console**: J13 (`/dev/ttyUSB0`, 115200 baud).
+- **Expected**: the banner with `CPU: mmRISC-3 (RV64GC, CPU 50MHz)`, the DRAM's initialization, Memtest OK, `litex>`.
+- **Then**: type `help` and `mem_speed 0x80000000 0x1000000` (mmRISC-2: write 54.3 MiB/s, read 36.3 MiB/s).
+
+Will you program it yourself, or connect J12 and J13 to this VM and have me program it and check the UART?
+<!-- /answer -->
+
+## 339. 2026-11-29 14:23:02 JST
+
+```text
+I'll program it
+```
+
+<!-- answer -->
+**Claude Code's answer**
+
+All right, the programming and the BIOS check are yours. The steps are as I gave them last time, also in section 32 of `LitexSystem/docs/BRINGUP.md`.
+
+**What to look at**
+- The bitstream to load is `LitexSystem/build3/gateware/digilent_nexys_video.bit` (md5 `fedd34f4…`).
+- The console is J13's `/dev/ttyUSB0`, 115200 baud.
+- If the banner's `CPU: mmRISC-3 (RV64GC, CPU 50MHz)`, the DRAM's calibration, **Memtest OK** and **`litex>`** appear, gate S2 is passed.
+- Then please type `help` and `mem_speed 0x80000000 0x1000000` too.
+
+**If it does not work**
+- Please paste the console's output as it is.
+- If nothing appears, tell me whether the DONE LED is on and what happens when you press the CPU RESET button.
+
+I added answer 338 and prompt 339 to `Doc/PROMPT.md`; not committed yet, it goes with the next record. Waiting for the result.
+<!-- /answer -->
+
+## 340. 2026-11-29 14:27:57 JST
+
+```text
+
+__   _ __      _  __
+       / /  (_) /____ | |/_/
+      / /__/ / __/ -_)>  <
+     /____/_/\__/\__/_/|_|
+   Build your hardware, easily!
+
+ (c) Copyright 2012-2026 Enjoy-Digital
+ (c) Copyright 2007-2015 M-Labs
+
+ BIOS built on Nov 29 2026 09:41:53
+ BIOS CRC passed (38766982)
+
+ LiteX git sha1: 6d8a38cad
+
+--================ SoC =================--
+CPU:            mmRISC-3 (RV64GC, CPU 50MHz) @ 100MHz
+BUS:            wishbone 32-bit data/32-bit addr
+CSR:            32-bit data big ordering
+ROM:            128.0KiB
+SRAM:           8.0KiB
+SDRAM:          512.0MiB 16-bit @ 800MT/s (CL-6 CWL-5)
+MAIN RAM:       512.0MiB
+
+--=========== Initialization ===========--
+Ethernet init...
+Local IP: 192.168.1.50
+Initializing SDRAM @0x80000000...
+Switching SDRAM to software control.
+Read leveling:
+  m0, b00: |00000000000000000000000000000000| delays: -
+  m0, b01: |00000000000000000000000000000000| delays: -
+  m0, b02: |00011111111111100000000000000000| delays: 08+-05
+  m0, b03: |00000000000000000001111111111110| delays: 24+-05
+  m0, b04: |00000000000000000000000000000000| delays: -
+  m0, b05: |00000000000000000000000000000000| delays: -
+  m0, b06: |00000000000000000000000000000000| delays: -
+  m0, b07: |00000000000000000000000000000000| delays: -
+  best: m0, b03 delays: 24+-05
+  m1, b00: |00000000000000000000000000000000| delays: -
+  m1, b01: |00000000000000000000000000000000| delays: -
+  m1, b02: |00111111111111100000000000000000| delays: 08+-06
+  m1, b03: |00000000000000000011111111111100| delays: 24+-05
+  m1, b04: |00000000000000000000000000000000| delays: -
+  m1, b05: |00000000000000000000000000000000| delays: -
+  m1, b06: |00000000000000000000000000000000| delays: -
+  m1, b07: |00000000000000000000000000000000| delays: -
+  best: m1, b02 delays: 08+-06
+Switching SDRAM to hardware control.
+Memtest at 0x80000000 (2.0MiB)...
+  Write: 0x80000000-0x80200000 2.0MiB
+   Read: 0x80000000-0x80200000 2.0MiB
+Memtest OK
+Memspeed at 0x80000000 (Sequential, 2.0MiB)...
+  Write speed: 52.9MiB/s
+   Read speed: 62.5MiB/s
+--================ Boot ================--
+Booting from serial...
+Press Q or ESC to abort boot completely.
+sL5DdSMmkekro
+             Cancelled
+
+--============== Console ===============--
+
+litex> help
+
+LiteX BIOS, available commands:
+
+leds                     - Set LEDs value
+flush_cpu_dcache         - Flush CPU data cache
+crc                      - Compute CRC32 of a part of the address space
+ident                    - Identifier of the system
+help                     - Print this help
+
+sdcardboot               - Boot from SDCard
+netboot                  - Boot via Ethernet (TFTP)
+serialboot               - Boot from Serial (SFL)
+reboot                   - Reboot
+boot                     - Boot from Memory
+
+mem_cmp                  - Compare memory content
+mem_speed                - Test memory speed
+mem_test                 - Test memory access
+mem_copy                 - Copy address space
+mem_write                - Write address space
+mem_read                 - Read address space
+mem_list                 - List available memory regions
+
+sdram_mr_write           - Write SDRAM Mode Register
+sdram_cal                - Calibrate SDRAM
+sdram_test               - Test SDRAM
+sdram_init               - Initialize SDRAM (Init + Calibration)
+sdram_force_wrphase      - Force write phase
+sdram_force_rdphase      - Force read phase
+
+ping                     - Ping the given IP address
+eth_dhcp                 - Get local IP address from DHCP
+eth_mac_addr             - Set the MAC address
+eth_remote_ip            - Set the remote IP address
+eth_local_ip             - Set the local IP address
+mdio_dump                - Dump MDIO registers
+mdio_read                - Read MDIO register
+mdio_write               - Write MDIO register
+
+sdcard_write             - Write SDCard block
+sdcard_read              - Read SDCard block
+sdcard_freq              - Set SDCard clock freq
+sdcard_init              - Initialize SDCard
+sdcard_detect            - Detect SDCard
+
+litex> mem_speed 0x80000000 0x1000000
+Memspeed at 0x80000000 (Sequential, 16.0MiB)...
+  Write speed: 54.0MiB/s
+   Read speed: 70.8MiB/s
+litex>
+```

@@ -6833,3 +6833,12 @@ The worst paths now: the front end (fetch's `hge` → the uBTB's `pc_q`, +0.218 
 DRC warnings only, as the second run; the 3 critical warnings are synthesis's `create_clock` on nets that exist only
 after it (applied in implementation, as in the second run). Next: the BIOS on the board (gate S2); 29.108's option A
 after it.
+
+### 29.112 Gate S2 passed: the BIOS on the board (step 2.6 done, 2026-11-29)
+
+29.111's bitstream on the Nexys Video: the BIOS's CRC passed, `CPU: mmRISC-3 (RV64GC, CPU 50MHz) @ 100MHz`, LiteDRAM
+calibrated, Memtest OK, `litex>`, `help` answered (`LitexSystem/docs/BRINGUP.md` 33). **Gate S2 passed, step 2.6
+done.** Memspeed over 16 MiB: write 54.0 MiB/s, read 70.8 MiB/s, about 43 CPU cycles a line. mmRISC-2's 36.3 MiB/s
+read was its uncached fetch from the ROM; mmRISC-3's I$ caches the ROM. That is about the L2 hit of 29.108's model
+(42.7 cycles), against its 73.7 for a stream from the DRAM. 29.108's option A was judged on those figures, so the
+board's own miss cost is to be measured first (`software/dramlat` built for RV64).

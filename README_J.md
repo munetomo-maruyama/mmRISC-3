@@ -35,8 +35,9 @@ Pmod JA の JTAG / cJTAG も使う。周辺回路は LiteX から持ってきて
 | CoreMark/MHz | **8.249**(`-O2`、計測区間、手順2.5で実測したボードのメモリのレイテンシで。以前の見積もりでは8.244。作業上の目標 8.0 を満たす) |
 | 資源、タイミング | LUT 105,963(79 %)、ブロック RAM タイル 284.5(78 %)。20 ns で WNS +0.035 ns(手順1.8の終わりの`OOO_CPU`、アウトオブコンテキスト、2026-11-24) |
 
-**今は手順 2.6**: Nexys Video の LiteX の SoC に mmRISC-3(`RTL/CPU/TOP`、`LitexSystem/cpu/mmrisc3`。BIOS はシミュレーションで
-動く。チップ全体は 2026-11-29 に Vivado でタイミングを満足、50 MHz で WNS +0.218 ns、LUT 113k)、次はボードで BIOS(関門 S2)。その後その上で Linux(手順 3)。手順 1.8(割り込み、Sv39、FPU、
+**手順 2.6 完了、関門 S2 通過(2026-11-29)**: Nexys Video の LiteX の SoC の mmRISC-3(`RTL/CPU/TOP`、`LitexSystem/cpu/mmrisc3`)は
+Vivado でタイミングを満足し(50 MHz で WNS +0.218 ns、LUT 113k)、ボードで BIOS が動く(DDR3-800 512 MiB、Memtest OK、`litex>`)。
+次はボードで SD カード、Ethernet、デバッグポート、その後その上で Linux(手順 3)。手順 1.8(割り込み、Sv39、FPU、
 デバッグ、PMU、シミュレーションで Linux: 関門 S1-C)は完了。作業の順序は [`Doc/STRATEGY_J.md`](Doc/STRATEGY_J.md) 5 章、ここまでの手順は
 [`Plan/OOC_J.md`](Plan/OOC_J.md) 29 にある。
 

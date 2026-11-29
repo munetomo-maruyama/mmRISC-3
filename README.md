@@ -36,8 +36,9 @@ its caches; its specification is [`Doc/UARCH.md`](Doc/UARCH.md) section A:
 | CoreMark/MHz | **8.249** (`-O2`, the timed part, with the board's memory latency as measured at step 2.5; 8.244 with the earlier estimate; the working target 8.0 met) |
 | Resources, timing | 105,963 LUTs (79 %), 284.5 block RAM tiles (78 %); WNS +0.035 ns at 20 ns (`OOO_CPU` out of context at the end of step 1.8, 2026-11-24) |
 
-**Now, step 2.6**: mmRISC-3 in the LiteX SoC on the Nexys Video (`RTL/CPU/TOP`, `LitexSystem/cpu/mmrisc3`; the BIOS runs in
-simulation; the whole chip met timing in Vivado on 2026-11-29, WNS +0.218 ns at 50 MHz, 113k LUTs), then the BIOS on the board (gate S2); then Linux on it (step 3). Step 1.8 (interrupts,
+**Step 2.6 done, gate S2 passed (2026-11-29)**: mmRISC-3 in the LiteX SoC on the Nexys Video (`RTL/CPU/TOP`, `LitexSystem/cpu/mmrisc3`)
+meets timing in Vivado (WNS +0.218 ns at 50 MHz, 113k LUTs) and runs the BIOS on the board (DDR3-800 512 MiB, Memtest OK, `litex>`).
+Next, the SD card, Ethernet and the debug port on the board, then Linux on it (step 3). Step 1.8 (interrupts,
 Sv39, the FPU, debug, the PMU, Linux in simulation: gate S1-C) is done. The work order is [`Doc/STRATEGY.md`](Doc/STRATEGY.md) section 5; the steps so far
 are in [`Plan/OOC.md`](Plan/OOC.md) 29.
 

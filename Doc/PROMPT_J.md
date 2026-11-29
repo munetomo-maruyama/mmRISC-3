@@ -14394,3 +14394,187 @@ AとB一緒にやりたいが、以前の残件「A:リプレイは残したま�
 ```text
 Vivado実行完了した。タイミングはメットした。
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+3回目のVivadoで、チップ全体がタイミング制約をすべて満たしたことを確認しました。CPUの50 MHzクロックのWNSは、前回の−0.443 nsから+0.218 nsになりました。
+
+| クロック | 3回目 | 2回目 |
+|---|---|---|
+| CPU(50 MHz)WNS | **+0.218 ns**、違反0 | −0.443 ns、238本違反 |
+| sys(100 MHz)WNS | +0.394 ns | +0.003 ns |
+| ホールドWHS(全体) | +0.014 ns | +0.012 ns |
+| 所要時間 | **2時間1分** | 4時間28分 |
+
+**配線の経過**
+- 配置の直後は+0.339 nsでした。
+- 配線の1回目は今回も混雑に当たり、−0.365 nsで終わりました。
+- そのあと`AggressiveExplore`が配線の結果を見て配置を直し、2回目の配線で+0.218 nsに届きました。混雑は残っていますが、タイミングは落とさなくなりました。
+
+**使用率と最悪経路**
+- LUTは113,157(84.6 %)、ブロックRAMタイルは313(85.8 %)です。
+- スライスは94.5 %で、前回の92.2 %より増えました。`AltSpreadLogic_high`が論理を散らしたためです。
+- いま一番厳しいのはフロントエンドの分岐予測です(フェッチの履歴 → uBTB)。前回の最悪経路だったL2の`f_rp`は、上位の経路から消えました。
+
+**レポート上の警告**
+- DRCは警告だけで、規則も件数も2回目と同じです。
+- クリティカル警告が3件ありますが、2回目と同じものです。合成の時点ではまだ無いネットに`create_clock`を掛けているためで、配置配線では適用されています(3つのクロックはタイミングレポートに出ています)。
+
+記録は`LitexSystem/docs/BRINGUP.md`の32節、`Plan/OOC.md`の29.111(いずれも日本語版あり)と、STRATEGY・READMEです。devにpushしてあり(9e373e2)、Ref/以下のファイルは含まれていません。ログとレポートはリポジトリの外に控えてあります。
+
+**次はゲートS2、ボードでのBIOSです。** まだ実行していません。
+- **書き込み**: J12をこのVMにつないで`./LitexSystem/scripts/program_nexys_video.sh LitexSystem/build3/gateware/digilent_nexys_video.bit`を実行します。WindowsのVivadoから書き込んでもかまいません。
+- **コンソール**: J13(`/dev/ttyUSB0`、115200ボー)。
+- **期待する出力**: バナーに`CPU: mmRISC-3 (RV64GC, CPU 50MHz)`が出て、DRAMの初期化、Memtest OK、`litex>`と続きます。
+- **続けて**: `help`と`mem_speed 0x80000000 0x1000000`を打ちます(mmRISC-2では書き込み54.3 MiB/s、読み出し36.3 MiB/s)。
+
+書き込みはご自身でされますか、それともJ12とJ13をこのVMにつないでいただいて、こちらで書き込みとUARTの確認までしましょうか?
+<!-- /answer -->
+
+## 339. 2026-11-29 14:23:02 JST
+
+```text
+I'll program it
+```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+了解しました。書き込みとBIOSの確認はお任せします。手順は前回お伝えしたとおりで、`LitexSystem/docs/BRINGUP.md`の32節にもまとめてあります。
+
+**見ていただきたいところ**
+- 書き込むビットストリームは`LitexSystem/build3/gateware/digilent_nexys_video.bit`です(md5 `fedd34f4…`)。
+- コンソールはJ13の`/dev/ttyUSB0`、115200ボーです。
+- バナーの`CPU: mmRISC-3 (RV64GC, CPU 50MHz)`、DRAMの較正、**Memtest OK**、**`litex>`**まで出ればゲートS2は通過です。
+- 出たら`help`と`mem_speed 0x80000000 0x1000000`も打ってください。
+
+**うまくいかないとき**
+- コンソールの出力をそのまま貼ってください。
+- 何も出ない場合は、DONEのLEDが点いているかどうかと、CPU RESETボタンを押したときの様子を教えてください。
+
+`Doc/PROMPT.md`には回答338と依頼339を追記しました。まだコミットしておらず、次の記録と一緒にコミットします。結果をお待ちしています。
+<!-- /answer -->
+
+## 340. 2026-11-29 14:27:57 JST
+
+```text
+
+
+<pasted_content id="6b8c">
+__   _ __      _  __                                                    
+       / /  (_) /____ | |/_/                                                    
+      / /__/ / __/ -_)>  <                                                      
+     /____/_/\__/\__/_/|_|                                                      
+   Build your hardware, easily!                                                 
+                                                                                
+ (c) Copyright 2012-2026 Enjoy-Digital                                          
+ (c) Copyright 2007-2015 M-Labs                                                 
+                                                                                
+ BIOS built on Nov 29 2026 09:41:53                                             
+ BIOS CRC passed (38766982)                                                     
+                                                                                
+ LiteX git sha1: 6d8a38cad                                                      
+                                                                                
+--================ SoC =================--                                      
+CPU:            mmRISC-3 (RV64GC, CPU 50MHz) @ 100MHz                           
+BUS:            wishbone 32-bit data/32-bit addr                                
+CSR:            32-bit data big ordering                                        
+ROM:            128.0KiB                                                        
+SRAM:           8.0KiB                                                          
+SDRAM:          512.0MiB 16-bit @ 800MT/s (CL-6 CWL-5)                          
+MAIN RAM:       512.0MiB                                                        
+                                                                                
+--=========== Initialization ===========--                                      
+Ethernet init...                                                                
+Local IP: 192.168.1.50                                                          
+Initializing SDRAM @0x80000000...                                               
+Switching SDRAM to software control.                                            
+Read leveling:                                                                  
+  m0, b00: |00000000000000000000000000000000| delays: -                         
+  m0, b01: |00000000000000000000000000000000| delays: -                         
+  m0, b02: |00011111111111100000000000000000| delays: 08+-05                    
+  m0, b03: |00000000000000000001111111111110| delays: 24+-05                    
+  m0, b04: |00000000000000000000000000000000| delays: -                         
+  m0, b05: |00000000000000000000000000000000| delays: -                         
+  m0, b06: |00000000000000000000000000000000| delays: -                         
+  m0, b07: |00000000000000000000000000000000| delays: -                         
+  best: m0, b03 delays: 24+-05                                                  
+  m1, b00: |00000000000000000000000000000000| delays: -                         
+  m1, b01: |00000000000000000000000000000000| delays: -                         
+  m1, b02: |00111111111111100000000000000000| delays: 08+-06                    
+  m1, b03: |00000000000000000011111111111100| delays: 24+-05                    
+  m1, b04: |00000000000000000000000000000000| delays: -                         
+  m1, b05: |00000000000000000000000000000000| delays: -                         
+  m1, b06: |00000000000000000000000000000000| delays: -                         
+  m1, b07: |00000000000000000000000000000000| delays: -                         
+  best: m1, b02 delays: 08+-06                                                  
+Switching SDRAM to hardware control.                                            
+Memtest at 0x80000000 (2.0MiB)...                                               
+  Write: 0x80000000-0x80200000 2.0MiB                                           
+   Read: 0x80000000-0x80200000 2.0MiB                                           
+Memtest OK                                                                      
+Memspeed at 0x80000000 (Sequential, 2.0MiB)...                                  
+  Write speed: 52.9MiB/s                                                        
+   Read speed: 62.5MiB/s                                                        
+--================ Boot ================--                                      
+Booting from serial...                                                          
+Press Q or ESC to abort boot completely.                                        
+sL5DdSMmkekro                                                                   
+             Cancelled                                                          
+                                                                                
+--============== Console ===============--                                      
+                                                                                
+litex> help                                                                     
+                                                                                
+LiteX BIOS, available commands:                                                 
+                                                                                
+leds                     - Set LEDs value                                       
+flush_cpu_dcache         - Flush CPU data cache                                 
+crc                      - Compute CRC32 of a part of the address space         
+ident                    - Identifier of the system                             
+help                     - Print this help                                      
+                                                                                
+sdcardboot               - Boot from SDCard                                     
+netboot                  - Boot via Ethernet (TFTP)                             
+serialboot               - Boot from Serial (SFL)                               
+reboot                   - Reboot                                               
+boot                     - Boot from Memory                                     
+                                                                                
+mem_cmp                  - Compare memory content                               
+mem_speed                - Test memory speed                                    
+mem_test                 - Test memory access                                   
+mem_copy                 - Copy address space                                   
+mem_write                - Write address space                                  
+mem_read                 - Read address space                                   
+mem_list                 - List available memory regions                        
+                                                                                
+sdram_mr_write           - Write SDRAM Mode Register                            
+sdram_cal                - Calibrate SDRAM                                      
+sdram_test               - Test SDRAM                                           
+sdram_init               - Initialize SDRAM (Init + Calibration)                
+sdram_force_wrphase      - Force write phase                                    
+sdram_force_rdphase      - Force read phase                                     
+                                                                                
+ping                     - Ping the given IP address                            
+eth_dhcp                 - Get local IP address from DHCP                       
+eth_mac_addr             - Set the MAC address                                  
+eth_remote_ip            - Set the remote IP address                            
+eth_local_ip             - Set the local IP address                             
+mdio_dump                - Dump MDIO registers                                  
+mdio_read                - Read MDIO register                                   
+mdio_write               - Write MDIO register                                  
+                                                                                
+sdcard_write             - Write SDCard block                                   
+sdcard_read              - Read SDCard block                                    
+sdcard_freq              - Set SDCard clock freq                                
+sdcard_init              - Initialize SDCard                                    
+sdcard_detect            - Detect SDCard                                        
+                                                                                
+litex> mem_speed 0x80000000 0x1000000                                           
+Memspeed at 0x80000000 (Sequential, 16.0MiB)...                                 
+  Write speed: 54.0MiB/s                                                        
+   Read speed: 70.8MiB/s                                                        
+litex>
+</pasted_content id="6b8c">
+```

@@ -942,3 +942,36 @@ LUTs (`OOO_CPU` 105,835), LiteX 6,394.
    - **Memtest OK** at 0x8000_0000;
    - the serial boot's wait, then **`litex>`**.
 4. **Then**: `help`, and `mem_speed 0x80000000 0x1000000` (mmRISC-2 gave 54.3 MiB/s write and 36.3 MiB/s read, section 18).
+
+## 33. Gate S2 passed: the BIOS on the board with mmRISC-3, step 2.6 done (2026-11-29)
+
+The author programmed section 32's bitstream and pasted J13's console:
+- The banner: BIOS built on Nov 29 2026 09:41:53, **BIOS CRC passed**, `CPU: mmRISC-3 (RV64GC, CPU 50MHz) @ 100MHz`, ROM 128 KiB, SRAM 8 KiB, SDRAM 512 MiB 16-bit @ 800 MT/s (CL-6 CWL-5).
+- Ethernet init, `Local IP: 192.168.1.50`.
+- LiteDRAM's software calibration, read leveling: m0 best bitslip 3, 24 ± 5 taps (bitslip 2 also passes at 8 ± 5); m1 best bitslip 2, 8 ± 6 taps (bitslip 3 also passes at 24 ± 5). mmRISC-2 had bitslip 2 on both lanes, 9 ± 7 and 8 ± 6 (section 18). This is the same PHY, so the windows are alike.
+- **Memtest OK** (2 MiB at 0x8000_0000, written and read back through the D$ and the L2).
+- The serial boot's wait, cancelled, then **`litex>`**. `help` answered with the full list.
+
+**Gate S2 passed: the BIOS runs on the board with mmRISC-3. Step 2.6 done.** mmRISC-3 sits in the LiteX SoC of step 2.4
+(LiteX at 100 MHz, the CPU at 50 MHz through crossings, DDR3-800 512 MiB), from the ROM through its I$.
+
+**Memspeed**:
+
+| | Write | Read |
+| --- | --- | --- |
+| at boot, 2 MiB | 52.9 MiB/s | 62.5 MiB/s |
+| `mem_speed 0x80000000 0x1000000` (16 MiB) | **54.0 MiB/s** | **70.8 MiB/s** |
+| mmRISC-2, 16 MiB (section 18) | 54.3 MiB/s | 36.3 MiB/s |
+
+- Not a like-for-like comparison. mmRISC-2 fetched the ROM uncached, a word at a time through the crossing, so its Memspeed measured the BIOS's own fetch (section 22). mmRISC-3's I$ caches the ROM's lines, so the loop runs from the I$ and the figure is the memory's.
+- The 16 MiB read, 70.8 MiB/s, is **about 43 CPU cycles a 64-byte line** (8 loads of 8 bytes each). The simulation's memory model gave 73.7 cycles a line for a stream from the DRAM and 42.7 from the L2 (`Plan/OOC.md` 29.108, `-mlat 16 -mspread 5`).
+- So on the board a sequential read misses at about the speed the simulation gives an L2 hit. Either the model is pessimistic for sequential lines (DRAM row hits), or the BIOS's loop differs from `gen_chase.py`'s stream. 29.108's option A (the miss path) was judged on the simulation's figures, so the board's own miss cost should be measured first: `software/dramlat` on mmRISC-3 (an RV64 build).
+
+**Not checked yet on mmRISC-3**:
+- The SD card (`sdcardboot`). LiteSDCard's DMA now goes through `CPU_TOP`'s DMA port and the D$ (section 28; `SIM/TOP` checked it against the D$ only). The BIOS's buffers are in the SRAM (section 9), which the DMA reaches uncached through the peripheral bus.
+- Ethernet: `netboot`, `ping`.
+- The debug port on the board: OpenOCD through JA, `jtag_check.tcl`.
+
+**Next** (the author's choice):
+- The board's own checks above, with the DRAM measured by `dramlat`.
+- Then 29.108's option A with its own Vivado run, or Linux on the board directly (step 3).
