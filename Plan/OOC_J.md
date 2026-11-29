@@ -5904,3 +5904,7 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 ### 29.114 mmRISC-3でSDカード、Ethernet、デバッグポート(2026-11-29)
 
 `LitexSystem/docs/BRINGUP_J.md` 36: 作者によるBRINGUP 34の確認2から4はOK。確認2と3をこのVMから`LitexSystem/scripts/board_check.py`(新設)でもう一度: `sdcardboot`、カードからの自動起動、`eth_dhcp`、`ping`、`netboot mm3.json`、TFTPでのdramlat(数字は29.113と同じ): PASS。`CPU_TOP`のDMAポートとD$を通るLiteSDCardのDMAは、ボードで動きます。Linuxの前に: 29.108の案Aか、そのまま手順3か。
+
+### 29.115 手順3.1、ボードでLinux: 準備(2026-11-29)
+
+作者は案AよりLinuxを先にすることを選びました(`LitexSystem/docs/BRINGUP_J.md` 37)。mmRISC-2のカーネル`Image`をそのまま、そのOpenSBIとパッチ、BusyBoxとrootfsのファイルを流用。新規: `LitexSystem/software/boot/mmrisc3_nexys.dts`(512 MiB、sys 100 MHz、タイムベース500 kHz、`OOO_CPU`のキャッシュとTLB、bench.dtsのCPUとPMUのノード、LiteXの周辺はArtyと同じ)、`LitexSystem/scripts/build_linux.sh`(ルートがカードのものとinitramfsのもの、2つのfw_jumpとJSON)、`LitexSystem/scripts/linux_check.py`(J13を通して起動を操作)。順序: A initramfsをTFTPで、B ルートをカードに、C すべてカードから(関門)。

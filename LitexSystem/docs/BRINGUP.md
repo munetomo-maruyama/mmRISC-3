@@ -1085,3 +1085,45 @@ cycles in 20,000,160 sys cycles (50 MHz against 100 MHz). Against the simulation
 
 **Next** (the author's choice): 29.108's option A (the miss path, with its own Vivado run), or Linux on the board
 (step 3).
+
+## 37. Step 3.1: Linux for mmRISC-3 on the board, prepared (2026-11-29)
+
+The author chose Linux before 29.108's option A. Step 3.1's gate: Linux boots to BusyBox from the SD card (J3). The
+bitstream is section 32's, unchanged.
+
+**What is reused from mmRISC-2** (its Linux runs on its board):
+- **The kernel**: its `Image`, unchanged (md5 `1d886448…`). It is litex-hub/linux 4929f78c (7.2.0-rc2) with mmRISC-2's `linux.config`, which has LiteUART, LiteSDCard, LiteEth, the initramfs and ext4. The same kernel booted on `OOO_CPU` in simulation at step 1.8, with only the SBI console added there.
+- **OpenSBI**: 3593a5f with mmRISC-2's `opensbi_patches`, built as mmRISC-2's `build_opensbi.sh` builds it (generic, fw_jump, the tree built in, copied to 0x8240_0000, the kernel at 0x8020_0000).
+- **BusyBox**: `initrd_bb`, with mmRISC-2's `software/rootfs` on top (inittab: the mounts, DHCP on eth0, a shell on the console; the udhcpc script).
+
+**New here**:
+- **`software/boot/mmrisc3_nexys.dts`**: mmRISC-2's Arty tree with these changes:
+  - the peripherals' addresses and interrupts are LiteX's, checked against `build3/csr.csv`; they are the same as the Arty's, the SD card's register offsets included;
+  - 512 MiB of memory;
+  - `sys_clk` 100 MHz (the SD card's divider and LiteX's timer count it);
+  - the timebase 500 kHz (`CPU_TOP`'s `CLINT_TICK_DIV` 100);
+  - `SIM/LINUX/bench.dts`'s CPU node with `OOO_CPU`'s caches (128 KB, 8 ways) and TLBs (64, 2 ways);
+  - bench.dts's PMU node (2 counters).
+- **`scripts/build_linux.sh`** → `build3/linux/`:
+  - `fw_jump.bin`: the root on the card's second partition;
+  - `fw_jump_initrd.bin`: the root in an initramfs at 0x8200_0000, `rdinit=/init`, no card needed;
+  - `Image`, `initrd.cpio.gz` (832 KB);
+  - `boot.json` for the card;
+  - `mm3linux.json` (initramfs) and `mm3linux_sd.json` (the root on the card) for TFTP.
+  - The BIOS jumps to a JSON's last file (fw_jump at 0x8000_0000).
+- **`scripts/linux_check.py`**, run from this VM over J13:
+  - `eth_dhcp` and `netboot <json>` (or `sdcardboot`), then OpenSBI's banner, Linux, BusyBox's shell;
+  - on the shell: `uname`, `/proc/cpuinfo`, `free`, the interrupts, the kernel's messages about the LiteX devices, `ping` of the TFTP server, the SD card's devices, its first partition mounted read-only;
+  - then `reboot` back to `litex>`.
+
+**The order**:
+1. **A, the initramfs by TFTP** (no card): CPU, MMU, timer, interrupts, UART, Ethernet and the SD card's driver under Linux.
+2. **B, the kernel by TFTP, the root on the card**: `mm3linux_sd.json`. Needs a card with mmRISC-2's two partitions (`LITEXBOOT` FAT16, `rootfs` ext4, mmRISC-2's `software/boot/README.md` and `scripts/sd_rootfs.sh`).
+3. **C, the gate: everything from the card**: `build3/linux/{Image,fw_jump.bin,boot.json}` on its first partition, written from the Mac. The BIOS boots it by itself.
+
+**Next, the author's (sudo on this VM)**, for A and B:
+```
+sudo cp LitexSystem/build3/linux/{Image,fw_jump.bin,fw_jump_initrd.bin,initrd.cpio.gz} /srv/tftp/mm3/
+sudo cp LitexSystem/build3/linux/{mm3linux.json,mm3linux_sd.json} /srv/tftp/
+```
+Then I run A from this VM: `python3 LitexSystem/scripts/linux_check.py linux_a.log`.

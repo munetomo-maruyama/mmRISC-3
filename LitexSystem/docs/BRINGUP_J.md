@@ -686,3 +686,44 @@ J12、J13、FT2232HをこのVMにつないでいただければ、4つとも私�
 **34節の確認は完了**: DRAMの測定(35)、SDカード、Ethernet(DHCP、ping、TFTP)、デバッグポート(作者の4ケース)を、mmRISC-2が手順2.3と2.4で確かめたのと同じようにmmRISC-3で確認しました。
 
 **次**(作者の選択): 29.108の案A(ミスの経路。Vivado実行を別に取って)か、ボードでLinux(手順3)か。
+
+## 37. 手順3.1: ボードのmmRISC-3向けLinux、準備(2026-11-29)
+
+作者は29.108の案AよりLinuxを先にすることを選びました。手順3.1の関門は、SDカード(J3)からBusyBoxまでLinuxが起動することです。ビットストリームは32節のもので、変更はありません。
+
+**mmRISC-2から流用するもの**(mmRISC-2のLinuxはそのボードで動いています):
+- **カーネル**: mmRISC-2の`Image`をそのまま(md5 `1d886448…`)。litex-hub/linux 4929f78c(7.2.0-rc2)をmmRISC-2の`linux.config`でビルドしたもので、LiteUART、LiteSDCard、LiteEth、initramfs、ext4を含みます。同じカーネルが手順1.8のシミュレーションで`OOO_CPU`上で起動しています(そこではSBIコンソールだけを追加)。
+- **OpenSBI**: 3593a5fにmmRISC-2の`opensbi_patches`を当て、mmRISC-2の`build_opensbi.sh`と同じ方法でビルド(generic、fw_jump、デバイスツリーを内蔵して0x8240_0000へコピー、カーネルは0x8020_0000)。
+- **BusyBox**: `initrd_bb`に、mmRISC-2の`software/rootfs`を重ねたもの(inittab: マウント、eth0のDHCP、コンソールのシェル。udhcpcのスクリプト)。
+
+**今回新しく作ったもの**:
+- **`software/boot/mmrisc3_nexys.dts`**: mmRISC-2のArty用のツリーを次のように変えたもの:
+  - 周辺の番地と割り込みはLiteXのもので、`build3/csr.csv`と突き合わせました。SDカードのレジスタのオフセットも含めてArtyと同じです。
+  - メモリは512 MiB。
+  - `sys_clk`は100 MHz(SDカードの分周とLiteXのタイマーがこれで数える)。
+  - タイムベースは500 kHz(`CPU_TOP`の`CLINT_TICK_DIV`は100)。
+  - CPUノードは`SIM/LINUX/bench.dts`のものに、`OOO_CPU`のキャッシュ(128 KB、8ウェイ)とTLB(64、2ウェイ)を加えたもの。
+  - PMUノードもbench.dtsのもの(カウンタ2本)。
+- **`scripts/build_linux.sh`** → `build3/linux/`:
+  - `fw_jump.bin`: ルートはカードの第2パーティション。
+  - `fw_jump_initrd.bin`: ルートは0x8200_0000のinitramfs、`rdinit=/init`、カード不要。
+  - `Image`、`initrd.cpio.gz`(832 KB)。
+  - カード用の`boot.json`。
+  - TFTP用の`mm3linux.json`(initramfs)と`mm3linux_sd.json`(ルートはカード)。
+  - BIOSはJSONの最後のファイル(0x8000_0000のfw_jump)へジャンプします。
+- **`scripts/linux_check.py`**: このVMからJ13を通して実行します。
+  - `eth_dhcp`と`netboot <json>`(または`sdcardboot`)、続いてOpenSBIのバナー、Linux、BusyBoxのシェル。
+  - シェルで: `uname`、`/proc/cpuinfo`、`free`、割り込み、LiteXのデバイスについてのカーネルのメッセージ、TFTPサーバーへの`ping`、SDカードのデバイス、第1パーティションを読み取り専用でマウント。
+  - 最後に`reboot`で`litex>`へ戻ります。
+
+**順序**:
+1. **A、initramfsをTFTPで**(カード不要): Linuxの下でCPU、MMU、タイマー、割り込み、UART、Ethernet、SDカードのドライバ。
+2. **B、カーネルはTFTP、ルートはカード**: `mm3linux_sd.json`。mmRISC-2と同じ2パーティションのカードが必要です(`LITEXBOOT` FAT16、`rootfs` ext4。mmRISC-2の`software/boot/README.md`と`scripts/sd_rootfs.sh`)。
+3. **C、関門: すべてカードから**: 第1パーティションに`build3/linux/{Image,fw_jump.bin,boot.json}`をMacから書き込みます。BIOSが自分で起動します。
+
+**次(作者、このVMでsudo)**: AとBのために:
+```
+sudo cp LitexSystem/build3/linux/{Image,fw_jump.bin,fw_jump_initrd.bin,initrd.cpio.gz} /srv/tftp/mm3/
+sudo cp LitexSystem/build3/linux/{mm3linux.json,mm3linux_sd.json} /srv/tftp/
+```
+その後、Aは私がこのVMから実行します: `python3 LitexSystem/scripts/linux_check.py linux_a.log`。

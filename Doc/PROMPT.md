@@ -14007,3 +14007,39 @@ Waiting for the results of No. 2 (the SD card) to No. 4 (the debug port).
 ```text
 No. 2, No. 3 and No. 4 were all OK on my side. Could you also run No. 2 and No. 3 — not No. 4, the debugger — from your side to check them?
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+I checked No. 2 (the SD card) and No. 3 (Ethernet) by driving the board from this VM. **Both PASS.** No. 4 (the debug port) was OK in your own check, so all the board checks planned before Linux are done.
+
+**What was checked**
+
+| Check | What | Result |
+|---|---|---|
+| 2a | `sdcard_init` then `sdcardboot`: `demo.bin` loaded from the SD card, the demo's prompt after `Liftoff!`, `help` answered | PASS |
+| 2b | A reset with nothing pressed: after the serial boot's timeout the BIOS boots from the card by itself | PASS |
+| 3 | `eth_dhcp` got 192.168.0.10, `ping 192.168.0.42` answered, `netboot mm3.json` started the demo | PASS |
+| 3b | `netboot dramlat.json` loaded dramlat over TFTP and ran it to the end; the figures within 0.04 of No. 1 | PASS |
+
+**Notes**
+- On the script's first run, 6 of 14 items FAILed. The cause was on the script's side: the BIOS's prompt has colour codes between `litex` and `>`, so the string did not match. The log shows the board behaved correctly throughout. After the match was fixed, three runs in a row PASS.
+- The SD card's DMA path changed from mmRISC-2's (it goes through `CPU_TOP`'s DMA port and the D$). This new path is confirmed on the board too.
+- The script is kept as `LitexSystem/scripts/board_check.py`. After a new bitstream the same checks can be repeated with one command.
+
+Recorded in section 36 of `LitexSystem/docs/BRINGUP.md`, `Plan/OOC.md` 29.114 (both with Japanese versions) and STRATEGY; pushed to dev (b3e4b84), no file under Ref/. The board is left at `litex>`.
+
+**On what comes next**
+I had proposed "the miss-path improvement (option A) → Linux" before, but now I think Linux should come first.
+- Option A is a speed improvement and has nothing to do with correctness. It helps only Linux's speed; CoreMark does not change.
+- Option A touches a timing-tight path and adds a Vivado run. The current bitstream works on the board throughout, so booting Linux on it first and flushing out the problems only the real hardware shows is the safer order.
+- Option A can go in after Linux runs on the board without any loss.
+
+Next, Linux (step 3) first ("Linux first"), or the miss-path improvement first ("Miss path first")?
+<!-- /answer -->
+
+## 344. 2026-11-29 15:11:04 JST
+
+```text
+Linux first
+```

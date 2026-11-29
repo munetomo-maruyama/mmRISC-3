@@ -6861,3 +6861,12 @@ part touches it, to be followed with `probe.sv` when option A is taken up.
 by `LitexSystem/scripts/board_check.py` (new): `sdcardboot`, the boot from the card by itself, `eth_dhcp`, `ping`,
 `netboot mm3.json`, and dramlat by TFTP (the same figures as 29.113): PASS. LiteSDCard's DMA through `CPU_TOP`'s DMA
 port and the D$ works on the board. Before Linux: option A of 29.108, or step 3 directly.
+
+### 29.115 Step 3.1, Linux on the board: prepared (2026-11-29)
+
+The author chose Linux before option A (`LitexSystem/docs/BRINGUP.md` 37). mmRISC-2's kernel `Image` unchanged, its
+OpenSBI with its patches, its BusyBox and rootfs files; new: `LitexSystem/software/boot/mmrisc3_nexys.dts` (512 MiB,
+sys 100 MHz, timebase 500 kHz, `OOO_CPU`'s caches and TLBs, bench.dts's CPU and PMU nodes, LiteX's peripherals as on
+the Arty), `LitexSystem/scripts/build_linux.sh` (fw_jump for the root on the card and for an initramfs, the JSONs),
+`LitexSystem/scripts/linux_check.py` (the boot driven over J13). Order: A the initramfs by TFTP, B the root on the
+card, C everything from the card (the gate).

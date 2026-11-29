@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+#---------------------------------------------------------------------------
+# linux_check.py : Linux on the board, from this VM over J13's UART
+#                  (step 3.1, LitexSystem/docs/BRINGUP.md 37)
+#
+#   python3 LitexSystem/scripts/linux_check.py [log [json]]
+#       (default linux_check.log, mm3linux.json: the root in an initramfs)
+#   python3 LitexSystem/scripts/linux_check.py linux_sd.log mm3linux_sd.json
+#       (the kernel by TFTP, the root on the SD card's second partition)
+#   python3 LitexSystem/scripts/linux_check.py linux_card.log sdcard
+#       (everything from the card: the BIOS's sdcardboot of its boot.json)
+#
+# Run with the LiteX workspace's Python (pyserial), minicom closed. From
+# litex> (reached by reboot / Q at the serial boot, or CPU RESET if asked):
+# eth_dhcp and netboot <json> (or sdcardboot), then OpenSBI's banner, Linux's
+# boot to BusyBox's shell, and on it: uname, /proc/cpuinfo, free, the
+# interrupts, the network (udhcpc's address, ping the TFTP server), the SD
+# card (its partitions, the first one mounted read-only and listed), the
+# kernel's messages about the LiteX devices; then reboot (LiteX's SoC
+# controller) and Q at the serial boot, so the BIOS is left at litex>.
+# Prints LINUX CHECK RESULT : PASS / FAIL.
+#---------------------------------------------------------------------------
+import glob, os, re, sys, time, serial
+
+ANSI = re.compile(rb"\x1b\[[0-9;?]*[A-Za-z]")
+LOG  = sys.argv[1] if len(sys.argv) > 1 else "linux_check.log"
+JSON = sys.argv[2] if len(sys.argv) > 2 else "mm3linux.json"
+SERVER = "192.168.0.42"
+
+def find_uart():
+    for tty in sorted(glob.glob("/sys/class/tty/ttyUSB*")):
+        usb = os.path.realpath(os.path.join(tty, "device", "..", ".."))
+        try:
+            if open(os.path.join(usb, "product")).read().strip() == "FT232R USB UART":
+                return "/dev/" + os.path.basename(tty)
+        except OSError:
+            pass
+    sys.exit("no FT232R (J13) on this VM")
+
+port = serial.Serial(find_uart(), 115200, timeout=0.05)
+log = open(LOG, "w")
+results = []
+def out(b):
+    s = b.decode("latin-1"); sys.stdout.write(s); sys.stdout.flush(); log.write(s); log.flush()
+def note(s):
+    out(("\n#### " + s + "\n").encode())
+def wait_for(pats, seconds, react=None):
+    if isinstance(pats, (bytes, re.Pattern)): pats = [pats]
+    buf = b""; end = time.time() + seconds
+    while time.time() < end:
+        d = port.read(256)
+        if d:
+            out(d); buf += d
+            if react:
+                for k, v in list(react.items()):
+                    if k in buf:
+                        port.write(v); react.pop(k)
+            plain = ANSI.sub(b"", buf)
+            for p in pats:
+                if (p.search(plain) if isinstance(p, re.Pattern) else p in plain):
+                    return p, plain
+    return None, ANSI.sub(b"", buf)
+def check(name, ok):
+    results.append((name, ok)); note(("PASS " if ok else "FAIL ") + name)
+
+PROMPT = re.compile(rb"\n[^\n]*[#$] $")          # BusyBox ash: "/ # " or "~ # "
+def sh(line, seconds=20):
+    port.write(line.encode() + b"\r")
+    p, b = wait_for(PROMPT, seconds)
+    return b
+
+def to_bios():
+    port.reset_input_buffer(); port.write(b"\x15\r")
+    p, _ = wait_for([b"litex>"], 2)
+    if p: return True
+    port.write(b"\x15\rreboot\r")
+    p, _ = wait_for(b"litex>", 40, react={b"Press Q or ESC": b"Q"})
+    if p: return True
+    note("press CPU RESET on the board (60 s)")
+    p, _ = wait_for(b"litex>", 60, react={b"Press Q or ESC": b"Q"})
+    return p is not None
+
+note("start"); check("BIOS at litex>", to_bios())
+t0 = time.time()
+if JSON == "sdcard":
+    port.write(b"sdcardboot\r")
+else:
+    port.write(b"eth_dhcp\r"); wait_for(b"litex>", 20)
+    port.write(("netboot " + JSON + "\r").encode())
+p, b = wait_for([b"Liftoff!", b"litex>"], 300)
+check("the BIOS loads " + JSON + " and lifts off", p == b"Liftoff!")
+p, b = wait_for([b"OpenSBI v", b"litex>"], 30)
+check("OpenSBI's banner", p == b"OpenSBI v")
+p, b = wait_for([b"Linux version", b"litex>"], 60)
+check("Linux starts", p == b"Linux version")
+p, b = wait_for([PROMPT, b"Kernel panic", b"litex>"], 600)
+check("BusyBox's shell (%.0f s from the boot command)" % (time.time() - t0), p is PROMPT)
+if p is PROMPT:
+    time.sleep(3); port.reset_input_buffer()
+    b = sh("uname -a");                   check("uname: riscv64", b"riscv64" in b)
+    b = sh("cat /proc/cpuinfo");          check("cpuinfo: rv64 with the extensions, sv39", b"rv64imafdc" in b and b"sv39" in b)
+    b = sh("free");                       check("free: about 512 MiB", re.search(rb"Mem:\s+(4[6-9]\d|5[01]\d)\d{3}\s", b) is not None)
+    sh("cat /proc/interrupts")
+    sh("dmesg | grep -i -E 'litex|liteeth|mmc|liteuart|clocksource|sbi|riscv:' | head -40")
+    sh("sleep 5; ifconfig eth0", 30)
+    b = sh("ping -c 3 " + SERVER, 30);   check("ping the TFTP server", b"3 packets received" in b or b" 0% packet loss" in b)
+    b = sh("ls -l /dev/mmcblk*");         check("the SD card's block devices", b"mmcblk0" in b)
+    b = sh("mkdir -p /mnt; mount -o ro /dev/mmcblk0p1 /mnt && ls -l /mnt && md5sum /mnt/*.json; umount /mnt", 60)
+    check("the card's first partition mounted and read", b"boot.json" in b)
+    sh("cat /proc/mounts")
+    port.write(b"reboot\r")
+    p, b = wait_for(b"litex>", 90, react={b"Press Q or ESC": b"Q"})
+    check("reboot back to the BIOS", p is not None)
+else:
+    to_bios()
+
+note("summary")
+for n, ok in results: out(("  %s  %s\n" % ("PASS" if ok else "FAIL", n)).encode())
+out(("LINUX CHECK RESULT : %s\n" % ("PASS" if all(ok for _, ok in results) else "FAIL")).encode())

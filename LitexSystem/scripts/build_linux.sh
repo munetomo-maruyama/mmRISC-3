@@ -1,0 +1,92 @@
+#!/bin/bash
+#---------------------------------------------------------------------------
+# build_linux.sh : Linux for mmRISC-3 on the Nexys Video (step 3.1,
+#                  LitexSystem/docs/BRINGUP.md 37), into <out>/
+#
+#   ./LitexSystem/scripts/build_linux.sh [out]     (default LitexSystem/build3/linux)
+#
+# What comes out:
+#   fw_jump.bin          OpenSBI (generic, fw_jump) with software/boot/
+#                        mmrisc3_nexys.dts built in: the root on the SD
+#                        card's second partition (ext4, BusyBox)
+#   fw_jump_initrd.bin   the same with the root in an initramfs at
+#                        0x8200_0000 (rdinit=/init): no card needed
+#   Image                mmRISC-2's kernel, unchanged (litex-hub/linux
+#                        4929f78c, 7.2.0-rc2, mmRISC-2's software/boot/
+#                        linux.config; it has LiteUART, LiteSDCard, LiteEth)
+#   initrd.cpio.gz       mmRISC-2's BusyBox (initrd_bb) with mmRISC-2's
+#                        software/rootfs on top (inittab: the mounts, DHCP on
+#                        eth0, a shell on the console; the udhcpc script)
+#   boot.json            for the SD card's first partition: Image, fw_jump.bin
+#   mm3linux.json        for `netboot mm3linux.json`: mm3/initrd.cpio.gz,
+#                        mm3/Image, mm3/fw_jump_initrd.bin (the files in the
+#                        TFTP server's mm3/)
+#   mm3linux_sd.json     for `netboot mm3linux_sd.json`: mm3/Image,
+#                        mm3/fw_jump.bin (the kernel by TFTP, the root on the
+#                        card)
+# The BIOS jumps to the last file of a JSON (fw_jump at 0x8000_0000); OpenSBI
+# copies its tree to 0x8240_0000 and jumps to 0x8020_0000, as mmRISC-2's.
+#
+#   MMRISC2  mmRISC-2's repository (default ../mmRISC-2 beside this one)
+#   OPENSBI  OpenSBI's source (default mmRISC-2's LitexRocket/software/opensbi,
+#            3593a5f; mmRISC-2's opensbi_patches applied to a copy)
+#   INITRD   the BusyBox initramfs (default ~/mmlitex_build/initrd_bb)
+#---------------------------------------------------------------------------
+set -e
+HERE=$(cd "$(dirname "$0")" && pwd)
+LITEX_SYSTEM=$(dirname "$HERE")
+REPO=$(dirname "$LITEX_SYSTEM")
+MMRISC2=${MMRISC2:-$(cd "$REPO/../mmRISC-2" && pwd)}
+OPENSBI=${OPENSBI:-$MMRISC2/LitexRocket/software/opensbi}
+INITRD=${INITRD:-$HOME/mmlitex_build/initrd_bb}
+OUT=${1:-$LITEX_SYSTEM/build3/linux}
+DTS=$LITEX_SYSTEM/software/boot/mmrisc3_nexys.dts
+ROOTFS=$MMRISC2/LitexSystem/software/rootfs
+export PATH=/opt/riscv/bin:$PATH
+X=riscv64-unknown-linux-gnu-
+command -v ${X}gcc > /dev/null || { echo "no ${X}gcc"; exit 1; }
+for f in "$OPENSBI/Makefile" "$INITRD" "$MMRISC2/LitexSystem/software/boot/Image" "$ROOTFS/etc/inittab"; do
+    [ -e "$f" ] || { echo "missing: $f"; exit 1; }
+done
+mkdir -p "$OUT"
+W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+
+echo "== the kernel: mmRISC-2's Image"
+cp "$MMRISC2/LitexSystem/software/boot/Image" "$OUT/Image"
+
+echo "== the initramfs: BusyBox and mmRISC-2's rootfs files"
+mkdir -p "$W/ov"
+cp -a "$ROOTFS/." "$W/ov/"
+( cd "$W/ov" && find . | LC_ALL=C sort | cpio -o -H newc -R 0:0 --quiet ) | gzip -9n > "$W/ov.cpio.gz"
+cat "$INITRD" "$W/ov.cpio.gz" > "$OUT/initrd.cpio.gz"
+INITRD_END=$(printf '0x%x' $(( 0x82000000 + $(stat -c %s "$OUT/initrd.cpio.gz") )))
+[ $(( INITRD_END )) -le $(( 0x82400000 )) ] || { echo "the initramfs runs into the tree at 0x8240_0000"; exit 1; }
+
+echo "== the device trees"
+cp "$DTS" "$W/sd.dts"
+sed -e 's|bootargs = ".*";|bootargs = "console=liteuart0 earlycon=liteuart,0x12004800 swiotlb=noforce rdinit=/init";\n\t\tlinux,initrd-start = <0x82000000>;\n\t\tlinux,initrd-end = <'"$INITRD_END"'>;|' "$DTS" > "$W/initrd.dts"
+grep -q "linux,initrd-end = <$INITRD_END>" "$W/initrd.dts" || { echo "the initrd tree was not made"; exit 1; }
+for v in sd initrd; do
+    dtc -q -I dts -O dtb -o "$W/$v.dtb" "$W/$v.dts"
+    cp "$W/$v.dts" "$OUT/mmrisc3_nexys_$v.dts"
+done
+
+echo "== OpenSBI"
+cp -r "$OPENSBI" "$W/opensbi"; rm -rf "$W/opensbi/build"
+for p in "$MMRISC2"/LitexSystem/software/boot/opensbi_patches/*.patch; do patch -s -p1 -d "$W/opensbi" < "$p"; done
+for v in sd initrd; do
+    rm -rf "$W/opensbi/build"
+    make -C "$W/opensbi" -j"$(nproc)" PLATFORM=generic CROSS_COMPILE=$X \
+        FW_FDT_PATH="$W/$v.dtb" FW_JUMP_FDT_ADDR=0x82400000 > "$W/opensbi_$v.log" 2>&1 ||
+        { tail -20 "$W/opensbi_$v.log"; exit 1; }
+    n=fw_jump.bin; [ $v = initrd ] && n=fw_jump_initrd.bin
+    cp "$W/opensbi/build/platform/generic/firmware/fw_jump.bin" "$OUT/$n"
+done
+
+echo "== the JSONs"
+printf '{\n    "Image":       "0x80200000",\n    "fw_jump.bin": "0x80000000"\n}\n' > "$OUT/boot.json"
+printf '{\n    "mm3/initrd.cpio.gz":     "0x82000000",\n    "mm3/Image":              "0x80200000",\n    "mm3/fw_jump_initrd.bin": "0x80000000"\n}\n' > "$OUT/mm3linux.json"
+printf '{\n    "mm3/Image":       "0x80200000",\n    "mm3/fw_jump.bin": "0x80000000"\n}\n' > "$OUT/mm3linux_sd.json"
+
+( cd "$OUT" && ls -l Image fw_jump.bin fw_jump_initrd.bin initrd.cpio.gz *.json && md5sum Image fw_jump.bin fw_jump_initrd.bin initrd.cpio.gz )
+echo "initramfs 0x82000000-$INITRD_END"

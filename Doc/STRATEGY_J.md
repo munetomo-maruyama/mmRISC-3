@@ -229,7 +229,7 @@ DDR3が決めるのはLiteXのクロックで、CPUのクロックではない�
 
 | # | 作業 | 終わりの条件 |
 |---|---|---|
-| 3.1 | OpenSBI、デバイスツリー(512 MiB、新しいCSRマップ)、LiteEth / LiteSDCardを含むカーネル(まずmmRISC-2で、2.4のあと) | J3からBusyBoxまで起動 |
+| 3.1 | OpenSBI、デバイスツリー(512 MiB、新しいCSRマップ)、LiteEth / LiteSDCardを含むカーネル(まずmmRISC-2で、2.4のあと)。**2026-11-29に準備**(`LitexSystem/docs/BRINGUP_J.md` 37): mmRISC-2のカーネル、OpenSBI、BusyBox。`software/boot/mmrisc3_nexys.dts`、`scripts/build_linux.sh`、`scripts/linux_check.py`。A initramfsをTFTPで、B ルートをカードに、C すべてカードから | J3からBusyBoxまで起動 |
 | 3.2 | LinuxでEthernet(DHCP、ping、TFTP、NFSかssh)、MACアドレス | RTL8211Eで通信 |
 | 3.3 | 第2パーティションにDebian 13。ボードでgcc | ボードでCoreMarkをビルド |
 | 3.4 | LinuxでCoreMark。120分のストレステスト(メモリ、Ethernet、SDを同時に) | **ゲートS3**: `-O2`が7.8以上、ストレステストPASS |
