@@ -6908,3 +6908,12 @@ about 3 s; section 40's 15 s included udhcpc's retries with no link).
 CoreMark's POSIX port, run under Linux on the board with the bitstream that runs Linux: **8.189 CoreMark/MHz**
 (simulation 8.249, −0.7 %; gate S3's 7.8 met; the working target 8.0 in RTL). `-O3 ... -flto` 8.824; mmRISC-2's own
 `-O2` binary 6.736 (2.41 times its 2.794). Gate S3 still needs its 120-minute stress test.
+
+### 29.121 The stress test's trial: a 24-minute freeze in the timer tick (2026-11-29)
+
+`LitexSystem/docs/BRINGUP.md` 43: mmRISC-2's `stress.sh` for 10 minutes under Linux on the board (`stress_board.py`):
+memory 12 / 12, SD 20 / 20, net 2 / 3 (one TFTP timeout), no data error; but the board froze for 24 minutes (no console,
+no ARP). By JTAG, the kernel was in its periodic tick handler with interrupts masked and `stimecmp` disarmed, as in a
+loop catching up on ticks; it came back by itself about a minute after the JTAG look. mmRISC-2 ran the same test 240
+minutes with the same kernel, so mmRISC-3's timer path comes first (the `time` CSR, Sstc's `stimecmp`, STIP, the CLINT
+through the crossing). Gate S3's 120-minute run held.

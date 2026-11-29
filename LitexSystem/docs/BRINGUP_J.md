@@ -875,3 +875,39 @@ md5 /Volumes/<名前>/{Image,fw_jump_initrd.bin,initrd.cpio.gz,boot.json}
 - 最も最適化したビルド: 8.824。
 
 **ゲートS3に残るもの**: 120分のストレステスト(メモリ、Ethernet、SDカードを同時に)。39節のコンソールの無応答が出るとすればそこです。手順3.3の「ボードでCoreMarkをビルド」には、カードにDebianが必要です。
+
+## 43. ストレステストの10分の試験: データの誤りはないが、ボードが24分間止まった(2026-11-29)
+
+作者は次にストレステストを選びました(ゲートS3: 120分、メモリ、Ethernet、SDカードを同時に)。**`scripts/stress_board.py`**(新設)で、このVMからJ13を通して操作します:
+1. `sdcardboot`、続いてDHCPのリースを取ったLinuxのシェルまで。
+2. `telnetd -l /bin/sh`: コンソールが無応答になったとき(39節)のための、ネットワーク越しのシェル。
+3. カードの第2パーティションを`/mnt/sd`にマウント。
+4. mmRISC-2の`stress.sh`をそのまま(mmRISC-2のrootfsからinitramfsに入っている。`Image`のmd5はTFTPサーバーのものと一致)、`STRESS_SD=/mnt/sd/stress.d`で実行。3つの作業を同時に動かし、それぞれ自分のデータを確かめます: net(ImageをTFTPで、md5)、sd(2 MBを書き、sync、ページキャッシュを捨てて読み戻し)、mem(/tmpに64 MB)。
+5. コンソールが15分無応答なら、telnetでログインして中を見て、待ち続けます。
+6. 最後に件数を出し、`reboot`。
+
+**10分の試験**(21:13から21:41):
+- カードからLinux、パーティションのマウント、`telnetd started`。`stress.sh`は`crng init done`を待ち(224秒)、21:17頃に10分間を始めました。
+- **そこからコンソールは何も出さず、ボードはネットワークにも応答しなくなりました**: 192.168.0.10のARPに応答なし、pingは3回中0回、21:32のtelnetは「No route to host」。
+- 21:40頃にJTAGで見ると:
+  - ハートはS-modeで動いていて、16回のサンプルのすべてでS-modeの割り込みがマスクされていました。
+  - どれもカーネルのタイマーティックの中です: `tick_handle_periodic`、`update_process_times`、`hrtimer_run_queues`、`account_process_tick`、`rcu_sched_clock_irq`、`update_wall_time` / `timekeeping_valid_for_hres`、`sched_clock`、スケジューラの負荷平均。
+  - `stimecmp`は0xffffffffffffffff(RISC-Vタイマーの割り込みハンドラが、ティックを呼ぶ前に残す値でタイマーは停止)、STIPは0、`time` = `mtime`(0x3b4323ce。起動からの29分と一致)、PLICに保留中の割り込みなし。
+- **21:41、そのJTAGで見てから約1分後に、ボードは自分で復帰しました。** `stress.sh`は終わりの出力を出し、リブートも動きました。
+
+| 作業 | 回数 | OK | NG |
+| --- | --- | --- | --- |
+| mem | 12 | 12 | 0 |
+| sd | 20 | 20 | 0 |
+| net | 3 | 2 | 1(最後に`tftp: timeout`) |
+
+問題らしいカーネルのメッセージは新たになし。最後の`uptime`は28分で正しく、ボードの時計は飛んでいません。割り込み: タイマー56,110、eth0 80,204、litex-mmc 12,779、liteuart 1,359。
+
+**どう見えるか**:
+- カーネルはこの24分間、割り込みをマスクしたままティックのハンドラの中にいました。`tick_handle_periodic`は、次の周期のイベントがまだ未来であるうちに設定できるまでループします(`tick_periodic`、続いて次の周期の`clockevents_program_event`)。その間タイマーは停止したままなので、ティックの遅れを取り戻すループです。ティックが時計に追いついたときにだけ終わります。
+- 何が遅れの原因だったのか、あるいは1周を遅くしたのかはわかっていません。
+- **mmRISC-2は同じカーネルで同じ`stress.sh`を240分動かしています**(mmRISC-2の`software/boot/README.md`)。したがって、まず疑うのはmmRISC-3の側です: `time` CSRと`stimecmp`(Sstc)、STIP、タイマー割り込みの配送と復帰、乗り換えを通したCLINTの`mtime`。
+- 39節のコンソールの無応答も、おそらく同じ種類のものです。あのときはpingには応答していました。
+- JTAGでの停止と再開が復帰のきっかけになったかどうかはわかりません。
+
+**ゲートS3の120分の実行は、この原因がわかるまで保留します。** 作業が確かめたデータは、どの回も正しいものでした。

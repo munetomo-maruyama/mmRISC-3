@@ -14335,3 +14335,41 @@ Once copied, I will run CoreMark from here. Have you copied them ("Copied")?
 ```text
 Copied
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+**CoreMark measured under Linux on the board is 8.189 CoreMark/MHz.** It is above gate S3's target of 7.8. The measurement used the same bitstream that runs Linux.
+
+| Build | CoreMark/MHz (50 MHz) | To compare |
+|---|---|---|
+| gcc 14, `-O2`, Zba/Zbb/Zbs/Zicond (the same build as the simulation) | **8.189** | simulation 8.249 (−0.7 %) |
+| gcc 14, `-O3 … -flto` (the strongest optimization) | **8.824** | |
+| mmRISC-2's own binary (gcc 13, rv64gc, `-O2`) | **6.736** | mmRISC-2's board 2.794 |
+
+All three ran 6,000 iterations (13.6 to 17.8 seconds) and print "Correct operation validated".
+
+**What it shows**
+- **The difference from the simulation is 0.7 %.** The simulation measures only the timed part on bare metal, while the board runs a process under Linux, which adds the kernel's timer interrupts and the like. The difference stays at that size, so the simulation's model of the core, the caches and the memory holds on the board as it is.
+- **Against mmRISC-2**: even mmRISC-2's binary as it is runs 2.41 times as fast per MHz. With the compiler and extensions mmRISC-3 was tuned for, 2.93 times.
+
+**What happened on the way**
+At first I tried handing the binaries over by HTTP from this VM, but the VM's firewall stopped it. So I changed to fetching them from the TFTP server you copied them to, and measured that way. The firewall's settings were not changed.
+
+**New files**
+- `LitexSystem/software/bench/build_coremark.sh`: builds CoreMark with Debian's gcc 14.
+- `LitexSystem/scripts/coremark_board.py`: boots Linux from the card, runs the CoreMarks in turn, and returns with `reboot`.
+
+Recorded in section 42 of `LitexSystem/docs/BRINGUP.md`, `Plan/OOC.md` 29.120 (both with Japanese versions) and STRATEGY. The README's goal table has a new column with mmRISC-3's board number. Pushed to dev (a5dbfc9), no file under Ref/.
+
+**What is left for gate S3**
+The 120-minute stress test, loading the memory, Ethernet and the SD card at once. If the silent console seen before comes back, I think it will be during this long run.
+
+Next, go on to preparing the stress test ("Stress test next"), or stop here for now ("Not now")?
+<!-- /answer -->
+
+## 354. 2026-11-29 21:11:39 JST
+
+```text
+Stress test next
+```

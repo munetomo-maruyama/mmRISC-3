@@ -1295,3 +1295,41 @@ All three print `Correct operation validated` (seedcrc 0xe9f5, crcfinal 0xa14c);
 - The most optimized build: 8.824.
 
 **Gate S3 still needs** its 120-minute stress test (memory, Ethernet and the SD card at once), which is also where section 39's silent console would show. Step 3.3's CoreMark built on the board needs Debian on the card.
+
+## 43. The stress test, a 10-minute trial: no data error, but the board froze for 24 minutes (2026-11-29)
+
+The author chose the stress test next (gate S3: 120 minutes, memory, Ethernet and the SD card at once).
+**`scripts/stress_board.py`** (new) drives it from this VM over J13:
+1. `sdcardboot`, then Linux to the shell with its lease;
+2. `telnetd -l /bin/sh`, a network shell in case the console goes silent (section 39);
+3. the card's second partition mounted at `/mnt/sd`;
+4. mmRISC-2's `stress.sh` as it is (in the initramfs from mmRISC-2's rootfs; its `Image` md5 matches the TFTP server's), with `STRESS_SD=/mnt/sd/stress.d`. It runs three workers at once, each checking its data: net (Image by TFTP, md5), sd (2 MB written, synced, the page cache dropped, read back), mem (64 MB in /tmp);
+5. after 15 minutes of a silent console, it logs in by telnet and keeps waiting;
+6. at the end the counts, then `reboot`.
+
+**The trial, 10 minutes** (21:13 to 21:41):
+- Linux from the card, the partition mounted, `telnetd started`. `stress.sh` waited for `crng init done` (224 s), then began its 10 minutes at about 21:17.
+- **From then on the console printed nothing, and the board stopped answering on the network**: ARP for 192.168.0.10 unanswered, ping 0 of 3, telnet "No route to host" at 21:32.
+- By JTAG at about 21:40:
+  - the hart running in S mode with S-mode interrupts masked in every one of 16 samples;
+  - all of them in the kernel's timer tick: `tick_handle_periodic`, `update_process_times`, `hrtimer_run_queues`, `account_process_tick`, `rcu_sched_clock_irq`, `update_wall_time` / `timekeeping_valid_for_hres`, `sched_clock`, the scheduler's load averages;
+  - `stimecmp` 0xffffffffffffffff (the timer disarmed, as the RISC-V timer's interrupt handler leaves it before calling the tick), STIP clear, `time` = `mtime` (0x3b4323ce, consistent with the 29 minutes since the boot), nothing pending at the PLIC.
+- **At 21:41, about a minute after that JTAG look, the board came back by itself.** `stress.sh` printed its end, and the reboot worked.
+
+| Worker | Rounds | OK | NG |
+| --- | --- | --- | --- |
+| mem | 12 | 12 | 0 |
+| sd | 20 | 20 | 0 |
+| net | 3 | 2 | 1 (`tftp: timeout`, at the end) |
+
+No new kernel message that looks like trouble; `uptime` at the end 28 minutes, right; the board's clock did not jump.
+Interrupts: timer 56,110, eth0 80,204, litex-mmc 12,779, liteuart 1,359.
+
+**What it looks like**:
+- The kernel spent the 24 minutes in its tick handler with interrupts masked. `tick_handle_periodic` loops (`tick_periodic`, then `clockevents_program_event` of the next period) until it programs a next event that is still in the future. With the timer left disarmed in the meantime, that is a loop catching up on ticks: it ends only when the ticks catch up with the clock.
+- What made it fall behind, or made each turn slow, is not known.
+- **mmRISC-2 ran the same `stress.sh` for 240 minutes with the same kernel** (mmRISC-2's `software/boot/README.md`). So mmRISC-3's side comes first: the `time` CSR and `stimecmp` (Sstc), STIP, the timer interrupt's delivery and return, the CLINT's `mtime` through the crossing.
+- Section 39's silent console is probably the same family; that time ping still answered.
+- Whether the JTAG halt and resume ended the freeze is not known.
+
+**Gate S3's 120-minute run is held** until this is understood. The data the workers check was right in every round.
