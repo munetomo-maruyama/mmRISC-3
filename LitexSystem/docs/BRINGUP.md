@@ -1515,3 +1515,36 @@ Up to section 46, the measures against congestion were all in implementation (se
 Section 46's bitstream (−0.553 ns) is kept outside the repository (the scratchpad's `gw4`), for a diagnostic board run if wanted. `build3/gateware`'s copy is overwritten by the next run.
 
 **Next**: the author's run, `LitexSystem\build3\gateware\build_nexys_video.bat` as before.
+
+## 48. The fifth run: synthesis for routability closed timing (2026-11-30)
+
+The author ran section 47's `build3` (synthesis `AlternateRoutability`; everything else as section 46). It **routed with every timing constraint met**, in 1 h 30 min (section 46's run 4 h 00 min, section 32's 2 h 01 min). Bitstream md5 `6e9db79e...`.
+
+| | Section 32 (third run) | Section 46 (fourth) | **This run (fifth)** |
+| --- | --- | --- | --- |
+| Synthesis directive | default | default | **AlternateRoutability** |
+| CPU clock (50 MHz) WNS / TNS | +0.218 / 0 | −0.553 / −33.430 | **+0.193 / 0** |
+| sys 100 MHz WNS | +0.394 | +0.022 | +0.147 |
+| WHS (all) | +0.014 | +0.005 | +0.012 |
+| After placement | +0.339 | −1.377 | −0.160 |
+| Router | 1 h 18 min | 2 h 49 min | **48 min** |
+| LUTs / slices | 113,157 / 94.5 % | 114,188 / 94.6 % | 114,777 / 94.7 % |
+| MUXF7 / MUXF8 / CARRY4 | — | 3,547 / 1,029 / 2,700 | **96 / 24 / 2,382** |
+
+**What changed.**
+- Synthesis builds wide multiplexers from LUTs instead of the slices' MUXF7/F8, and uses fewer carry chains. It costs about 590 more LUTs, and the slices are still at 94.7 %.
+- The congestion did not go away: 16x16 regions north, east and west after placement, and the router's Route 35-447 still came. But the placement's timing was 1.2 ns better than section 46's, and the router finished in under a third of the time.
+- This is one run against a spread of about ±0.8 ns (section 46), so its margin is not guaranteed for later changes. Still, the front end's loop that failed in section 46 is now at +0.380 ns.
+
+**The worst paths now** (CPU clock):
+- +0.193 ns: ALU 3's write-back `out_valid` → the PRF's write port (`OOO_PRF`'s bank 0 LUTRAM), 29 levels, 75 % route.
+- +0.361 ns: `CPU_L2`'s state `st` → its data RAM's address, 96 % route.
+- +0.380 ns: section 46's failing family, fetch's `hge` → the micro-BTB's `pc_q`, now 30 levels with 11 CARRY4.
+- sys clock +0.147 ns: the CPU's AXI-to-Wishbone bridge → the SRAM's write enable.
+
+DRC warnings only. The 3 critical warnings are synthesis's `create_clock` on nets that exist only after it, as before. Reports kept outside the repository (the scratchpad's `gw5`).
+
+**Next**: this bitstream on the board.
+- First the checks of section 34 (BIOS, Linux).
+- Then the stress test again, with `hang_dpc.tcl` watching for section 44's stuck load and with section 45's fix in.
+- If it holds, gate S3's 120-minute run.

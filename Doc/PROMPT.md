@@ -14615,3 +14615,35 @@ Shall I add the synthesis-side measure and prepare `build3` for a rerun ("Yes, p
 ```text
 Yes, prepare it
 ```
+
+<!-- answer -->**Claude Code's answer**
+
+I remade `build3` with a setting that avoids routing congestion in synthesis too. The fifth Vivado run is, as usual, just running `LitexSystem\build3\gateware\build_nexys_video.bat`.
+
+**What changed**
+- [build_soc.sh](LitexSystem/scripts/build_soc.sh) now passes LiteX's `--vivado-synth-directive`, changeable by `SYNTH_DIR`.
+- mmRISC-3's default is `AlternateRoutability`: synthesis uses fewer MUXF7/F8 and CARRY4, which eases routing. The last design had 3,547 MUXF7, 1,029 MUXF8 and 2,700 CARRY4.
+- mmRISC-2's build stays `default`.
+
+**Checks on the remade `build3`**
+- Remade with the BIOS's date pinned to the last one.
+- The tcl differs from last time in one line: `synth_design -directive AlternateRoutability`.
+- The SoC's Verilog is the same code; only the header's date and the order of the hierarchy-list comment differ.
+- The BIOS, the ROM and SRAM init values, `.xdc` and `.bat` are byte-identical.
+- The RTL is the repository's, with the `uc_hold` fix.
+
+**What I did not put in this time**
+`keep_hierarchy` on the front end is not in. The last worst path runs through logic synthesis moved into `u_icache`'s hierarchy, so fixing the hierarchy could make that path longer instead. To check one change at a time, I kept it as the next move if this run does not meet.
+
+The −0.553 ns bitstream is saved at `/tmp/claude-1001/-media-psf-Home-Documents-CQ-RISCV-mmRISC-mmRISC-3/ddf026d1-6071-4c66-889b-a5187e347f13/scratchpad/gw4/digilent_nexys_video.bit`. The one in `build3` is overwritten by the next run.
+
+Recorded in `LitexSystem/docs/BRINGUP.md` section 47, `Plan/OOC.md` 29.125 (both with Japanese versions) and STRATEGY. Pushed to dev (f88cc30), no file under Ref/.
+
+Will you run the fifth Vivado ("Will run it"), or try the board first with the saved bitstream ("Board run first")?
+<!-- /answer -->
+
+## 362. 2026-11-30 19:01:45 JST
+
+```text
+The Vivado run finished. WNS became positive; it seems to have worked.
+```

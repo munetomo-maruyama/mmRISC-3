@@ -6965,3 +6965,13 @@ draw, a shorter next-PC loop in the front end (a CoreMark change to be measured)
 only; the Verilog is the same code, the BIOS and the `.xdc` byte-identical (`LitexSystem/docs/BRINGUP.md` 47).
 `keep_hierarchy` on the front end not added (29.124's worst path runs through logic synthesis moved into
 `u_icache`); kept for a later run. Next: the author's Vivado run.
+
+### 29.126 The fifth run met timing: synthesis `AlternateRoutability` (2026-11-30)
+
+29.125's `build3` (`LitexSystem/docs/BRINGUP.md` 48): routed, **every constraint met**, 1 h 30 min (29.124's 4 h 00).
+CPU clock WNS **+0.193 ns** (29.124: −0.553), sys +0.147, WHS +0.012; after placement −0.160 (29.124: −1.377); the
+router 48 min (2 h 49). MUXF7 / MUXF8 / CARRY4 96 / 24 / 2,382 (3,547 / 1,029 / 2,700), LUTs 114,777 (+589), slices
+94.7 %; the congestion still level 4 and Route 35-447, so one run within the spread, not a guaranteed margin. Worst
+paths: ALU 3's write-back `out_valid` → `OOO_PRF`'s write port (+0.193, 29 levels), `CPU_L2`'s `st` → its data RAM's
+address (+0.361, 96 % route), fetch's `hge` → `OOO_UBTB2`'s `pc_q` (+0.380; 29.124's failing family). Bitstream md5
+`6e9db79e...`. Next: the board, the stress test with `hang_dpc.tcl`, then gate S3.

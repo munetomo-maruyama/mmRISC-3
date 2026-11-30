@@ -15344,3 +15344,36 @@ Vivadoの結果を確認しました。**配線は完了しましたが、CPUク
 ```text
 Yes, prepare it
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+`build3`を、合成の段階でも配線混雑を避ける設定にして作り直しました。5回目のVivado実行は、いつもどおり`LitexSystem\build3\gateware\build_nexys_video.bat`を実行するだけです。
+
+**変更点**
+- [build_soc.sh](../LitexSystem/scripts/build_soc.sh)が、LiteXの`--vivado-synth-directive`を渡すようにしました。値は`SYNTH_DIR`で変えられます。
+- mmRISC-3の既定値は`AlternateRoutability`です。合成がMUXF7/F8とCARRY4を減らすので、配線が楽になります。前回の設計ではMUXF7が3,547個、MUXF8が1,029個、CARRY4が2,700個ありました。
+- mmRISC-2のビルドは`default`のままです。
+
+**作り直した`build3`の確認**
+- BIOSの日付を前回と同じに固定して作り直しました。
+- tclは前回と1行だけ違います: `synth_design -directive AlternateRoutability`。
+- SoCのVerilogはコードとして同じです。違うのはヘッダの日時と、階層一覧のコメントの順序だけです。
+- BIOS、ROM・SRAMの初期値、`.xdc`、`.bat`はバイト単位で同一です。
+- RTLは`uc_hold`の修正を含むリポジトリのものです。
+
+**今回入れなかったもの**
+フロントエンドへの`keep_hierarchy`は入れていません。前回の最悪パスは、合成が`u_icache`の階層へ移した論理を通っているので、階層を固定するとかえってそのパスが長くなるおそれがあります。変更を1つずつ確かめるため、今回で満たせなかったときの次の手に残しました。
+
+−0.553 nsのビットストリームは`/tmp/claude-1001/-media-psf-Home-Documents-CQ-RISCV-mmRISC-mmRISC-3/ddf026d1-6071-4c66-889b-a5187e347f13/scratchpad/gw4/digilent_nexys_video.bit`に退避してあります。`build3`の中のものは次の実行で上書きされます。
+
+記録は`LitexSystem/docs/BRINGUP.md`の47節、`Plan/OOC.md`の29.125(いずれも日本語版あり)、STRATEGYです。devにpush済み(f88cc30)で、Ref/以下のファイルは含まれていません。
+
+5回目のVivadoを実行していただけますか(「Will run it」)、それとも先に退避したビットストリームでボードを試しますか(「Board run first」)?
+<!-- /answer -->
+
+## 362. 2026-11-30 19:01:45 JST
+
+```text
+Vivado実行終了した。WNSはプラスになり効果があったように見える。
+```

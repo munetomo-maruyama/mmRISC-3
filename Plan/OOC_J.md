@@ -5948,3 +5948,7 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 ### 29.125 配線しやすさを狙った合成: 5回目の実行のための`build3`(2026-11-30)
 
 29.110の混雑対策は実装の工程だけで、合成は`-directive default`のままでした。`LitexSystem/scripts/build_soc.sh`が`--vivado-synth-directive`を渡すようにしました(`SYNTH_DIR`。`CPU=mmrisc3`の既定値は`AlternateRoutability`: MUXF7/F8とCARRY4を減らす。29.124の設計では3,547 / 1,029 / 2,700。mmRISC-2は`default`)。BIOSの前回のビルド時刻の`SOURCE_DATE_EPOCH`で`build3`を作り直しました: tclは`synth_design`の行だけが違い、Verilogはコードとして同じ、BIOSと`.xdc`はバイト単位で同一です(`LitexSystem/docs/BRINGUP_J.md` 47)。フロントエンドへの`keep_hierarchy`は入れていません(29.124の最悪パスは、合成が`u_icache`に移した論理を通っているため)。後の実行のために残します。次: 作者のVivado実行。
+
+### 29.126 5回目の実行はタイミングを満たした: 合成`AlternateRoutability`(2026-11-30)
+
+29.125の`build3`(`LitexSystem/docs/BRINGUP_J.md` 48): 配線は完了、**すべての制約を満たした**、1時間30分(29.124は4時間00分)。CPUクロックのWNS **+0.193 ns**(29.124は−0.553)、sysは+0.147、WHSは+0.012。配置後は−0.160(29.124は−1.377)。配線は48分(2時間49分)。MUXF7 / MUXF8 / CARRY4は96 / 24 / 2,382(3,547 / 1,029 / 2,700)、LUTは114,777(+589)、スライス94.7 %。混雑はレベル4のままでRoute 35-447も出ているので、ばらつきの中の1回であり、保証された余裕ではありません。最悪パス: ALU 3の書き戻しの`out_valid` → `OOO_PRF`の書き込みポート(+0.193、29段)、`CPU_L2`の`st` → データRAMのアドレス(+0.361、配線96 %)、フェッチの`hge` → `OOO_UBTB2`の`pc_q`(+0.380、29.124で失敗した系統)。ビットストリームのmd5は`6e9db79e...`。次: ボード、`hang_dpc.tcl`を使ったストレステスト、そしてゲートS3。
