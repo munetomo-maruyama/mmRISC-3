@@ -1385,3 +1385,75 @@ otherwise loops, catching up.
 2. In simulation, a bench of `CPU_TOP` with the core's loads and stores over lines that DMA reads and writes at the same time, a hang counted as a load not completing within a bound. Then the fix found there, the whole regression, and a Vivado run.
 
 Gate S3's 120-minute run stays held.
+
+## 45. A stress bench in simulation; a bug found: a device load flushed with its access out (2026-11-30)
+
+The board is off. The author asked for section 44's simulation bench and the regression.
+
+**`SIM/STRESS`** (new; its README has the details): `CPU_TOP` with the core and DMA at once.
+- **The memory**: random latency like the board's DDR3.
+- **A self-checking program**, M mode and, with `PROG=vm`, S mode with Sv39:
+  - region A streamed through (three times the D$), written in one order and checked in another, with `fld`s;
+  - uncached reads, checked against known values;
+  - atomics, `cbo.zero`, FP stores and loads;
+  - in `PROG=vm`, 4 KB pages over more pages than the DTLB holds, and an alias whose virtual index differs;
+  - every 16 words a context switch's FP save and restore between task structures a page apart (the `sw` / `lw` of `fcsr` at 256, as in section 44's frozen `__fstate_restore`);
+  - the machine timer's interrupt every 20,000 cycles.
+- **DMA** in blocks like the SD card's, with no gap between words:
+  - reads of the core's lines;
+  - writes to the bench's own region, checked;
+  - writes into a region the core reads at the same time.
+- **The detectors**: the program's own checks, and a hang (no progress for 2M cycles). Also **a stall: the ROB's head not moving for 3,000 cycles**, since a miss takes a few hundred at most and an interrupt would flush a stuck load.
+
+**No stall nor hang** in about 1.5 billion cycles over 84 runs, in five stages:
+- the stream alone;
+- harsh DMA;
+- S mode with page walks and synonyms;
+- interrupts, the stall detector and DMA into lines the core reads;
+- the context switch's pattern.
+
+The ROB's head never stood more than about 1,120 cycles. **Section 44's stuck load is not reproduced yet.**
+
+**What the bench found instead**: the trap handler's interrupt count, an uncached `ld` / `addi` / `sd` of a peripheral word, came out as another peripheral word's contents plus the count. On HEAD's RTL, 7 of 8 seeds. The bench's trace of the device loads showed the sequence (seed 43):
+1. 6320935: an uncached load in LQ entry 9 asks the device for word 19 (0x1200_0098);
+2. 6320959: an interrupt is taken while that access is out, and the pipeline is flushed;
+3. 6320983: the answer comes for entry 9 (0x1313…13, word 19);
+4. 6320989: the handler's load of word 4 (0x1200_0020), now in entry 9 (the LQ restarts after a flush), takes it.
+
+**The cause**:
+- `OOO_TRAP` takes no interrupt or halt while `ns_busy` is set.
+- Its header says that covers "an MMIO load". But `ns_busy` is set only by µops decoded as non-speculative (CSR accesses, atomics, WFI), and a load is found to be a device load only when it runs.
+- So an uncached load whose access had gone out could be flushed. It was then run again (**the device read twice**), and the late answer marked the next device load in the same LQ entry done (`lucd`), which took `uc_q` (**the wrong value**).
+
+**On the board**: LiteUART's, LiteEth's and LiteSDCard's drivers read their registers this way, with interrupts arriving all the time under the stress test.
+- A register whose read has an effect (a FIFO, an event's pending bit) read twice loses data.
+- The next device read can return the previous register's value.
+- This would explain section 39's console, which stayed silent while the network still worked.
+- It does not by itself explain section 44's stuck cacheable load: a late answer marks only an entry flagged as a device load (`luc`), and a cacheable load never is.
+
+**The fix** (`OOO_LSU4`, `OOO_CORE`; `OOO_TRAP` unchanged):
+- `OOO_LSU4` gives `uc_hold`: from a device load's ask until it leaves the LQ (its commit), plus the ask's own cycle. That last part matters because `OOO_TRAP`'s `flush_all` comes a cycle after its decision (`OOO_CTRL`'s `flush_q`), so an interrupt decided in the ask's cycle would not drop the ask.
+- `OOO_CORE` gives `OOO_TRAP` `ns_busy || uc_hold`, so interrupts and halt requests wait.
+- The ask's cycle is covered by flip-flops only (a try of a device load in port 0's W, whether or not it asks). That keeps the decision's path short, since it feeds the front end and the last Vivado run met by 0.218 ns. Holding an interrupt off one cycle needlessly costs nothing.
+- A first version without the ask's cycle still failed 2 of 8 seeds.
+- `Doc/UARCH.md` A and the RTL headers say so.
+
+**Checked**:
+- With the same bench and seeds (`PROG=vm`, 41 to 48, 20M cycles, `dgap=0 bgap=50`), HEAD's RTL fails 7 of 8 and the fixed RTL passes 8 of 8.
+- verilator -Wall: the same 31 warnings as HEAD's RTL, no new one.
+
+**The regression on the fixed RTL** (all PASS):
+
+| Bench | Result |
+| --- | --- |
+| `SIM/CORE/run_core.sh` | 14 sets, 3,277 runs in lock-step with Spike, the same runs as HEAD's results |
+| every state at zero against HEAD's build (`+verilator+rand+reset+0`) | 6 of 7 sets identical, 1,127 runs; the debugger's set (115 runs, halts at random) all PASS with one run 26 cycles longer (`htif.elf`, the console through `tohost`: a halt request waited for a device load to commit, the intended change) |
+| `run_coremark.sh` | PASS; the timed windows unchanged (1,212,298 / 1,275,571 cycles at the board's latency: 8.249) |
+| `SIM/LINUX` | Linux's boot to `poweroff` in lock-step with Spike: 138,342,268 cycles, 135,201,998 instructions |
+| `SIM/STRESS` | 8 seeds of `PROG=vm` and 8 of the M-mode program, 20M cycles each, harsh DMA: no failure, no stall |
+| `SIM/TOP`, `SIM/OCD/run_ocd.sh top`, `SIM/L2` | PASS; OpenOCD's 50 + 50 checks; 6 of 6 |
+| the BIOS in LiteX's simulation | `litex>` at cycle 3,391,542, the same as HEAD's (the build date fixed), `help` answered |
+
+`results/core.txt` moved in its cycle counts only: the new flip-flop draws other random states at `+rand+reset+2`.
+
+**Next**: the author's Vivado run (`build3` reads the RTL from the repository, so nothing is regenerated), then the board: the stress test again, with `hang_dpc.tcl` watching for section 44's stuck load.

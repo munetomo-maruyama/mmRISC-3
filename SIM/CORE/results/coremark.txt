@@ -3,9 +3,9 @@ g14-o2-zbsc.elf              PASS  exit 0  3146593 insns  3146593 uops  1252283 
     PMU: slots 62.7 % retiring, 5.1 % bad speculation, 10.3 % front end, 21.9 % back end (ROB 5413, queues 188585, LQ / SQ 56202, registers 22596, checkpoints 54353 cycles); head waits 141725 memory 16356 other, ROB empty 26952; walks 0 fetch 0 LSU; fills I$ 0 D$ 76; L2 0 reads 0 misses
     4989 restores (mispredicted branches and jalr), 537 replays, I$ 0 / 875220 missed, D$ 76 lines filled (55 asked by loads, 49 by stores), 0 evicted, uncached 502 reads 503 writes
     the timed window (start_time to stop_time): 1211530 cycles
-g14-sflto-zbsc.elf           PASS  exit 0  2837136 insns  2837136 uops  1176128 cycles  IPC 2.412
-    PMU: slots 60.2 % retiring, 7.5 % bad speculation, 7.2 % front end, 25.1 % back end (ROB 2842, queues 208142, LQ / SQ 56397, registers 14482, checkpoints 56130 cycles); head waits 143790 memory 19093 other, ROB empty 32425; walks 0 fetch 0 LSU; fills I$ 0 D$ 75; L2 0 reads 0 misses
-    6581 restores (mispredicted branches and jalr), 674 replays, I$ 0 / 677762 missed, D$ 75 lines filled (48 asked by loads, 49 by stores), 0 evicted, uncached 631 reads 632 writes
+g14-sflto-zbsc.elf           PASS  exit 0  2837136 insns  2837136 uops  1176125 cycles  IPC 2.412
+    PMU: slots 60.2 % retiring, 7.5 % bad speculation, 7.2 % front end, 25.1 % back end (ROB 2841, queues 208142, LQ / SQ 56397, registers 14482, checkpoints 56130 cycles); head waits 143787 memory 19093 other, ROB empty 32425; walks 0 fetch 0 LSU; fills I$ 0 D$ 75; L2 0 reads 0 misses
+    6581 restores (mispredicted branches and jalr), 674 replays, I$ 0 / 677759 missed, D$ 75 lines filled (48 asked by loads, 49 by stores), 0 evicted, uncached 631 reads 632 writes
 g13-o2-zb.elf                PASS  exit 0  3214086 insns  3214086 uops  1314344 cycles  IPC 2.445
     PMU: slots 61.1 % retiring, 5.4 % bad speculation, 10.4 % front end, 23.1 % back end (ROB 5490, queues 220883, LQ / SQ 52734, registers 16625, checkpoints 61917 cycles); head waits 142360 memory 21304 other, ROB empty 31925; walks 0 fetch 0 LSU; fills I$ 0 D$ 76; L2 0 reads 0 misses
     5502 restores (mispredicted branches and jalr), 605 replays, I$ 0 / 871713 missed, D$ 76 lines filled (52 asked by loads, 48 by stores), 0 evicted, uncached 491 reads 492 writes

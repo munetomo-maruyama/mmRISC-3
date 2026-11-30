@@ -13,7 +13,9 @@
 //               vectored). Not while the head is a non-speculative µop
 //               that has issued (ns_busy): its effect (a CSR write, an MMIO
 //               load, WFI) has happened or is happening, so it must
-//               commit. The vector is the CSRs' (tvec: mtvec or stvec when
+//               commit. (An MMIO load is found only as it runs: OOO_CORE
+//               gives ns_busy || OOO_LSU4's uc_hold, from its device access
+//               to its commit; LitexSystem/docs/BRINGUP.md 45.) The vector is the CSRs' (tvec: mtvec or stvec when
 //               the trap is delegated, + 4 x cause when vectored), which
 //               they give for the cause on csr_*. A pair is one µop, so an interrupt never splits
 //               one. An interrupt wins over the head's exception (taken

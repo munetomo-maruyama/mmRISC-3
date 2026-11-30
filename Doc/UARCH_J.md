@@ -159,7 +159,7 @@ flowchart LR
 - **`OOO_TRAP`**: 先頭での例外(最古のもののmepc / mcause / mtval)、ベクタ、MRETのリプレイ。割り込みはµopの境界で、発行
   済みの非投機µopの下では取らない。手順1.8 I1からCLINTとPLICの線。
 - **ROBの先頭でだけ**(非投機): CSR µop、FENCE、FENCE.I、SFENCE.VMA、MRET / SRET、WFI、デバイスからのロード、AMO / LR /
-  SC。ECALL、EBREAK、不正命令はデコードでトラップする。そうしたµopの発行からコミットまでは割り込みを取らない(`ns_busy`)。
+  SC。ECALL、EBREAK、不正命令はデコードでトラップする。そうしたµopの発行からコミットまでは割り込みを取らない(`ns_busy`)。デバイスからのロードは実行して初めてそれとわかるので、デバイスへのアクセスからコミットまで割り込みを止める(`OOO_LSU4`の`uc_hold`、2026-11-30から。以前はアクセスが出ている最中に割り込みでフラッシュされることがあった。`LitexSystem/docs/BRINGUP_J.md` 45)。
 
 ### A.9 検証
 

@@ -1,0 +1,37 @@
+# SIM/STRESS: CPU_TOP under the core's memory traffic and DMA at once (step 3.4)
+
+[日本語](README_J.md)
+
+`tb_STRESS.sv` runs `RTL/CPU/TOP`'s `CPU_TOP` with a program that checks its own memory traffic while the bench drives
+DMA on the DMA port, and counts hangs and stalls (Verilator only, `--timing`). Made for the freeze of the stress test on
+the board (`LitexSystem/docs/BRINGUP.md` 43 to 45).
+
+| Part | What |
+| --- | --- |
+| `MEM_LAT.sv` | the memory bus: an AXI4 memory of 8 MB at 0x8000_0000 with random latency (12 to 40 cycles to the first beat, 0 to 2 between beats; the board's DDR3 answers in 16 to 21 and more), seeded |
+| `AXIL_RAM` (`SIM/OCD`) | the peripheral bus at 0x1200_0000: the program's report (word 0 progress, 1 and 2 a failure, 3 its rounds, 4 its interrupts) and words 16 to 79 it reads uncached (word k holds k × 0x0101…01) |
+| `stress_prog.c` | each round: every word of region A (384 KB, three times the D$) written in a strided order, then read back in another and checked (4 independent loads an iteration, every fourth an `fld`); every 16 words an uncached read, checked, and a store into a hot region; every iteration a load of region C (which DMA writes); every 16 words a context switch's FP save and restore between 64 task structures a page apart (`ctxsw`: 32 `fsd`, the `fcsr` by `sw` at 256, then the next one's `lw` at 256 and 32 `fld`, as Linux's `__fstate_save` / `__fstate_restore`); every 256 words atomics (`amoadd.d`, an `lr.d` / `sc.d` loop), `cbo.zero` of 16 lines read back as zeros, FP stores and loads |
+| `crt.S`, `trap.S` | M mode, the machine timer's interrupt every 20,000 cycles (the handler counts in word 4 with an uncached load and store) |
+| `vm.c`, `crt_vm.S` (`PROG=vm`) | the same in S mode with Sv39: 4 KB pages over 8 MB (the DTLB holds 64: page walks), and every other round region A read through an alias whose virtual index differs (synonyms in the D$) |
+| the DMA (in `tb_STRESS.sv`) | blocks of 8 to 64 words (the SD card writes 512-byte blocks), a word every 0 to `dgap` cycles, a block every 0 to `bgap`: reads of region A (the core's lines), writes to region B (512 KB, kept in a shadow, some with partial strobes) and reads of it checked, writes to region C |
+
+A run ends with **PASS** after `+cycles`, or **FAIL**: the program found a wrong word (its address and value), a DMA read
+of B came back wrong, the interrupt count is impossible (an uncached load took another's answer), the progress stood
+still for `+hang` cycles (a hang), or the ROB's head stood still for `+stall` cycles (3,000; a miss takes a few hundred
+at most, and an interrupt would flush a stuck load, so a stall is seen before it is a hang). The device loads are
+followed: when a try takes the answer of an access that was not its own, the last 48 events (asks, answers, takes,
+flushes, interrupts) are printed.
+
+```bash
+./run_stress.sh +cycles=4000000 +dma=0                       # the core alone
+PROG=vm SEEDS="41 42 43 44 45 46 47 48" JOBS=8 ./run_stress.sh +cycles=20000000 +dgap=0 +bgap=50
+```
+
+The build is hashed (`obj/hash`: the shared folder's file times are of one second). A seed takes about 25,000 cycles a
+second (20M cycles: about 15 minutes); `SEEDS` runs them in parallel, a line each, logs in `obj/seed<n>.log`.
+
+**Found with it (2026-11-30)**: an uncached load whose device access was out when an interrupt flushed it; the access's
+late answer was taken by the next uncached load in the same LQ entry (the handler's), and the device was read again when
+the load ran again. With the same bench and seeds, HEAD's RTL failed 7 of 8 seeds (`PROG=vm`, 20M cycles, `dgap=0
+bgap=50`) and the fixed RTL (`OOO_LSU4`'s `uc_hold`) passed 8 of 8 (`LitexSystem/docs/BRINGUP.md` 45). No stall nor hang
+has been seen in about 1.8 billion cycles of both programs (100 runs, HEAD's RTL and the fix).

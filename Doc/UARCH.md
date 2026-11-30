@@ -167,7 +167,9 @@ flowchart LR
   at a µop boundary, not under an issued non-speculative µop; the CLINT's and the PLIC's lines since step 1.8 I1.
 - **At the ROB head only** (non-speculative): CSR µops, FENCE, FENCE.I, SFENCE.VMA, MRET / SRET, WFI, loads from
   devices, AMO / LR / SC. ECALL, EBREAK and illegal instructions trap at decode. No interrupt is taken from such a µop's
-  issue to its commit (`ns_busy`).
+  issue to its commit (`ns_busy`); a load from a device, found only as it runs, holds them off from its device access
+  to its commit (`OOO_LSU4`'s `uc_hold`, since 2026-11-30: before, an interrupt could flush it with its access out,
+  `LitexSystem/docs/BRINGUP.md` 45).
 
 ### A.9 Verification
 

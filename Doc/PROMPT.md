@@ -14456,3 +14456,45 @@ Reproducing needs the UART. If you close minicom I will go ahead ("Minicom close
 ```text
 Minicom closed
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+**The freeze's cause is found. Inside the CPU, one load instruction had stopped without completing.**
+
+**The state at the captured moment** (23:41, about 6 minutes after the stress test began)
+- The CPU had not stopped; it was in the "running" state.
+- What could not go on was an ordinary memory read, `lw t0,256(a0)`, in the kernel's `__fstate_restore`, part of switching tasks.
+- Interrupts were masked then, and the timer interrupt was pending, 5.9 seconds late.
+- Sending one halt request and resuming made the load run again and complete. The kernel caught up on its delayed ticks and went back to normal.
+
+**It explains every observation so far**
+- When an issued load stops at the ROB's head, by the CPU's design not even an interrupt can flush it. Only a debug halt request can flush the pipeline.
+- The board recovering "by itself" after the earlier JTAG looks was my operations acting as halt requests. OpenOCD halts the hart for a moment when it connects, and that was fixing it.
+- I take the cause to be a fault in the D$'s miss handling (`OOO_LSU4` and `OOO_DMISS2`): I think the event that should wake a waiting load gets lost under the mixed load, which is the SD card's DMA through the D$, the network, and the memory streams.
+- `OOO_DMISS2` serves DMA before the core's own misses. The lock-step regression never ran DMA and the core's misses at the same time.
+
+**A problem from my own work, found on the way**
+- When OpenOCD connects it sets the bits `dcsr.ebreakm/s/u`, and does not clear them when it exits.
+- So booting Linux after using OpenOCD without a reset halts the hart at OpenSBI's semihosting check at boot (`ebreak`). Once the boot actually stopped before OpenSBI's banner.
+- As a measure, I reset before booting Linux after an OpenOCD session. Since reloading the FPGA I use only a dedicated script that does not halt.
+
+**New tools**
+- `LitexSystem/scripts/hang_dpc.tcl` and `LitexSystem/openocd/nexys_jtag_raw.cfg`: drive the debug module directly, without OpenOCD's usual connect (examine). They capture the stopped moment's state without halting the hart from here.
+- Also `tick_probe.tcl`, `tick_watch.tcl`, `board_shell.py`.
+
+Recorded in section 44 of `LitexSystem/docs/BRINGUP.md`, `Plan/OOC.md` 29.122 (both with Japanese versions) and STRATEGY; pushed to dev (955a48f), no file under Ref/. **The fault is not fixed yet.** On the board the 60-minute stress test is still running, and it goes back to `litex>` by itself when done.
+
+**How to go on**
+- **A simulation bench**: in `CPU_TOP`, make the core load and store at the same time on the same lines that DMA is reading and writing. Finding and fixing the cause needs this in the end, so I recommend it. Once fixed, the whole regression, then a Vivado run.
+- **Isolating on the board**: run the stress test's jobs (SD card, network, memory) one at a time and see which one sets it off. Each takes about 30 minutes.
+
+Next, build the simulation bench ("Simulation bench"), or isolate on the board first ("Board isolation")?
+<!-- /answer -->
+
+## 358. 2026-11-30 00:21:10 JST
+
+```text
+For reasons of my own work I have powered the board off for now.
+Please go ahead with the simulation bench and the regression.
+```

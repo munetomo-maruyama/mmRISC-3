@@ -57,7 +57,10 @@
 // the line uc_line names (the bench's tohost). A load that finds one in W waits, whatever the D$ or
 // the SQ has (a device's register is read, not forwarded); when it is the ROB's head (head_rob) and
 // the SQ is drained, a try of it goes, and that try's W asks the device (uc_*); the answer's word
-// goes into a register, and a last try takes it in M as its result. A store that finds one as it
+// goes into a register, and a last try takes it in M as its result. Once asked, the load must commit:
+// uc_hold, from the ask until the load leaves the LQ, keeps OOO_TRAP from taking an interrupt or a halt
+// (a load flushed with its access out ran again and read the device twice, and the late answer went to
+// the next load for a device in its LQ entry: LitexSystem/docs/BRINGUP.md 45). A store that finds one as it
 // drains goes to the device, not to the D$. One access to a device at a time. The miss handler is
 // outside, by miss_*, st_miss_*, tw_*, rf_*, fill_done.
 //
@@ -270,6 +273,8 @@ module OOO_LSU4
         output logic [7:0]               uc_wmask,
         input  logic                     uc_done,    // the answer (a load's: uc_rdata, the 8-byte word)
         input  logic [63:0]              uc_rdata,
+        output logic                     uc_hold,    // the head's load has gone to a device and not committed: OOO_TRAP takes
+                                                     // no interrupt nor halt (it must not be done again, LitexSystem/docs/BRINGUP.md 45)
 
         // ---- a store written into the D$, told (the D$ written back since step 1.7b W2, Plan/OOC.md 29.62: nothing
         // waits for it; tb_core's model of OOO_CORE keeps its memory with it, OOO_CPU leaves it open)
@@ -592,6 +597,7 @@ module OOO_LSU4
     logic [1:0]           w_ucs;      // a load for a device, waiting for its turn
     logic [1:0][ROBW-1:0] w_robs;
     logic                 uc_ld_go;   // port 0's W asks a device for a load
+    logic                 uc_ld_pre;  // port 0's W has a try of a load for a device (a superset of the ask, for uc_hold)
     logic [LW-1:0]        uc_ld_lq;
     logic [PAW-1:0]       uc_ld_a;
     logic [1:0]           uc_ld_size;
@@ -1008,6 +1014,7 @@ module OOO_LSU4
             assign miss_valid = w_live && w_miss;
             // a try of a load for a device whose turn it is: ask the device
             assign uc_ld_go   = w_live && w_ld && w_uc && w_try && ugo[w_lq];
+            assign uc_ld_pre  = w_v && w_ld && w_uc && w_try;     // (flip-flops only: no ugo, no drop)
             assign uc_ld_lq   = w_lq;
             assign uc_ld_a    = w_a;
             assign uc_ld_size = w_size;
@@ -1155,6 +1162,21 @@ module OOO_LSU4
         if (uc_req) uc_is_ld <= !uc_we;
         if (uc_done) uc_q <= uc_rdata;
     end
+    // a load's device access, once asked for, is done: its load must commit, not be flushed by an interrupt or a
+    // halt and run again (a device's register read twice; and the late answer would be taken by the next load
+    // for a device in its LQ entry, LitexSystem/docs/BRINGUP.md 45). From the ask's cycle (in its W) until the load
+    // leaves the LQ (its commit): the load is at the head then, so nothing else flushes it. In the ask's own cycle
+    // uc_ld_pre, a try of a load for a device in W whether it asks or not (flip-flops only: OOO_TRAP's decision feeds
+    // the front end, and the last Vivado run met by 0.218 ns): OOO_TRAP's flush_all comes a cycle after its decision
+    // (OOO_CTRL's flush_q), so an interrupt decided in that cycle would not drop the ask, and the ask's drop itself
+    // depends on the decision; holding an interrupt off a cycle more costs nothing
+    logic uc_own;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n)              uc_own <= 1'b0;
+        else if (uc_ld_go)       uc_own <= 1'b1;
+        else if (!lv[uc_lq])     uc_own <= 1'b0;
+    end
+    assign uc_hold = uc_own || uc_ld_pre;
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n)       uc_busy <= 1'b0;
         else if (uc_req)  uc_busy <= 1'b1;

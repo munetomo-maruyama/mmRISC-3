@@ -791,6 +791,7 @@ module OOO_CORE
     logic                      e_bt_valid;
     logic [VA-1:1]             e_bt_pc, e_bt_tgt;
     logic                      rob_restore, rob_trap, trap, head_ns, iss_ns, ns_ok, ns_busy, irq;
+    logic                      uc_hold;     // OOO_LSU4: the head's load is at a device (as ns_busy for OOO_TRAP)
     logic                      k_v;                     // the kill's misprediction, chosen at EX's end (step 1.8 V3d, below)
     logic [CW-1:0]             k_ckpt;
     logic                      replay /*verilator public_flat_rd*/;      // (counted by SIM/CORE/tb_core)
@@ -896,7 +897,7 @@ module OOO_CORE
          .rob_trap(rob_trap), .rob_cause(trap_cause), .rob_pc(trap_pc), .head_valid(head_valid), .head_fused(head_fused),
          .head_rob(head_rob), .rob_replay(replay), .rob_replay_pc(rob_replay_pc), .cmt_instret(cmt_instret),
          .restore(rob_restore), .restore_rob(rob_restore_rob), .irq(irq),
-         .ns_busy(ns_busy), .flush_all(flush_all), .take(trap), .vec(trap_vec), .rp_pc(replay_pc),
+         .ns_busy(ns_busy || uc_hold), .flush_all(flush_all), .take(trap), .vec(trap_vec), .rp_pc(replay_pc),
          .x_ret(x_ret), .x_sret(x_sret), .tv_valid(tv_valid), .tv_rob(tv_rob), .tv_val(tv_val),
          .irq_pend(irq_pend), .irq_cause(irq_cause), .tvec(tvec), .mepc(mepc), .sepc(sepc),
          .csr_trap(csr_trap), .csr_epc(csr_epc), .csr_int(csr_int), .csr_cause(csr_cause), .csr_tval(csr_tval),
@@ -1552,6 +1553,7 @@ module OOO_CORE
          .tlb_miss(w_req), .tlb_miss_vpn(w_vpn), .walk_id(w_rid), .tlb_done(w_done), .tlb_we(w_we && !w_did[5]), .tlb_vpn(w_tvpn),
          .tlb_ptag(w_ptag), .tlb_u(w_u), .tlb_r(w_r), .tlb_w(w_w), .tlb_x(w_x), .tlb_af(w_af), .tlb_flush(tlb_flush_all),
          .uc_line_v(dc_uc_line_v), .uc_line(dc_uc_line), .head_rob(head_rob),
+         .uc_hold(uc_hold),
          .uc_req(dc_uc_req), .uc_we(dc_uc_we), .uc_addr(dc_uc_addr), .uc_size(dc_uc_size), .uc_wdata(dc_uc_wdata),
          .uc_wmask(dc_uc_wmask), .uc_done(dc_uc_done), .uc_rdata(dc_uc_rdata),
          .wt_valid(dc_wt_valid), .wt_addr(dc_wt_addr), .wt_data(dc_wt_data), .wt_mask(dc_wt_mask),

@@ -6929,3 +6929,17 @@ D$, which `OOO_DMISS2` serves before the core's misses; uncached network reads; 
 interrupts too. Not seen in lock-step: DMA never ran there alongside the core's misses. Next: the workers one at a time on
 the board; a `CPU_TOP` bench with DMA and the core on the same lines. Also: OpenOCD leaves `dcsr.ebreakm/s/u` set, so
 OpenSBI's semihosting probe hangs unless the board is reset after an OpenOCD session.
+
+### 29.123 A stress bench; a device load flushed with its access out, fixed (2026-11-30)
+
+`SIM/STRESS` (new, `LitexSystem/docs/BRINGUP.md` 45): `CPU_TOP` with a self-checking program (M mode, and S mode with
+Sv39 and synonyms; streams, uncached reads, atomics, `cbo.zero`, FP, a context switch's FP save and restore, the timer's
+interrupt) and DMA at once (blocks, no gap; reads of the core's lines, writes checked, writes into lines the core reads),
+memory with random latency, hang and stall (the ROB's head still for 3,000 cycles) detectors. No stall in about 1.8
+billion cycles: 29.122's stuck load not reproduced yet. Found: `ns_busy` covered only µops decoded non-speculative, so an
+uncached load whose device access was out could be flushed by an interrupt; it ran again (the device read twice) and the
+late answer completed the next device load in its LQ entry (`lucd`, the wrong value). HEAD's RTL failed 7 of 8 seeds.
+Fixed by `OOO_LSU4`'s `uc_hold` (the ask's cycle, flip-flops only, to the commit) into `OOO_TRAP` with `ns_busy`: 8 of
+8; the regression all PASS (run_core 3,277 runs, zero-state 6 of 7 sets identical and the debugger's one run 26 cycles
+longer, CoreMark unchanged, Linux's boot, SIM/TOP, OpenOCD, SIM/L2, the BIOS). Likely the silent console of BRINGUP 39;
+not 29.122's cacheable load. Next: Vivado, then the board's stress test with `hang_dpc.tcl`.
