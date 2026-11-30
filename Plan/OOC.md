@@ -6943,3 +6943,15 @@ Fixed by `OOO_LSU4`'s `uc_hold` (the ask's cycle, flip-flops only, to the commit
 8; the regression all PASS (run_core 3,277 runs, zero-state 6 of 7 sets identical and the debugger's one run 26 cycles
 longer, CoreMark unchanged, Linux's boot, SIM/TOP, OpenOCD, SIM/L2, the BIOS). Likely the silent console of BRINGUP 39;
 not 29.122's cacheable load. Next: Vivado, then the board's stress test with `hang_dpc.tcl`.
+
+### 29.124 The Vivado run with `uc_hold`: the CPU's clock −0.553 ns (2026-11-30)
+
+`build3` with 29.123's RTL, the directives of 29.110 (`LitexSystem/docs/BRINGUP.md` 46): routed, **CPU clock WNS
+−0.553 ns, TNS −33.430 ns, 175 endpoints** (29.111: +0.218); sys +0.022, WHS +0.005; after placement −1.377 (29.111:
++0.339); the router 2 h 49 min with congestion, phys_opt −1.236 → −0.553. The failing paths are 29.111's front-end
+family: `OOO_FDEC2`'s `c_v` → the I$'s answer → the predecode's first-taken search → `OOO_UBTB2`'s `pc_q` / `pi_q` and
+`OOO_FBUF3`'s `hj` reset, 18–21 levels, 82 % route; not `uc_hold`'s. A few gates' change moved synthesis's logic
+across the stages (+420 LUTs in the core) and the placement with it; at 94.5 % of the slices the result spreads by
+about ±0.8 ns, so 29.111 was a good draw. The bitstream (md5 `fc3d9026...`) not loaded. Choices: a diagnostic board run
+with it (not for gate S3); Vivado again with another placement directive; for a margin that does not depend on the
+draw, a shorter next-PC loop in the front end (a CoreMark change to be measured).

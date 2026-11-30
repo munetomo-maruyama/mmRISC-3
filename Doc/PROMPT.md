@@ -14498,3 +14498,47 @@ Next, build the simulation bench ("Simulation bench"), or isolate on the board f
 For reasons of my own work I have powered the board off for now.
 Please go ahead with the simulation bench and the regression.
 ```
+
+<!-- answer -->**Claude Code's answer**
+
+I built a stress bench in simulation, fixed a bug it found, and finished the regression. **But the cause of the board's freeze (a cacheable load that stops) is not reproduced in simulation yet.**
+
+**The bench I built (`SIM/STRESS`, new)**
+- On `CPU_TOP` it runs a self-checking program and DMA at the same time.
+- The program comes in two kinds, M-mode and S-mode (Sv39). It includes streams over three times the cache, uncached reads, atomics, `cbo.zero`, FP, a context switch's FP save and restore, and the timer's interrupt.
+- The DMA reads lines the core uses and also writes lines the core reads.
+- So that a stop is not missed, "the ROB's head not moving for 3,000 cycles" also counts as a failure.
+- 100 runs, about 1.8 billion cycles, and this stall never happened.
+
+**The bug found and fixed**
+- **What happened**: a load to a device (uncached) could be cancelled by an interrupt after it had sent its read to the device.
+  - The cancelled load runs again after the interrupt, so it reads the device twice.
+  - The first read's late answer is taken by the next device load that went into the same LQ entry, which gets a wrong value.
+- **Cause**: `ns_busy`, which holds off interrupts, covered only instructions known at decode to need special care. Whether a load goes to a device is known only when it runs, so these were left out.
+- **Effect on the board**: the UART, Ethernet and SD card drivers read their registers this way, so data could be lost or wrong values read. The earlier silent console is likely explained by this.
+- **Fix**: `uc_hold` in `OOO_LSU4` makes interrupts and halt requests wait from the device read's issue until that load commits.
+  - The first version missed the very cycle of the issue and still failed 2 of 8 seeds. The fix covers that cycle too.
+  - That cycle is decided from flip-flops only, so the interrupt decision's path gets no longer, since the last Vivado run's slack was only 0.218 ns.
+- **Result**: with the same bench and seeds, the RTL before the fix failed 7 of 8 seeds and the fix passed all 8.
+
+**Regression (all PASS)**
+- The same results as HEAD: lint warnings (the same 31), lock-step 14 sets 3,277 runs, CoreMark (still 8.249), the cycle at which the BIOS reaches `litex>` (3,391,542).
+- With every internal state zeroed and compared with HEAD, 6 of 7 sets are identical. The only difference is one run in the debugger's set, 26 cycles longer: a halt request waited for a device load to commit, an intended change.
+- Also PASS: Linux's boot (lock-step), the stress bench 16 seeds, `SIM/TOP`, OpenOCD 50+50 checks, `SIM/L2`.
+
+**On the cause of the board's freeze**
+This bug does not explain the stopped cacheable load: a late answer completes only an entry marked as a device load. Whether the freeze is fixed must be checked with a new bitstream.
+
+Recorded in `LitexSystem/docs/BRINGUP.md` section 45, `Plan/OOC.md` 29.123, `SIM/STRESS/README.md` (all with Japanese versions), UARCH and STRATEGY. Pushed to dev (b65cd88), no file under Ref/.
+
+**Next**
+A bitstream with the fix is needed. `build3` reads the repository's RTL directly, so just run `LitexSystem\build3\gateware\build_nexys_video.bat` with nothing regenerated. The last reports are saved. On the board, I plan to rerun the stress test with `hang_dpc.tcl` watching.
+
+Will you run Vivado ("Will run it"), or shall I first go on trying to reproduce it in simulation ("Keep simulating")?
+<!-- /answer -->
+
+## 359. 2026-11-30 17:05:21 JST
+
+```text
+I ran Vivado.
+```

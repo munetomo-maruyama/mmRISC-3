@@ -1457,3 +1457,39 @@ The ROB's head never stood more than about 1,120 cycles. **Section 44's stuck lo
 `results/core.txt` moved in its cycle counts only: the new flip-flop draws other random states at `+rand+reset+2`.
 
 **Next**: the author's Vivado run (`build3` reads the RTL from the repository, so nothing is regenerated), then the board: the stress test again, with `hang_dpc.tcl` watching for section 44's stuck load.
+
+## 46. The Vivado run with section 45's fix: the CPU's clock missed by 0.553 ns (2026-11-30)
+
+The author ran `build3` (Vivado 2025.1, Explore / AltSpreadLogic_high / AggressiveExplore as in section 32) with the RTL of section 45. It **routed, but the CPU's clock missed timing**. The bitstream was written anyway (md5 `fc3d9026...`). It has not been loaded on the board.
+
+| | Section 32's run (gate S2's bitstream) | This run |
+| --- | --- | --- |
+| CPU clock (50 MHz) WNS / TNS | +0.218 ns / 0 | **−0.553 ns / −33.430 ns (175 endpoints)** |
+| sys 100 MHz WNS | +0.394 ns | +0.022 ns |
+| WHS (all) | +0.014 ns | +0.005 ns |
+| After placement | +0.339 ns | **−1.377 ns** |
+| Router | 1 h 18 min, congestion (Route 35-447) | 2 h 49 min, congestion (Route 35-447), then phys_opt −1.236 → −0.553 in 23 min |
+| LUTs after placement / slices | 113,157 / 94.5 % | 114,188 / 94.6 % |
+
+**The failing paths are not the fix's.**
+- All ten reported paths start at the fetch decoder's `c_v` (`OOO_FDEC2`). They run through the I$'s answer, the predecode's first-taken search, and the micro-BTB's target to `pc_q` / `pi_q` (`OOO_UBTB2`) and `OOO_FBUF3`'s `hj` reset.
+- They have 18–21 logic levels, and about 82 % of the delay is routing.
+- This is the same family as section 32's worst path (fetch's `hge` → the micro-BTB's `pc_q`, +0.218 ns). It is the front end's next-PC loop.
+- `uc_hold` adds two flip-flops and a few LUTs in `OOO_LSU4`, and its path into `OOO_TRAP` is not among the failing paths.
+
+**Why it moved by 0.77 ns.**
+- The netlist changed by a few gates, but synthesis moved logic across the pipeline's stage boundaries: some stages gained up to 1,100 LUTs, others lost up to 500, for +420 LUTs in the core.
+- Then placement landed differently.
+- At 94.5 % of the slices, both runs hit the router's congestion. Section 32's +0.218 ns was a good draw out of a spread of about ±0.8 ns.
+- The 3 other critical warnings are synthesis's `create_clock` on nets that exist only after it, as before.
+
+**What it means for the board.**
+- The miss is at the slow corner: the commercial part's worst temperature and the lowest voltage. On a board at room temperature such a bitstream usually works.
+- Still, it is not a bitstream for a gate, and a fault seen with it cannot be cleanly told apart from timing.
+
+**Ways on** (the author's choice):
+- Load it on the board for a diagnostic stress run, as a check of section 45's fix and to watch for section 44's stuck load. Not counted for gate S3.
+- Run Vivado again with another placement directive for a clean bitstream, about 3.5 hours.
+- In the long run, shorten the front end's next-PC loop, so that the margin does not depend on the draw. This is a change in the front end's timing; CoreMark must be checked again.
+
+Reports kept outside the repository (the scratchpad's `gw4`), as section 32's are in `gw3`.
