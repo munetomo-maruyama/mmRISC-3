@@ -173,6 +173,7 @@ module DMISS_DC
          .m_axil_wready(m_axil_wready), .m_axil_bresp(m_axil_bresp), .m_axil_bvalid(m_axil_bvalid),
          .m_axil_bready(m_axil_bready), .m_axil_araddr(m_axil_araddr), .m_axil_arvalid(m_axil_arvalid),
          .m_axil_arready(m_axil_arready), .m_axil_rdata(m_axil_rdata), .m_axil_rresp(m_axil_rresp),
-         .m_axil_rvalid(m_axil_rvalid), .m_axil_rready(m_axil_rready));
+         .m_axil_rvalid(m_axil_rvalid), .m_axil_rready(m_axil_rready),
+         /* verilator lint_off PINCONNECTEMPTY */ .dbg() /* verilator lint_on PINCONNECTEMPTY */);   // (the stall recorder's)
 
 endmodule : DMISS_DC

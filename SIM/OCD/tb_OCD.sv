@@ -69,6 +69,9 @@ module tb_OCD;
     logic [63:0] bm_wdata, bm_rdata;
     logic [2:0]  bm_err;
     wire         tdo, tdo_oe;
+    logic        rec_req, rec_wr;               // the DM's custom registers: OOO_CPU's stall recorder
+    logic [3:0]  rec_addr;
+    logic [31:0] rec_wdata, rec_rdata;
 `ifndef VIA_CPU_TOP
     /* verilator lint_off PINCONNECTEMPTY */
     DBG_TOP #(.ADDR_WIDTH(PAW)) u_dbg
@@ -82,7 +85,8 @@ module tb_OCD;
          .reg_req(reg_req), .reg_wr(reg_wr), .reg_regno(reg_regno), .reg_size64(reg_size64), .reg_wdata(reg_wdata),
          .reg_ack(reg_ack), .reg_rdata(reg_rdata), .reg_err(reg_err),
          .bm_req(bm_req), .bm_wr(bm_wr), .bm_addr(bm_addr), .bm_size(bm_size), .bm_wdata(bm_wdata),
-         .bm_ack(bm_ack), .bm_rdata(bm_rdata), .bm_err(bm_err));
+         .bm_ack(bm_ack), .bm_rdata(bm_rdata), .bm_err(bm_err),
+         .rec_req(rec_req), .rec_wr(rec_wr), .rec_addr(rec_addr), .rec_wdata(rec_wdata), .rec_rdata(rec_rdata));
     /* verilator lint_on PINCONNECTEMPTY */
 `endif
 
@@ -108,6 +112,7 @@ module tb_OCD;
          .reg_ack(reg_ack), .reg_rdata(reg_rdata), .reg_err(reg_err),
          .bm_req(bm_req), .bm_wr(bm_wr), .bm_addr(bm_addr), .bm_size(bm_size), .bm_wdata(bm_wdata),
          .bm_ack(bm_ack), .bm_rdata(bm_rdata), .bm_err(bm_err),
+         .rec_req(rec_req), .rec_wr(rec_wr), .rec_addr(rec_addr), .rec_wdata(rec_wdata), .rec_rdata(rec_rdata),
          .m_axi4_awid(awid), .m_axi4_awaddr(awaddr), .m_axi4_awlen(awlen), .m_axi4_awsize(awsize),
          .m_axi4_awburst(awburst), .m_axi4_awvalid(awvalid), .m_axi4_awready(awready), .m_axi4_wdata(wdata),
          .m_axi4_wstrb(wstrb), .m_axi4_wlast(wlast), .m_axi4_wvalid(wvalid), .m_axi4_wready(wready),

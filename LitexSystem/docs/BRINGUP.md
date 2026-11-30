@@ -1603,3 +1603,74 @@ Result: 640M cycles, about 134,000 interrupts, all PASS, no stall. The board fre
 - So: a small recorder in the core, which keeps the last events of `OOO_LSU4` (its W results, retries, the events, fills, walks, the SQ's drain) in a ring and freezes it when the ROB's head has not moved for a long time (for example 2^16 cycles).
 - It is read through an MMIO window, without a halt.
 - That needs RTL, the regression and a Vivado run. The slices are at 94.7 %, so it should be small and removable by a parameter.
+
+## 50. The stall recorder, for the sixth Vivado run (2026-11-30)
+
+**On the board first** (the author, with the fifth run's bitstream): `stress.sh` reproduced the freeze, and the debugger's halt and resume restarted it, as in section 49.
+
+**Why a recorder.** The halt that ends a freeze also flushes the stuck load and its state, and the simulation does not reach the board's rate (section 49). So the core now keeps on the chip what its memory side did before the ROB's head stopped, and the debugger reads it with the hart running.
+
+**Read through the Debug Module, not an MMIO window** (section 49 proposed one):
+- The DM is in the core's clock domain, next to the core.
+- OpenOCD already talks to it raw, without examining the target (`hang_dpc.tcl`).
+- It needs no change on LiteX's side, and it works even if the core's buses or the miss handler are the ones stuck.
+- The custom registers 0x70 to 0x7f (Debug Spec 1.0's custom0 .. custom15) go out of `DBG_TOP` to `OOO_CPU` (`rec_*`). They are active and authenticated as the DM's; `DBG_DM` itself is unchanged and answers them with 0, and `DBG_TOP` puts the recorder's word in its place.
+
+**`OOO_REC`** (`RTL/CPU/OOO/OOO_REC`, in `OOO_CPU`; parameters `REC` = 1 and `REC_TH` = 16 through `CPU_TOP`, `REC = 0` leaves it out):
+- **The ring**: 512 entries in block RAM, each `{the cycle's low 16 bits, a 56-bit event word}`. An entry is written in a cycle with an event on the memory side, and at most 256 of them after the ROB's head last moved, so a stall's own events (a load tried again and again) do not push its start out of the ring.
+- **The event word**:
+  - `OOO_LSU4`: port 0's W (live, load, try, ok, exception, miss, walk, device, waited for a store's data, its LQ / SQ entry) and port 1's (its LQ entry); a try launched and whose; the miss handler's or the walk's answer and to whom; `fill_done`, `tlb_done`; a store's miss, a store leaving the SQ, the drain sent back; a device's ask and answer; `restore`, `flush_all`, `tlb_flush`; a store's data, a store's address in M.
+  - `OOO_CORE`: a commit, a trap or interrupt taken, a replay, a restore, the head a load or store, the head done, an interrupt pending, `uc_hold`.
+- **The freeze**: the ROB's head still for 2^16 cycles (1.3 ms at 50 MHz) with a load or a store there and the hart not in debug mode, or the debugger's request. The ring stops, and 512 bits of state are latched with the cycle:
+  - the LQ's flags (valid, wait, retry, device, device answered, waited for data, port 1's copy) and the SQ's (valid, translated, wait, retry, data, done, atomic, CBO.ZERO);
+  - each load's history from its allocation (W on port 0, on port 1, a miss, a walk, another wait, an answer to it, the tries launched up to 3), a new 8 bits an LQ entry in `OOO_LSU4`;
+  - the pointers, the tries' choice (`r_busy`, `r_q`, `p_v` ...), the atomic's phase, the device's state, the drain;
+  - the ROB's head (its index, load / store, done, exception, replay), the interrupt pending, debug mode, `uc_hold`, `ns_busy`, the privilege, `tr_on`;
+  - `OOO_PTW`'s state, asker and level; `OOO_DMISS2`'s state, the lines asked for, its pending accesses, the fill's beat and asker;
+  - the D$'s, the I$'s, the L2's and the peripheral bus's valid / ready.
+- **Its inputs go through flip-flops first** (the event word comes from W's and the recoveries' late signals, and the ring's block RAM wants its data early): an entry and its cycle are a cycle later, all alike.
+- **The registers**:
+
+| DMI | Name | |
+| --- | --- | --- |
+| 0x70 | STATUS | r: {0x5c, frozen, wrapped, TH, the write pointer}; w: bit 0 re-arm, bit 1 freeze now |
+| 0x71 | INDEX | the word DATA reads: 4 a ring entry (bits 31:0, 63:32, the rest, 0), then the state's 16 words from 2,048 |
+| 0x72 | DATA | the word at INDEX; INDEX goes on by one |
+| 0x73 / 0x74 / 0x75 | CYCLE / FCYC / MCYC | the cycle counter; the freeze's cycle; the cycle the head last moved |
+| 0x76 | CONF | 0x09381010: 2^9 entries, 56 event bits, 16 state words, 16 time bits |
+
+- **Its size** (Yosys, `FPGA/OOO_OOC/yosys_size.sh OOO_REC`): 570 LUTs, 719 flip-flops, 27 CARRY4, the ring in one RAMB36; `OOO_LSU4`'s histories 128 flip-flops more. Against 114,777 LUTs and 94.7 % of the slices in the fifth run, about +0.5 %.
+
+**Reading it**:
+- `scripts/hang_dpc.tcl` reads STATUS every second as it watches. When the recorder has frozen, it dumps everything at once ("REC ..." lines: STATUS, the cycles, CONF, then 2,064 words through INDEX / DATA), the hart running. If `jiffies` then goes on for 10 seconds, the stall ended by itself and it re-arms the recorder; if `jiffies` stops, the snapshot (halt, registers, resume) follows as before. A snapshot without a freeze first freezes the recorder by request and dumps it, so even a freeze of another kind leaves the memory side's last events. The recorder is re-armed after each resume. A bitstream without it answers 0, and the dump says so.
+- `scripts/rec_decode.py <log> [-n N]` decodes the last dump in a log: the stall's length, the LQ entry by entry with its history (the oldest load marked), the SQ's live entries, the tries, the ROB's head, the walker, `OOO_DMISS2`, the buses, and the ring oldest first with each entry's cycle relative to the freeze and to the head's last move.
+
+**Checked in simulation**:
+- `SIM/OCD/run_ocd.sh` and `run_ocd.sh top`: 14 recorder checks in `test_ocd.tcl` (read, frozen and re-armed by the debugger with the hart running, the last entry, the latched LQ state), **64 of 64 with and without authentication** on both tops.
+- `SIM/STRESS` with `REC_TH=8` (256 cycles): the M-mode program's seed 1 froze it once in 3M cycles, naturally: a load missing at the head for 257 cycles. Dumped by the bench in hang_dpc.tcl's format and decoded:
+
+```
+LQ head 15 tail 3 (4);  SQ head 11 committed 11 tail 13;  drain dp 11 dk 0
+  L15 1 1 0 0 0 0 1 | 1 1 1 0 1 0 3 <- the oldest load
+DMISS2 AR, lines asked 3, write out 1, device 0 entry 0 debugger 1/0, beat 0, fill for L15
+ 164      -14      243 M   fill_done
+ 165      -11      246 M   try L15
+ 168       -8      249 M   W0[L15 ld try miss]
+ 169       -5      252 M   try L15
+ 170       -2      255 M   W0[L15 ld try miss]
+```
+
+- The regression, all PASS:
+  - `verilator -Wall` of the whole design: the same 35 lines as HEAD (with `REC = 0` only the expected unused signals);
+  - `run_core` 14 sets, 3,277 runs; every state at zero, **all 7 sets identical** to HEAD's (the debugger's set too);
+  - `run_coremark`: the windows unchanged (1,212,298 / 1,275,571 cycles);
+  - Linux's boot to `poweroff`: 138,267,117 cycles (section 45: 138,342,268; the instructions differ too, 135,232,524 against 135,201,998, the random reset's seed);
+  - `SIM/STRESS` 8 + 8 seeds (S mode with Sv39, M mode; 20M cycles each), no freeze at `REC_TH` 16; `REC_TH=8` as above, PASS;
+  - `SIM/TOP`, OpenOCD on both tops (64 + 64), `SIM/L2` 6 of 6, the BIOS at cycle 3,391,542 as HEAD's.
+
+**`build3` regenerated** for the sixth run (`SOURCE_DATE_EPOCH` at the BIOS's build, as section 47): the Vivado script differs in `OOO_REC.sv`'s two lines only; the BIOS, the `.xdc` and the `.bat` are byte-identical; the SoC's Verilog differs in its header's dates and its hierarchy comment only.
+
+**The procedure on the board** (after the author's Vivado run):
+1. Program, boot Linux from the card, start the stress as before (`stress.sh`).
+2. Watch from `LitexSystem/`: `ARMED=1 REARM=1 WATCH_S=7200 openocd -f openocd/nexys_jtag_raw.cfg -f scripts/hang_dpc.tcl 2>&1 | tee hang_rec.log`.
+3. Decode: `python3 scripts/rec_decode.py hang_rec.log`.

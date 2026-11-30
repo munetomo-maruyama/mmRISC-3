@@ -25,7 +25,8 @@
 //   +seed=<n> +cycles=<n> +hang=<n> +stall=<n> +dma=0 (no DMA: the core alone)
 //---------------------------------------------------------------------------
 `timescale 1ns/1ps
-module tb_STRESS;
+module tb_STRESS
+    #(parameter int REC_TH = 16);     // OOO_CPU's stall recorder: its freeze (run_stress.sh's REC_TH)
     localparam int PAW = 40;
     localparam logic [PAW-1:0] A_BASE = 40'h00_8020_0000, B_BASE = 40'h00_8040_0000, C_BASE = 40'h00_8048_0000;
     localparam int C_WORDS = 64 * 1024 / 8;
@@ -70,7 +71,7 @@ module tb_STRESS;
     logic [1:0]     d_bresp, d_rresp;
 
     /* verilator lint_off PINCONNECTEMPTY */
-    CPU_TOP #(.RESET_VECTOR(64'h8000_0000), .CLINT_TICK_DIV(100)) u_top
+    CPU_TOP #(.RESET_VECTOR(64'h8000_0000), .CLINT_TICK_DIV(100), .REC_TH(REC_TH)) u_top
         (.clk(clk), .rst_dbg_n(rst_n), .rst_n(rst_n), .ndmreset(), .irq_src('0),
          .jtag_tck(1'b0), .jtag_tms_i(1'b1), .jtag_tms_o(), .jtag_tms_oe(), .jtag_tdi(1'b0), .jtag_tdo(), .jtag_tdo_oe(),
          .jtag_trst_n(1'b1), .cjtag_en(1'b0), .cjtag_online(), .dbg_auth_en(1'b0), .dbg_auth_key(32'h0),
@@ -299,9 +300,40 @@ module tb_STRESS;
             if (cyc >= longint'(cycles)) finish();
         end
     end
+    // ---- the stall recorder (OOO_REC, LitexSystem/docs/BRINGUP.md 50): its freezes counted; the first one dumped as
+    // the debugger reads it (hang_dpc.tcl's lines, for LitexSystem/scripts/rec_decode.py), from its registers
+    int n_frz = 0;
+    logic frz_q = 1'b0;
+    always_ff @(posedge clk) begin
+        frz_q <= u_top.u_cpu.g_rec.u_rec.frozen;
+        if (u_top.u_cpu.g_rec.u_rec.frozen && !frz_q && cyc > 100) begin      // (not the random start before the reset)
+            n_frz <= n_frz + 1;
+            $display("[tb_STRESS] the recorder froze at cycle %0d (the ROB's head still since its cycle %0d)", cyc,
+                     u_top.u_cpu.g_rec.u_rec.mcyc);
+            if (n_frz == 0) rec_dump();
+        end
+    end
+    task automatic rec_dump();
+        $display("REC STATUS 0x%08x", {8'h5c, u_top.u_cpu.g_rec.u_rec.frozen, u_top.u_cpu.g_rec.u_rec.wrapped, 6'(REC_TH),
+                                       16'(u_top.u_cpu.g_rec.u_rec.wp)});
+        $display("REC CYCLE 0x%08x", u_top.u_cpu.g_rec.u_rec.cyc);
+        $display("REC FCYC 0x%08x", u_top.u_cpu.g_rec.u_rec.fcyc);
+        $display("REC MCYC 0x%08x", u_top.u_cpu.g_rec.u_rec.mcyc);
+        $display("REC CONF 0x%08x", 32'h0938_1010);
+        for (int i = 0; i < 512; i++) begin
+            logic [95:0] e;
+            e = 96'(u_top.u_cpu.g_rec.u_rec.ring[i]);
+            $display("REC W %0d 0x%08x", 4 * i, e[31:0]);
+            $display("REC W %0d 0x%08x", 4 * i + 1, e[63:32]);
+            $display("REC W %0d 0x%08x", 4 * i + 2, e[95:64]);
+        end
+        for (int i = 0; i < 16; i++)
+            $display("REC W %0d 0x%08x", 2048 + i, u_top.u_cpu.g_rec.u_rec.st_q[32 * i +: 32]);
+    endtask
     task automatic finish();
         $display("[tb_STRESS] %0d cycles: rounds %0d, progress %0d, interrupts %0d, the head's longest stand %0d; DMA: %0d writes, %0d reads of A, %0d reads of B (%0d checked)",
                  cyc, u_pram.mem[3], last_prog, u_pram.mem[4], worst, n_wr, n_rd_a, n_rd_b, n_chk);
+        $display("[tb_STRESS] the recorder froze %0d times (REC_TH %0d)", n_frz, REC_TH);
         $display("[tb_STRESS] %s (%0d failures)", fails == 0 ? "PASS" : "FAIL", fails);
         $finish;
     endtask

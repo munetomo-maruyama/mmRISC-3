@@ -31,7 +31,7 @@ for f in OOO/OOO_UBTB2/OOO_UBTB2 OOO/OOO_FDEC2/OOO_FDEC2 OOO/OOO_TAGE2/OOO_TAGE2
          FPU/FPU_ROUND/FPU_ROUND FPU/FPU_PIPE/FPU_PIPE OOO/OOO_FREN/OOO_FREN OOO/OOO_FIQ/OOO_FIQ OOO/OOO_FPUW/OOO_FPUW \
          OOO/OOO_CORE/OOO_CORE OOO/OOO_DMISS2/OOO_DMISS2 OOO/OOO_ICACHE/OOO_ICACHE OOO/OOO_MARB/OOO_MARB \
          CACHE/CACHE_DATA_ARRAY/CACHE_DATA_ARRAY CACHE/CPU_L2/L2_TAG_ARRAY CACHE/CPU_L2/CPU_L2 \
-         MMIO/CPU_CLINT/CPU_CLINT MMIO/CPU_PLIC/CPU_PLIC MMIO/CPU_MMIO/CPU_MMIO OOO/OOO_CPU/OOO_CPU \
+         MMIO/CPU_CLINT/CPU_CLINT MMIO/CPU_PLIC/CPU_PLIC MMIO/CPU_MMIO/CPU_MMIO OOO/OOO_REC/OOO_REC OOO/OOO_CPU/OOO_CPU \
          DBG/DBG_CDC/DBG_CDC DBG/DBG_CJTAG/DBG_CJTAG DBG/DBG_DTM/DBG_DTM DBG/DBG_DM/DBG_DM DBG/DBG_TOP/DBG_TOP TOP/CPU_TOP; do
     SRC="$SRC $T/$f.sv"
 done
@@ -40,7 +40,8 @@ PROG=${PROG:-m}
 if [ "$PROG" = vm ]; then PSRC="crt_vm.S trap.S vm.c stress_prog.c"; PDEF=-DVM; else PSRC="crt.S trap.S stress_prog.c"; PDEF=; fi
 PSRC="$PSRC obj/code.c"; python3 gen_code.py obj/code.c || exit 1   # the code footprint
 TICKS=${TICKS:-200}
-H=$(cat $SRC $TB $PSRC gen_code.py link.ld "$0" | md5sum | cut -d' ' -f1)$PROG$TICKS
+REC_TH=${REC_TH:-16}      # OOO_CPU's stall recorder: its freeze after 2^REC_TH cycles of the ROB's head still
+H=$(cat $SRC $TB $PSRC gen_code.py link.ld "$0" | md5sum | cut -d' ' -f1)$PROG$TICKS$REC_TH
 if [ "$(cat obj/hash 2>/dev/null)" != "$H" ] || [ ! -x obj/Vtb_STRESS ]; then
     $CC -O2 -march=rv64gc_zicboz -mabi=lp64d -mcmodel=medany -fno-tree-loop-distribute-patterns -nostdlib -nostartfiles -T link.ld \
         $PDEF -DTICKS=$TICKS $PSRC -o obj/stress_prog.elf || exit 1
@@ -48,7 +49,7 @@ if [ "$(cat obj/hash 2>/dev/null)" != "$H" ] || [ ! -x obj/Vtb_STRESS ]; then
     python3 -c "
 b = open('obj/stress_prog.bin', 'rb').read(); b += bytes(-len(b) % 8)
 open('obj/stress_prog.hex', 'w').write(''.join('%016x\n' % int.from_bytes(b[i:i+8], 'little') for i in range(0, len(b), 8)))"
-    verilator --binary --timing -j 0 -O2 --top-module tb_STRESS --Mdir obj -Wno-fatal -Wno-WIDTH -Wno-UNOPTFLAT \
+    verilator --binary --timing -j 0 -O2 --top-module tb_STRESS --Mdir obj -Wno-fatal -Wno-WIDTH -Wno-UNOPTFLAT -GREC_TH=$REC_TH \
         $SRC $TB > obj/build.log 2>&1 || { echo "run_stress: build failed (see obj/build.log)"; exit 1; }
     echo "$H" > obj/hash
 fi

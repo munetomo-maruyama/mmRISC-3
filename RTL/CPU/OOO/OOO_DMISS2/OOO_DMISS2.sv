@@ -189,7 +189,11 @@ module OOO_DMISS2
         input  logic [63:0]           m_axil_rdata,
         input  logic [1:0]            m_axil_rresp,
         input  logic                  m_axil_rvalid,
-        output logic                  m_axil_rready
+        output logic                  m_axil_rready,
+
+        // ---- the stall recorder's (OOO_REC, LitexSystem/docs/BRINGUP.md 50): {the fill's asker, its beat, the debugger's,
+        // an entry's and a device's access waiting, a write out on, the lines asked for, the state}
+        output logic [IW+$clog2(NAQ)+14:0] dbg
     );
 
     localparam int TW = PAW - 12;       // a tag
@@ -539,5 +543,7 @@ module OOO_DMISS2
     // FENCE.I: taken at once, done when the walk is over and the last write out has its answer
     assign fl_take = st == S_IDLE && !u_pend && !dv_pend;
     assign fl_done = st == S_FLW && wr_quiet;
+
+    assign dbg = {f_id, f_beat, dv_pend, d_pend, p_pend, u_pend, e_on, aq_n, st};
 
 endmodule : OOO_DMISS2

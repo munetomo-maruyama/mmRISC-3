@@ -23,7 +23,7 @@ DBG_TOP
 | `DBG_DTM` | JTAGのTAPとDTMのレジスタ。DMIのアクセスをCDCへ | なし |
 | `DBG_CDC` | 同期化、リセットの同期化、TCKとシステムクロックの間のDMIのハンドシェイク | なし |
 | `DBG_DM` | Debug Module: ハート1つ、datacount 4、**progbufsize 0**(プログラムバッファなし)、abstractauto、Access Register(ハートの`reg_*`へ)、Access MemoryとSBA(sbasize 40、8〜64ビット。`bm_*`へ)、認証、L2の消去の間のリセット停止の保持 | なし |
-| `DBG_TOP` | **mmRISC-3のラッパー**: 上の4つをmmRISC-2の`CPU_DBG`と同じようにつなぐ(リセット: `rst_dbg_n`はデバッグロジックのパワーオンリセット、`jtag_trst_n`はTAPの、`rst_n`はシステムの、ndmresetとhartresetと合わせて`rst_bus_n`、OOO_CPUのリセット)、ハートとバスマスタのポートを`OOO_CPU`向けに外へ。`CPU_DBG`から持ってこないもの: バスマスタ`DBG_BUSMST`、D$のポート`DBG_CACHE`、代わりのハート(OOO_CPUがDMのバスマスタのインタフェースを自分で受ける: D$はそれと一貫する)。IDCODE 0x36d6d001(mmRISC-2の0x26d6d001のバージョンを3に) | 新規 |
+| `DBG_TOP` | **mmRISC-3のラッパー**: 上の4つをmmRISC-2の`CPU_DBG`と同じようにつなぐ(リセット: `rst_dbg_n`はデバッグロジックのパワーオンリセット、`jtag_trst_n`はTAPの、`rst_n`はシステムの、ndmresetとhartresetと合わせて`rst_bus_n`、OOO_CPUのリセット)、ハートとバスマスタのポートを`OOO_CPU`向けに外へ。`CPU_DBG`から持ってこないもの: バスマスタ`DBG_BUSMST`、D$のポート`DBG_CACHE`、代わりのハート(OOO_CPUがDMのバスマスタのインタフェースを自分で受ける: D$はそれと一貫する)。IDCODE 0x36d6d001(mmRISC-2の0x26d6d001のバージョンを3に)。`LitexSystem/docs/BRINGUP_J.md` 50からは、DMの独自レジスタ0x70〜0x7fを`OOO_CPU`の止まりの記録器(`OOO_REC`)へ出す(`rec_*`): DMと同じく有効かつ認証済みのとき。答えは要求のサイクルに取り、DMの応答とともに返す(DM自身はこれらに0を返す) | 新規 |
 
 ハートの側はコアにある: 停止、再開、ステップ、EBREAK、トリガはROBの先頭で(`OOO_TRAP`)、レジスタのアクセスはコアが
 デバッグモードで実行する短い列で(`OOO_DBG`)、メモリはD$のミスハンドラ経由で(`OOO_DMISS2`): `RTL/CPU/OOO/README_J.md`。

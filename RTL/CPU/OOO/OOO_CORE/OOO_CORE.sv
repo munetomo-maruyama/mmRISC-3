@@ -217,7 +217,14 @@ module OOO_CORE
         output logic                        reg_err,
         output logic                        dbg_mode,           // OOO_ICACHE: page 0 from dbg_words
         output logic [255:0]                dbg_words,
-        input  logic                        dbg_mem_wr          // a debugger's write to memory done
+        input  logic                        dbg_mem_wr,         // a debugger's write to memory done
+        // the stall recorder's (OOO_REC in OOO_CPU, LitexSystem/docs/BRINGUP.md 50): what happens now (rec_wr: its bits
+        // that make an entry), the ROB's head moves, it may stall (a load or a store, not in debug mode), the state
+        output logic [55:0]                 rec_ev,
+        output logic [47:0]                 rec_wr,
+        output logic                        rec_move,
+        output logic                        rec_stall,
+        output logic [463:0]                rec_st
 `ifdef OOO_TRACE
         ,
         // the commit trace: up to 2 µops a cycle, slot 0 the older
@@ -839,6 +846,7 @@ module OOO_CORE
     logic [ND-1:0]             disp_go;
     assign disp_go = d_go;
     logic                      head_valid, head_fused, head_mem;
+    logic [4:0]                head_dbg;    // (the stall recorder's)
     logic [ROBW-1:0]           rob_restore_rob;
     logic [3:0]                cmt_instret;
     logic [ND-1:0][2:0]        disp_len;                    // halfwords
@@ -858,7 +866,8 @@ module OOO_CORE
          .cmp_valid(cmp_valid), .cmp_rob(cmp_rob), .cmp_exc(cmp_exc), .cmp_cause(cmp_cause), .cmp_rp(cmp_rp),
          .br_valid(br_valid), .br_rob(br_rob), .br_mispred(br_mispred), .br_ckpt(br_ckpt),
          .restore(rob_restore), .restore_k(), .restore_rob(rob_restore_rob), .restore_ckpt(),
-         .head_rob(head_rob), .head_ns(head_ns), .head_valid(head_valid), .head_fused(head_fused), .head_mem(head_mem), .irq(irq), .one(d_one),
+         .head_rob(head_rob), .head_ns(head_ns), .head_valid(head_valid), .head_fused(head_fused), .head_mem(head_mem),
+         .head_dbg(head_dbg), .irq(irq), .one(d_one),
          .cmt_valid(cmt_valid), .cmt_wr(cmt_wr), .cmt_arch(cmt_arch), .cmt_new(cmt_new), .cmt_old(cmt_old),
          .cmt_pc(cmt_pc), .cmt_ftq(cmt_ftq), .cmt_x(cmt_fx), .cmt_ld_n(cmt_ld_n), .cmt_st_n(cmt_st_n), .cmt_instret(cmt_instret),
          .trap(rob_trap), .trap_cause(trap_cause), .trap_pc(trap_pc), .replay(replay), .replay_pc(rob_replay_pc),
@@ -1506,13 +1515,14 @@ module OOO_CORE
     assign it_as = priv == 2'd1;
     // the walker (its signals declared above, with the fetch's)
     logic            w_busy;                            // (the PMU's events 9, 10, 27, 28)
+    logic [10:0]     w_dbg;                             // (the stall recorder's)
     // one walker for both sides (step 1.8 V2): the LSU's ask (one cycle, dropped if the walker is busy) first, else the
     // fetch's (held until its entry is in); bit 5 of the id says the fetch's. Every walk's end is an event for the LSU;
     // the DTLBs are written by the LSU's walks, the ITLB by the fetch's
     OOO_PTW #(.PAW(PAW), .VA(VA), .IW(6)) u_ptw
         (.clk(clk), .rst_n(rst_n), .req(w_req || iw_req), .req_vpn(w_req ? w_vpn : iw_vpn),
          .req_id(w_req ? {1'b0, w_rid} : 6'b100000), .satp_ppn(satp[43:0]),
-         .cancel(tlb_flush_all || flush_all), .busy(w_busy),
+         .cancel(tlb_flush_all || flush_all), .busy(w_busy), .dbg(w_dbg),
          .pt_req(dc_pt_req), .pt_addr(dc_pt_addr), .pt_chk(pw_chk), .pmp_fail(pw_fail),
          .pt_done(dc_pt_done), .pt_data(dc_pt_data),
          .hold(dc_fill_done), .tlb_done(w_done), .done_id(w_did), .tlb_we(w_we), .tlb_vpn(w_tvpn), .tlb_ptag(w_ptag),
@@ -1557,8 +1567,19 @@ module OOO_CORE
          .uc_req(dc_uc_req), .uc_we(dc_uc_we), .uc_addr(dc_uc_addr), .uc_size(dc_uc_size), .uc_wdata(dc_uc_wdata),
          .uc_wmask(dc_uc_wmask), .uc_done(dc_uc_done), .uc_rdata(dc_uc_rdata),
          .wt_valid(dc_wt_valid), .wt_addr(dc_wt_addr), .wt_data(dc_wt_data), .wt_mask(dc_wt_mask),
-         .vr_addr(dc_vr_addr), .vr_way(dc_vr_way), .vr_data(dc_vr_data));
+         .vr_addr(dc_vr_addr), .vr_way(dc_vr_way), .vr_data(dc_vr_data),
+         .dbg_ev(l_dbg_ev), .dbg_wr(rec_wr), .dbg_st(l_dbg_st));
     assign dc_sq_drained = sq_drained;
+    // the stall recorder's (OOO_REC in OOO_CPU, LitexSystem/docs/BRINGUP.md 50): the LSU's events with a commit, a trap
+    // or an interrupt taken, a replay, a restore, the head's kind and done, an interrupt pending, uc_hold; the LSU's
+    // state with the head's, the trap's and the walker's
+    logic [47:0]  l_dbg_ev;
+    logic [431:0] l_dbg_st;
+    assign rec_ev    = {uc_hold, irq_pend, head_dbg[2], head_mem, rob_restore, replay, trap, cmt_valid != '0, l_dbg_ev};
+    assign rec_move  = cmt_valid != '0 || flush_all;
+    assign rec_stall = head_valid && head_mem && !dbg_mode;
+    assign rec_st    = {1'b0, tr_on, w_dbg, priv, ns_busy, uc_hold, dbg_mode, irq_pend, head_ns, head_valid, head_dbg, head_rob,
+                        l_dbg_st};
     assign at_wk_t = at_wk_tl[TAGW-1:0];
     always @(*)
         for (int m = 0; m < 2; m++) begin

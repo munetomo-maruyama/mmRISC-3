@@ -14752,3 +14752,55 @@ Go on until 21:40 collecting freezes ("Keep running"), or stop now ("Stop it now
 ```text
 Keep running
 ```
+
+<!-- answer -->**Claude Code's answer**
+
+The 120-minute stress test ended at 21:42. **It froze 34 times in 2 hours, so gate S3 failed.** The board is back at `litex>`.
+
+- Each worker's successes: memory 184/184, SD 314/314, network 38/40. The network's two failures are TFTP timeouts during the two long freezes (26 and 7 minutes) that the watch missed. No data error, no kernel warning.
+- All 34 are the same: in S mode with interrupts masked, a **cacheable load** does not leave the ROB's head. The watch's halt request released it every time.
+- The new bitstream meets timing, so timing is not the cause; it is also not what `uc_hold` fixed (loads from devices).
+
+Where it stopped (7 places in the kernel): `add_interrupt_randomness` 11 (`ld ra,0(a4)`, a4 loaded two instructions before), `__fstate_restore` 11 (`lw t0,256(a0)`, four addresses repeating, one 6 times), `update_se` 5 (`lw a5,368(a3)`, the same address 4 times), `__schedule` 3 (the next task's `pt_regs->status`), `kick_pool`, `kthread_is_per_cpu`, `crng_fast_key_erasure` 1 each. Hints only, no cause yet: in 5 of the 7 places the address register was loaded a few instructions before, and in most of them stores come just before.
+
+The simulation got, one at a time, a pointer chase, Linux's interrupt entry and 280 KB of code that misses the I$: 640M cycles, about 134,000 interrupts, all PASS, no stall. The board stops once in billions of cycles, so the simulation's speed cannot reproduce it in practice.
+
+The watch now records every register, keeps watching after a capture, and catches a freeze already in progress at its start; the two long freezes were missed because of my script's faults.
+
+Recorded in BRINGUP 49, Plan/OOC 29.127 and SIM/STRESS's README; pushed to dev (598fd32), no file under Ref/.
+
+Next proposal: an on-chip recorder. The halt request washes away the stuck load's state, while the system bus can be read without stopping the hart. So a small recorder in the core rings OOO_LSU4's recent events and freezes when the ROB head has not moved for 2^16 cycles; it is read by MMIO without a halt. The board freezes within minutes, so one bitstream should give data that points at the cause. Needed: RTL, the regression and a Vivado run; kept small and removable by a parameter (slices at 94.7 %).
+
+Build the recorder ("Build the recorder"), or run the simulation longer ("Simulate longer")?
+<!-- /answer -->
+
+## 366. 2026-11-30 23:04:22 JST
+
+```text
+I'm now running the board with minicom connected, booted from the SD card, and I don't see anything like a hang. What commands or conditions make a hang more likely?
+```
+
+<!-- answer -->**Claude Code's answer**
+
+An idle shell hardly ever freezes. The 120-minute run froze about every 3-4 minutes under a load that **makes many interrupts, system calls and context switches while using memory widely**.
+
+What the 34 freezes were entering the kernel for (`scause`): timer interrupt 0x...05, 17 times (`add_interrupt_randomness`, `update_se`); `ecall` from user 0x...08, 13 times (`__fstate_restore`, `__schedule`); external interrupt (Ethernet/SD) 0x...09, 4 times (`__fstate_restore`, `kick_pool`). All of them in trap handling, a load following a pointer loaded just before; likely the more task switches, FP state restores and I/O interrupts overlap.
+
+Loads that reproduce it:
+1. The same as the test (surest): `mount /dev/mmcblk0p2 /mnt/sd`, then `STRESS_SD=/mnt/sd/stress.d sh /root/stress.sh 192.168.0.42 120` (the host's TFTP server must be up).
+2. Split into parts, to see which load matters:
+   - memory: `while :; do dd if=/dev/zero of=/tmp/z bs=1M count=64 2>/dev/null; md5sum /tmp/z; rm /tmp/z; done &`
+   - SD: `while :; do dd if=/dev/urandom of=/mnt/sd/r bs=64k count=32 2>/dev/null; sync; echo 3 > /proc/sys/vm/drop_caches; md5sum /mnt/sd/r; done &`
+   - several FP processes at once: `for i in 1 2 3; do awk 'BEGIN{for(;;)x+=1.5}' & done`
+   - network interrupts from the host: `sudo ping -f -s 1400 <board IP>`
+
+When it freezes, the console and ping stop and it does not recover by itself; a JTAG halt and resume releases it and records the place and every register (minicom can stay connected): from `LitexSystem/`, `ARMED=1 REARM=1 WATCH_S=7200 openocd -f openocd/nexys_jtag_raw.cfg -f scripts/hang_dpc.tcl`.
+<!-- /answer -->
+
+## 367. 2026-11-30 23:16:48 JST
+
+```text
+stress.sh reproduced the hang, and I confirmed that the debugger's halt-resume restarts it.
+
+Please build the recorder.
+```

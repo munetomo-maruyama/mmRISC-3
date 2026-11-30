@@ -178,6 +178,51 @@ chk "a1 still the load before (memory has 2)" "0x0000000000000001" [lindex [reg 
 chk "the store before it happened" "0x0000000000000002" [format 0x%016x [read_memory 0x80003000 64 1]]
 # (that store's line is dirty in the D$, not in the L2 or memory: the debugger reads it through the D$)
 rwp 0x80003000
+
+# the stall recorder (OOO_REC, LitexSystem/docs/BRINGUP.md 50): the DM's custom registers 0x70 .. 0x7f, read and
+# written with the hart running (the second loop: a store and a load each time around)
+proc rrd {a} { return [expr {[riscv dmi_read $a]}] }
+reg pc 0x80001100
+reg a2 0x80003000
+resume
+sleep 50
+chk "recorder: CONF (512 entries, 56 event bits, 16 state words, 16 time bits)" "0x09381010" [format 0x%08x [rrd 0x76]]
+set s [rrd 0x70]
+chk "recorder: STATUS's mark" "0x5c" [format 0x%02x [expr {($s >> 24) & 0xff}]]
+chk "recorder: not frozen (the head never still for 2^16 cycles)" "0" [expr {($s >> 23) & 1}]
+riscv dmi_write 0x70 2
+set s [rrd 0x70]
+chk "recorder: frozen by the debugger" "1" [expr {($s >> 23) & 1}]
+chk "recorder: the hart still running" "running" [riscv.cpu curstate]
+set wp [expr {$s & 0xffff}]
+chk "recorder: entries written (the ring wrapped)" "1" [expr {($s >> 22) & 1}]
+set fc [rrd 0x74]
+if {[rrd 0x73] - $fc > 0} { echo "\[ OK \] recorder: FCYC before CYCLE" } else { echo "\[FAIL\] recorder: FCYC not before CYCLE"; incr errors }
+# the last entry: written within a few cycles before the freeze, a W of port 0 (the loop's load or store)
+set last [expr {($wp - 1) & 511}]
+riscv dmi_write 0x71 [expr {$last * 4}]
+set w0 [rrd 0x72]; set w1 [rrd 0x72]; set w2 [rrd 0x72]
+chk "recorder: INDEX went on by one at each DATA" [expr {$last * 4 + 3}] [rrd 0x71]
+set t [expr {(($w2 & 0xff) << 8) | (($w1 >> 24) & 0xff)}]
+set d [expr {($fc - $t) & 0xffff}]
+if {$d < 200} { echo "\[ OK \] recorder: the last entry $d cycles before the freeze" } else { echo "\[FAIL\] recorder: the last entry $d cycles before the freeze"; incr errors }
+chk "recorder: the last entry is a W of port 0" "1" [expr {$w0 & 1}]
+sleep 20
+chk "recorder: the ring stands while frozen" [format 0x%04x $wp] [format 0x%04x [expr {[rrd 0x70] & 0xffff}]]
+# the state (latched at the freeze): word 0's low 16 bits the LQ's valid entries, the ring from its head to its tail
+# (word 7's bits 16 .. 25)
+riscv dmi_write 0x71 2048
+set lv [expr {[rrd 0x72] & 0xffff}]
+riscv dmi_write 0x71 [expr {2048 + 7}]
+set w7 [rrd 0x72]
+set h [expr {($w7 >> 16) & 31}]; set n [expr {((($w7 >> 21) & 31) - $h) & 31}]; set m 0
+for {set i 0} {$i < $n} {incr i} { set m [expr {$m | (1 << (($h + $i) & 15))}] }
+chk "recorder: the LQ's valid entries, from its head to its tail ($n loads)" [format 0x%04x $m] [format 0x%04x $lv]
+riscv dmi_write 0x70 1
+set s [rrd 0x70]
+chk "recorder: re-armed" "0" [expr {($s >> 23) & 1}]
+if {($s & 0xffff) != $wp || ($s >> 22) & 1} { echo "\[ OK \] recorder: the ring runs again" } else { echo "\[FAIL\] recorder: the ring stands"; incr errors }
+halt
 reg pc 0x80001000
 
 # free run

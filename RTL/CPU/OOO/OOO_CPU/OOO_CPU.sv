@@ -48,7 +48,9 @@ module OOO_CPU
         parameter int DWAYS   = 8,          // the D$'s ways (256 sets: 128 KB since step 1.7c C5)
         parameter int CLINT_TICK_DIV = 100, // clk cycles a step of mtime (50 MHz / 100: 500 kHz, as mmRISC-2)
         parameter logic [PAW-1:0] CBASE = 40'h00_8000_0000,  // the cacheable memory (OOO_LSU4's): [CBASE, CTOP)
-        parameter logic [PAW-1:0] CTOP  = 40'h01_0000_0000
+        parameter logic [PAW-1:0] CTOP  = 40'h01_0000_0000,
+        parameter bit     REC     = 1'b1,   // the stall recorder (OOO_REC, LitexSystem/docs/BRINGUP.md 50); 0: none
+        parameter int     REC_TH  = 16      // ... its freeze after 2^REC_TH cycles of the ROB's head still
     )
     (
         input  logic                        clk,
@@ -80,6 +82,11 @@ module OOO_CPU
         output logic                        bm_ack,             // a pulse
         output logic [63:0]                 bm_rdata,
         output logic [2:0]                  bm_err,             // 2: a device's error answer
+        input  logic                        rec_req,            // the DM's custom registers 0x70 .. 0x7f (OOO_REC; a pulse)
+        input  logic                        rec_wr,
+        input  logic [3:0]                  rec_addr,
+        input  logic [31:0]                 rec_wdata,
+        output logic [31:0]                 rec_rdata,          // (in the request's cycle)
         // the memory bus (the L2's)
         output logic [3:0]                  m_axi4_awid,
         output logic [PAW-1:0]              m_axi4_awaddr,
@@ -188,6 +195,11 @@ module OOO_CPU
     logic             mm_m_soft, mm_m_timer, mm_m_ext, mm_s_ext;          // CPU_MMIO's
     logic [63:0]      mtime;
     logic [3:0]       ev_mem;                       // the PMU's events from here (step 1.8 K1, below)
+    logic [55:0]      rec_ev;                       // the stall recorder's (OOO_REC, below)
+    logic [47:0]      rec_ewr;
+    logic             rec_move, rec_stall;
+    logic [463:0]     rec_cst;
+    logic [21:0]      rec_dm;
     OOO_CORE #(.VA(VA), .PAW(PAW), .DWAYS(DWAYS)) u_core
         (.clk(clk), .rst_n(rst_n), .boot(boot), .boot_pc(boot_pc),
          .irq_m_soft(irq_m_soft), .irq_m_timer(irq_m_timer), .irq_m_ext(irq_m_ext), .irq_s_ext(irq_s_ext), .mtime(mtime), .ev_mem(ev_mem),
@@ -213,7 +225,8 @@ module OOO_CPU
          .hart_halted(hart_halted), .hart_running(hart_running), .hart_resumed(hart_resumed),
          .reg_req(reg_req), .reg_wr(reg_wr), .reg_regno(reg_regno), .reg_size64(reg_size64), .reg_wdata(reg_wdata),
          .reg_ack(reg_ack), .reg_rdata(reg_rdata), .reg_err(reg_err),
-         .dbg_mode(dbg_mode), .dbg_words(dbg_words), .dbg_mem_wr(dbg_mem_wr)
+         .dbg_mode(dbg_mode), .dbg_words(dbg_words), .dbg_mem_wr(dbg_mem_wr),
+         .rec_ev(rec_ev), .rec_wr(rec_ewr), .rec_move(rec_move), .rec_stall(rec_stall), .rec_st(rec_cst)
 `ifdef OOO_TRACE
          ,
          .tr_valid(tr_valid), .tr_pc(tr_pc), .tr_insn(tr_insn), .tr_pair(tr_pair), .tr_insn2(tr_insn2), .tr_wr(tr_wr), .tr_fwr(tr_fwr), .tr_rd(tr_rd), .tr_val(tr_val),
@@ -290,7 +303,22 @@ module OOO_CPU
          .m_axil_wready(p_wready), .m_axil_bresp(p_bresp), .m_axil_bvalid(p_bvalid),
          .m_axil_bready(p_bready), .m_axil_araddr(p_araddr), .m_axil_arvalid(p_arvalid),
          .m_axil_arready(p_arready), .m_axil_rdata(p_rdata), .m_axil_rresp(p_rresp),
-         .m_axil_rvalid(p_rvalid), .m_axil_rready(p_rready));
+         .m_axil_rvalid(p_rvalid), .m_axil_rready(p_rready), .dbg(rec_dm));
+
+    // ---- the stall recorder (LitexSystem/docs/BRINGUP.md 50): the core's events and state, with the miss handler's and
+    // the buses' handshakes in the state; read through the DM without a halt
+    if (REC) begin : g_rec
+        OOO_REC #(.EW(56), .LW(48), .TB(16), .SW(512), .DEPTH(512), .TH(REC_TH)) u_rec
+            (.clk(clk), .rst_n(rst_n), .ev(rec_ev), .ev_wr(rec_ewr), .move(rec_move), .stall(rec_stall),
+             .st({1'b0, i_arvalid, i_rvalid, m_axi4_arvalid, m_axi4_arready, m_axi4_rvalid,
+                  p_arvalid, p_arready, p_rvalid, p_awvalid, p_wvalid, p_bvalid,
+                  l_arvalid, l_arready, l_rvalid, l_rready,
+                  d_arvalid, d_arready, d_rvalid, d_rready, d_awvalid, d_awready, d_wvalid, d_wready, d_bvalid, d_bready,
+                  rec_dm, rec_cst}),
+             .req(rec_req), .wr(rec_wr), .addr(rec_addr), .wdata(rec_wdata), .rdata(rec_rdata));
+    end else begin : g_norec
+        assign rec_rdata = 32'd0;
+    end
 
     // the peripheral bus: the CLINT and the PLIC inside, the rest out (step 1.8 I1)
     CPU_MMIO #(.ADDR_WIDTH(PAW), .CLINT_BASE(40'h00_0200_0000), .PLIC_BASE(40'h00_0C00_0000), .NUM_HARTS(1),

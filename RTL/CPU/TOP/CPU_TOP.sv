@@ -37,7 +37,9 @@ module CPU_TOP
         parameter int CLINT_TICK_DIV = 100,
         parameter logic [63:0]    RESET_VECTOR = 64'h0000_0000_1000_0000,
         parameter logic [PAW-1:0] CBASE = 40'h00_8000_0000,
-        parameter logic [PAW-1:0] CTOP  = 40'h01_0000_0000
+        parameter logic [PAW-1:0] CTOP  = 40'h01_0000_0000,
+        parameter bit     REC    = 1'b1,      // OOO_CPU's stall recorder (LitexSystem/docs/BRINGUP.md 50)
+        parameter int     REC_TH = 16         // ... its freeze after 2^REC_TH cycles of the ROB's head still
     )
     (
         input  logic                  clk,
@@ -158,6 +160,9 @@ module CPU_TOP
     logic [1:0]     bm_size;
     logic [63:0]    bm_wdata, bm_rdata;
     logic [2:0]     bm_err;
+    logic           rec_req, rec_wr;        // the DM's custom registers: OOO_CPU's stall recorder
+    logic [3:0]     rec_addr;
+    logic [31:0]    rec_wdata, rec_rdata;
     DBG_TOP #(.ADDR_WIDTH(PAW)) u_dbg
         (.clk(clk), .rst_dbg_n(rst_dbg_n), .rst_n(rst_n), .rst_bus_n(rst_bus_n), .ndmreset(ndmreset),
          .hart_not_ready(!booted),
@@ -170,7 +175,8 @@ module CPU_TOP
          .reg_req(reg_req), .reg_wr(reg_wr), .reg_regno(reg_regno), .reg_size64(reg_size64), .reg_wdata(reg_wdata),
          .reg_ack(reg_ack), .reg_rdata(reg_rdata), .reg_err(reg_err),
          .bm_req(dm_req), .bm_wr(dm_wr), .bm_addr(dm_addr), .bm_size(dm_size), .bm_wdata(dm_wdata),
-         .bm_ack(dm_ack), .bm_rdata(bm_rdata), .bm_err(bm_err));
+         .bm_ack(dm_ack), .bm_rdata(bm_rdata), .bm_err(bm_err),
+         .rec_req(rec_req), .rec_wr(rec_wr), .rec_addr(rec_addr), .rec_wdata(rec_wdata), .rec_rdata(rec_rdata));
     assign dbg_halted  = halted;
     assign dbg_running = running;
 
@@ -270,7 +276,8 @@ module CPU_TOP
     end
 
     // ---- the core
-    OOO_CPU #(.VA(VA), .PAW(PAW), .L2_SIZE(L2_SIZE), .CLINT_TICK_DIV(CLINT_TICK_DIV), .CBASE(CBASE), .CTOP(CTOP)) u_cpu
+    OOO_CPU #(.VA(VA), .PAW(PAW), .L2_SIZE(L2_SIZE), .CLINT_TICK_DIV(CLINT_TICK_DIV), .CBASE(CBASE), .CTOP(CTOP),
+              .REC(REC), .REC_TH(REC_TH)) u_cpu
         (.clk(clk), .rst_n(rst_bus_n), .boot(boot), .boot_pc(RESET_VECTOR[VA-1:1]), .irq_src(irq_src),
          .hart_haltreq(haltreq), .hart_resumereq(resumereq), .hart_resethaltreq(resethaltreq),
          .hart_halted(halted), .hart_running(running), .hart_resumed(resumed),
@@ -278,6 +285,7 @@ module CPU_TOP
          .reg_ack(reg_ack), .reg_rdata(reg_rdata), .reg_err(reg_err),
          .bm_req(bm_req), .bm_wr(bm_wr), .bm_addr(bm_addr), .bm_size(bm_size), .bm_wdata(bm_wdata),
          .bm_ack(bm_ack), .bm_rdata(bm_rdata), .bm_err(bm_err),
+         .rec_req(rec_req), .rec_wr(rec_wr), .rec_addr(rec_addr), .rec_wdata(rec_wdata), .rec_rdata(rec_rdata),
          .m_axi4_awid(m_axi4_awid), .m_axi4_awaddr(m_axi4_awaddr), .m_axi4_awlen(m_axi4_awlen), .m_axi4_awsize(m_axi4_awsize),
          .m_axi4_awburst(m_axi4_awburst), .m_axi4_awvalid(m_axi4_awvalid), .m_axi4_awready(m_axi4_awready),
          .m_axi4_wdata(m_axi4_wdata), .m_axi4_wstrb(m_axi4_wstrb), .m_axi4_wlast(m_axi4_wlast), .m_axi4_wvalid(m_axi4_wvalid),

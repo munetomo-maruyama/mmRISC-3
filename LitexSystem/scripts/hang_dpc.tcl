@@ -17,6 +17,15 @@
 # or halted), one halt request, then dpc, dcsr and a few CSRs and registers
 # by abstract commands, and a resume. dpc is the instruction the hart stood
 # at.
+#
+# The stall recorder (OOO_REC, BRINGUP.md 50; a bitstream without it answers 0):
+# the watch reads its STATUS every second too. When it has frozen (the ROB's head
+# still for 2^16 cycles with a load or a store there), its whole content is
+# dumped at once ("REC ..." lines, for scripts/rec_decode.py), the hart running;
+# if jiffies then goes on for 10 seconds, the stall ended by itself and the
+# recorder is re-armed. The snapshot dumps it first too (frozen by the debugger
+# if it was not: what the memory side did until then), before the halt, and
+# re-arms it after the resume.
 #---------------------------------------------------------------------------
 set TAP riscv.cpu
 # no polling: OpenOCD would examine the deferred target, and examining halts the hart
@@ -53,7 +62,25 @@ proc sb_rd64 {addr} {
     if {($cs >> 12) & 7} { return -1 }
     return [expr {([dmi_rd 0x3d] << 32) | [dmi_rd 0x3c]}]
 }
-proc snapshot {} {
+# the recorder: STATUS, the cycles, CONF, then INDEX from 0 and DATA 2,064 times (the ring's 512 x 4 words, the
+# state's 16)
+proc rec_dump {} {
+    set st [dmi_rd 0x70]
+    echo [format "REC STATUS 0x%08x" $st]
+    foreach {n a} {CYCLE 0x73 FCYC 0x74 MCYC 0x75 CONF 0x76} { echo [format "REC %s 0x%08x" $n [dmi_rd $a]] }
+    if {(($st >> 24) & 0xff) != 0x5c} { echo "REC none (no recorder in this bitstream)"; return }
+    set t0 [clock milliseconds]
+    dmi_wr 0x71 0
+    for {set i 0} {$i < 2064} {incr i} { echo [format "REC W %d 0x%08x" $i [dmi_rd 0x72]] }
+    echo [format "REC dumped in %d ms" [expr {[clock milliseconds] - $t0}]]
+}
+proc rec_frozen {} { expr {([dmi_rd 0x70] >> 23) & 1} }
+proc snapshot {{dumped 0}} {
+    if {!$dumped} {
+        set rs [dmi_rd 0x70]
+        if {(($rs >> 24) & 0xff) == 0x5c && !(($rs >> 23) & 1)} { dmi_wr 0x70 2; echo "REC frozen by the debugger" }
+        rec_dump
+    }
     set st [dmi_rd 0x11]
     echo [format "dmstatus before 0x%08x  allrunning %d allhalted %d authenticated %d" $st [expr {($st >> 11) & 1}] [expr {($st >> 9) & 1}] [expr {($st >> 7) & 1}]]
     set t0 [clock milliseconds]
@@ -72,6 +99,8 @@ proc snapshot {} {
     for {set i 0} {$i < 100} {incr i} { set st [dmi_rd 0x11]; if {($st >> 17) & 1} break }
     dmi_wr 0x10 0x00000001
     echo [format "resumed: dmstatus 0x%08x" $st]
+    dmi_wr 0x70 1
+    echo "REC re-armed"
 }
 echo [format "dtmcs 0x%08x  abits %d" $dtmcs $abits]
 if {([dmi_rd 0x10] & 1) == 0} { dmi_wr 0x10 1; echo "dmactive set" }
@@ -81,14 +110,26 @@ if {$WATCH_S == 0} { snapshot; shutdown }
 set REARM [expr {[info exists ::env(REARM)] ? $::env(REARM) : 0}]
 set end [expr {[clock seconds] + $WATCH_S}]
 set jl -1; set still 0; set after -1; set armed [expr {[info exists ::env(ARMED)] ? $::env(ARMED) : 0}]   ;# armed once jiffies has moved (Linux running)
+set rdump 0; set rmove 0          ;# the recorder dumped (its freeze not re-armed yet); jiffies' moves since
 while {[clock seconds] < $end} {
     set t [sb_rd64 0x0200bff8]; set j [sb_rd64 0x81008980]
-    echo [format "%s  mtime %.3f s  jiffies 0x%x" [clock format [clock seconds] -format %H:%M:%S] [expr {$t / 500000.0}] $j]
-    if {$j == $jl} { incr still } else { if {$jl >= 0} { set armed 1 }; set still 0 }
+    set rf [rec_frozen]
+    echo [format "%s  mtime %.3f s  jiffies 0x%x  recorder %s" [clock format [clock seconds] -format %H:%M:%S] [expr {$t / 500000.0}] $j [expr {$rf ? "FROZEN" : "-"}]]
+    if {$j == $jl} { incr still } else { if {$jl >= 0} { set armed 1 }; set still 0; if {$rdump} { incr rmove } }
     set jl $j
+    if {$rf && !$rdump} {
+        echo "REC FROZEN: the ROB's head still for 2^16 cycles; the dump, the hart running"
+        rec_dump
+        set rdump 1; set rmove 0
+    }
+    if {$rdump && $rmove >= 10} {
+        echo "REC the stall ended by itself (jiffies moved 10 times since): re-armed"
+        dmi_wr 0x70 1; set rdump 0
+    }
     if {$armed && $still == 5 && $after < 0} {
         echo "FROZEN: jiffies still for 5 s"
-        snapshot
+        snapshot $rdump
+        set rdump 0
         set after [expr {[clock seconds] + 20}]
     }
     if {$after > 0 && [clock seconds] > $after} {

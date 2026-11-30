@@ -118,6 +118,7 @@ module OOO_ROB
         output logic                        head_valid,  // the ROB is not empty
         output logic                        head_fused,  // the head is a fused pair
         output logic                        head_mem,    // the head is a load or a store (the PMU, step 1.8 K1)
+        output logic [4:0]                  head_dbg,    // the stall recorder's (OOO_REC): {load, store, done, exception, replay}
         input  logic                        irq,         // OOO_TRAP: take an interrupt before the head now
         input  logic                        one,         // OOO_TRAP: commit the head alone (a step, step 1.8 J1)
 
@@ -279,6 +280,7 @@ module OOO_ROB
         head_valid = has[0];
         head_fused = pk[0][FTQW+4];
         head_mem   = has[0] && (pk[0][FTQW+6] || pk[0][FTQW+5]);
+        head_dbg   = {pk[0][FTQW+6], pk[0][FTQW+5], done[hi[0]], exc[hi[0]], rp[hi[0]]};
         // the µop the front end's history and RAS go back to (OOO_FERS): the
         // head for a trap, the marked one for a replay
         begin

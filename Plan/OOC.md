@@ -6989,3 +6989,23 @@ before. Not timing (the bitstream meets it), not `uc_hold`'s case. `SIM/STRESS` 
 as Linux's with `TICKS=40`, 280 KB of code): 640M cycles, about 134,000 interrupts, all PASS, no stall; the board's rate
 (a freeze in billions of cycles) is beyond the simulation's reach. Proposed: an on-chip recorder of `OOO_LSU4`'s events,
 frozen when the ROB head stands for 2^16 cycles, read through MMIO by the system bus without a halt.
+
+### 29.128 The stall recorder (2026-11-30)
+
+`LitexSystem/docs/BRINGUP.md` 50. The author reproduced 29.127's freeze with `stress.sh`, and a halt and resume
+restarted it. `OOO_REC` (new, in `OOO_CPU`, `REC` = 1 / `REC_TH` = 16 through `CPU_TOP`): a ring of 512 entries in one
+RAMB36, each {the cycle's low 16 bits, a 56-bit event word from `OOO_LSU4` (W on both ports, the tries, the miss
+handler's and the walk's answers, the drain, the device, the recoveries) and `OOO_CORE` (commit, trap, replay, the head's
+kind, interrupt pending, `uc_hold`)}, at most 256 entries after the head's last move; frozen when the head stands 2^16
+cycles with a load or a store there outside debug mode (or by the debugger), latching 512 bits of state (the LQ / SQ
+flags, a new 8-bit history for each LQ entry, the pointers and tries, the ROB head, `OOO_PTW`, `OOO_DMISS2`, the buses'
+valid / ready). Read through the Debug Module's custom registers 0x70 .. 0x76 (`DBG_TOP`; `DBG_DM` unchanged) with the
+hart running, not through MMIO as 29.127 proposed: no LiteX change, and it works with the buses stuck. Its inputs are
+registered. Yosys: 570 LUTs, 719 FFs, 27 CARRY4, 1 RAMB36, `OOO_LSU4` +128 FFs (about +0.5 % against 114,777 LUTs).
+`hang_dpc.tcl` reads it every second and dumps it (2,064 DMI words, about 9 s in the simulated JTAG) when frozen or
+before a snapshot, and re-arms it; `scripts/rec_decode.py` (new) decodes a dump. `test_ocd.tcl` +14 checks (64 of 64 on
+both tops, with and without authentication); `SIM/STRESS` `REC_TH=8` froze it once naturally (a load missing at the head
+for 257 cycles) and decoded. Regression all PASS: lint as HEAD, `run_core` 14 sets 3,277 runs, every state at zero 7 of
+7 sets identical, CoreMark windows unchanged, Linux's boot, `SIM/STRESS` 16 seeds with no freeze at `REC_TH` 16,
+`SIM/TOP`, `SIM/L2`, the BIOS's cycle as HEAD's. `build3` regenerated (the Vivado script differs in `OOO_REC.sv`'s two
+lines). Next: the author's sixth Vivado run, then the board with `ARMED=1 REARM=1 hang_dpc.tcl`.

@@ -32,6 +32,13 @@ access not done when the hart halts; the store's line read while it is dirty in 
 as `tb_OCD` does, starts the hart itself and puts the DM's memory accesses through its arbiter with the DMA port
 (idle here): **50 of 50 with and without authentication** (2026-11-28).
 
+Since `LitexSystem/docs/BRINGUP.md` 50, 14 more checks on `OOO_CPU`'s stall recorder (`OOO_REC`), through the DM's
+custom registers 0x70 to 0x7f with OpenOCD's `riscv dmi_read` / `dmi_write`, the second loop running: CONF, STATUS
+not frozen, frozen by the debugger with the hart still running, the ring wrapped, FCYC before CYCLE, INDEX going on
+at each DATA, the last entry a W of port 0 written within 200 cycles before the freeze, the ring standing while
+frozen, the LQ's valid entries in the latched state equal to the ring from its head to its tail, re-armed and
+running again: **64 of 64** with and without authentication, both tops (2026-11-30).
+
 Changed from mmRISC-2's: misa (0x800000000014112f), IDCODE (0x36d6d001), an FPR read back, and the reset: the
 write-back caches lose what memory does not have yet (`RTL/CPU/DBG/README.md`), so memory is written and read after
 `reset halt` instead of kept over it. The `Unable to insert program into progbuf` lines are OpenOCD probing CSRs

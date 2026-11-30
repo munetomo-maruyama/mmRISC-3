@@ -35,7 +35,7 @@ verilator --binary --timing -j 0 -O2 --top-module tb_OCD --Mdir obj -Wno-fatal -
     $FP/FPU_ROUND/FPU_ROUND.sv $FP/FPU_PIPE/FPU_PIPE.sv $R/OOO_FREN/OOO_FREN.sv $R/OOO_FIQ/OOO_FIQ.sv $R/OOO_FPUW/OOO_FPUW.sv \
     $R/OOO_CORE/OOO_CORE.sv $R/OOO_DMISS2/OOO_DMISS2.sv $R/OOO_ICACHE/OOO_ICACHE.sv $R/OOO_MARB/OOO_MARB.sv \
     $CA/CACHE_DATA_ARRAY/CACHE_DATA_ARRAY.sv $CA/CPU_L2/L2_TAG_ARRAY.sv $CA/CPU_L2/CPU_L2.sv \
-    $MM/CPU_CLINT/CPU_CLINT.sv $MM/CPU_PLIC/CPU_PLIC.sv $MM/CPU_MMIO/CPU_MMIO.sv $R/OOO_CPU/OOO_CPU.sv \
+    $MM/CPU_CLINT/CPU_CLINT.sv $MM/CPU_PLIC/CPU_PLIC.sv $MM/CPU_MMIO/CPU_MMIO.sv $R/OOO_REC/OOO_REC.sv $R/OOO_CPU/OOO_CPU.sv \
     $HERE/AXI4_RAM.sv $HERE/AXIL_RAM.sv $HERE/tb_OCD.sv $HERE/jtag_rbb.cpp > obj/build.log 2>&1 \
     || { echo "run_ocd: build failed (see obj/build.log)"; exit 1; }
 [ "$1" = build ] && exit 0

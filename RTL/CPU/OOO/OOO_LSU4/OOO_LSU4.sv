@@ -281,7 +281,12 @@ module OOO_LSU4
         output logic                     wt_valid,
         output logic [PAW-1:0]           wt_addr,    // the 8-byte word's address
         output logic [63:0]              wt_data,    // its bytes in their places
-        output logic [7:0]               wt_mask
+        output logic [7:0]               wt_mask,
+
+        // ---- the stall recorder's (OOO_REC, LitexSystem/docs/BRINGUP.md 50): what happens now, the state
+        output logic [47:0]              dbg_ev,
+        output logic [47:0]              dbg_wr,     // dbg_ev's bits that make an entry (flags, not fields)
+        output logic [431:0]             dbg_st
     );
 
     localparam int LW = $clog2(NLQ);
@@ -602,6 +607,8 @@ module OOO_LSU4
     logic [PAW-1:0]       uc_ld_a;
     logic [1:0]           uc_ld_size;
     logic [1:0][IW-1:0]   m_ids;
+    logic [1:0][8:0]      w_dbg;      // the recorder's: {sd, uc, walk, miss, exc, ok, try, ld, live} of W
+    logic [IW-1:0]        w_id0;      // ... port 0's W's id
     logic [1:0][KW-1:0]   m_kp;
     logic [1:0]           m_kpw;
 
@@ -923,6 +930,7 @@ module OOO_LSU4
         assign w_lqs[p]   = w_lq;
         assign w_ucs[p]   = w_live && w_ld && w_uc;
         assign w_robs[p]  = w_rob;
+        assign w_dbg[p]   = {w_sd, w_uc, w_walk, w_miss, w_exc, w_ok, w_try, w_ld, w_live};
         assign cmp_ld_valid[p] = w_live && w_ld && (w_ok || w_exc) && !w_amo;   // (an AMO completes as a store)
         assign cmp_ld_rob[p]   = w_rob;
         assign cmp_ld_exc[p]   = w_exc;
@@ -1019,6 +1027,7 @@ module OOO_LSU4
             assign uc_ld_a    = w_a;
             assign uc_ld_size = w_size;
             assign miss_id    = w_id;
+            assign w_id0      = w_id;
             assign tlb_miss   = w_live && w_walk;
             assign walk_id    = w_id;
             always_ff @(posedge clk or negedge rst_n) begin
@@ -1286,5 +1295,42 @@ module OOO_LSU4
         d2_line <= {d1_tag, d1_a[8:3]};
         d2_uc   <= uncached({d1_tag, d1_a, 3'b000});
     end
+
+    // ---- the stall recorder's (OOO_REC, LitexSystem/docs/BRINGUP.md 50). A load's history in its LQ entry, from its
+    // allocation: W on port 0, on port 1, a miss, a walk, a wait for anything else, an answer of the miss handler or the
+    // walk to it, the tries launched (2 bits, to 3)
+    logic [NLQ-1:0][7:0] lh;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) lh <= '0;
+        else begin
+            for (int e = 0; e < NLQ; e++) begin
+                if (!lv[e]) lh[e] <= '0;
+                else begin
+                    for (int p = 0; p < 2; p++)
+                        if (w_lives[p] && w_lqs[p] == LW'(e)) begin
+                            lh[e][p] <= 1'b1;
+                            if (w_dbg[p][5])                                            lh[e][2] <= 1'b1;
+                            if (w_dbg[p][6])                                            lh[e][3] <= 1'b1;
+                            if (!w_dbg[p][3] && !w_dbg[p][4] && !w_dbg[p][5] && !w_dbg[p][6]) lh[e][4] <= 1'b1;
+                        end
+                    if (done_v && done_id == IW'(e)) lh[e][5] <= 1'b1;
+                    if (launch_l && r_id[LW-1:0] == LW'(e) && lh[e][7:6] != 2'd3) lh[e][7:6] <= lh[e][7:6] + 2'd1;
+                end
+            end
+        end
+    end
+    // what happens now: W of port 0 (with its id) and port 1 (with its LQ entry), a try launched, an answer, the drain,
+    // a device, a recovery, a store's data, a store's address in M
+    assign dbg_ev = {m_st0, sd_w || sd2_v, tlb_flush, flush_all, restore, uc_done, uc_req, d_back, d3_v, st_miss_valid,
+                     tlb_done, fill_done, done_id, done_v, r_id, rt_v,
+                     w_lqs[1], w_dbg[1][8], w_dbg[1][6:3], w_dbg[1][0],                 // (port 1: loads only, no try)
+                     w_id0, w_dbg[0]};
+    assign dbg_wr = {dbg_ev[47:36], 5'd0, dbg_ev[30], 5'd0, dbg_ev[24], 9'd0, dbg_ev[14], 13'd0, dbg_ev[0]};
+    // the state: the LQ's and SQ's flags, the pointers, the tries' choice, the atomic, a device, the drain, the histories
+    assign dbg_st = {3'd0, lh,
+                     resv_v, d2_v, d1_v, d_wait, uc_own, uc_busy, at_ph, r_id, r_q, p_id, p_v, r_dv, r_qv, r_busy,
+                     dk, dp, sq_tail_q, sq_cmt, sq_head, lq_tail_q, lq_head,
+                     szl, sat, sdone, sdv, sretry, swait, sp, sv,
+                     lkp1, lsd, lucd, luc, lretry, lwait, lv};
 
 endmodule : OOO_LSU4

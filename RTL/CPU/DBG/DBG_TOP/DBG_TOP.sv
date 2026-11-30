@@ -79,7 +79,14 @@ module DBG_TOP
         output logic [63:0]           bm_wdata,
         input  logic                  bm_ack,             // a pulse
         input  logic [63:0]           bm_rdata,
-        input  logic [2:0]            bm_err
+        input  logic [2:0]            bm_err,
+        // the DM's custom registers 0x70 .. 0x7f (OOO_CPU's stall recorder, OOO_REC: LitexSystem/docs/BRINGUP.md 50),
+        // read and written as the DM's own, the hart running or not: the request's cycle, its rdata then
+        output logic                  rec_req,            // a pulse
+        output logic                  rec_wr,
+        output logic [3:0]            rec_addr,
+        output logic [31:0]           rec_wdata,
+        input  logic [31:0]           rec_rdata
     );
 
     // ---- resets
@@ -125,10 +132,12 @@ module DBG_TOP
          .dmi_wdata(dmi_wdata), .dmi_ack(dmi_ack), .dmi_rdata(dmi_rdata), .dmi_err(dmi_err));
 
     // ---- the DM
+    logic        dm_auth, cus_q;                 // (the custom registers', below)
+    logic [31:0] dm_rdata, cus_d;
     /* verilator lint_off PINCONNECTEMPTY */
     DBG_DM #(.ADDR_WIDTH(ADDR_WIDTH)) u_dm
         (.clk(clk), .rst_n(s_por_n), .dmi_req(dmi_req), .dmi_wr(dmi_wr), .dmi_addr(dmi_addr), .dmi_wdata(dmi_wdata),
-         .dmi_ack(dmi_ack), .dmi_rdata(dmi_rdata), .dmi_err(dmi_err), .auth_en(auth_en_s), .auth_key(auth_key_s),
+         .dmi_ack(dmi_ack), .dmi_rdata(dm_rdata), .dmi_err(dmi_err), .auth_en(auth_en_s), .auth_key(auth_key_s),
          .hart_haltreq(hart_haltreq), .hart_resumereq(hart_resumereq), .hart_resethaltreq(hart_resethaltreq),
          .hart_hartreset(hartreset), .hart_halted(hart_halted), .hart_running(hart_running),
          .hart_resumed(hart_resumed), .hart_in_reset(hart_rst), .hart_not_ready(hart_not_ready),
@@ -136,7 +145,20 @@ module DBG_TOP
          .reg_ack(reg_ack), .reg_rdata(reg_rdata), .reg_err(reg_err),
          .bm_req(bm_req), .bm_wr(bm_wr), .bm_addr(bm_addr), .bm_size(bm_size), .bm_wdata(bm_wdata),
          .bm_ack(bm_ack), .bm_rdata(bm_rdata), .bm_err(bm_err), .bus_in_reset(bus_in_reset),
-         .ndmreset(ndmreset), .sys_in_reset(bus_in_reset), .dmactive_o(dbg_dmactive), .authenticated_o());
+         .ndmreset(ndmreset), .sys_in_reset(bus_in_reset), .dmactive_o(dbg_dmactive), .authenticated_o(dm_auth));
     /* verilator lint_on PINCONNECTEMPTY */
+
+    // ---- the custom registers 0x70 .. 0x7f: the DM answers them with 0 a cycle after the request (its dmi_ack); in
+    // that cycle the answer is the recorder's word, taken in the request's cycle. Active and authenticated, as the DM's
+    assign rec_req   = dmi_req && dmi_addr[6:4] == 3'b111 && dbg_dmactive && dm_auth;
+    assign rec_wr    = dmi_wr;
+    assign rec_addr  = dmi_addr[3:0];
+    assign rec_wdata = dmi_wdata;
+    always_ff @(posedge clk or negedge s_por_n) begin
+        if (!s_por_n)     cus_q <= 1'b0;
+        else if (dmi_req) cus_q <= rec_req;
+    end
+    always_ff @(posedge clk) if (rec_req) cus_d <= rec_rdata;
+    assign dmi_rdata = cus_q ? cus_d : dm_rdata;
 
 endmodule : DBG_TOP

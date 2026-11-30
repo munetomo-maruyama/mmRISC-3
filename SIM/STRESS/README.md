@@ -27,6 +27,8 @@ flushes, interrupts) are printed.
 ./run_stress.sh +cycles=4000000 +dma=0                       # the core alone
 PROG=vm SEEDS="41 42 43 44 45 46 47 48" JOBS=8 ./run_stress.sh +cycles=20000000 +dgap=0 +bgap=50
 TICKS=40 PROG=vm SEEDS="41 42 43 44 45 46 47 48" JOBS=8 ./run_stress.sh +cycles=20000000 +dgap=0 +bgap=50   # an interrupt every 4,000 cycles
+REC_TH=8 ./run_stress.sh +cycles=3000000                    # the stall recorder frozen at 256 cycles, its first freeze dumped
+python3 ../../LitexSystem/scripts/rec_decode.py obj/sim.log -n 40                                             # ... decoded
 ```
 
 The build is hashed (`obj/hash`: the shared folder's file times are of one second). A seed takes about 25,000 cycles a
@@ -43,3 +45,8 @@ as Linux's with an interrupt every 4,000 cycles, and the code footprint, added o
 each step and 8 of the M-mode program at the last, 20M cycles each (640M cycles, about 134,000 interrupts checked through
 their frames): all PASS, no stall (the ROB head's longest stand 1,176 cycles). The board freezes once in a few minutes
 (billions of cycles), so the simulation covers a small part of one interval.
+
+**The stall recorder (2026-11-30, `LitexSystem/docs/BRINGUP.md` 50)**: `REC_TH` (default 16, part of the hash) is
+`OOO_CPU`'s `REC_TH`; the bench counts the recorder's freezes and dumps the first one as the debugger reads it (the "REC"
+lines of `LitexSystem/scripts/hang_dpc.tcl`), so `rec_decode.py` reads the log. With `REC_TH=8` the M-mode program's
+seed 1 froze it once in 3M cycles, a load's misses standing 257 cycles at the head.

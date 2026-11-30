@@ -54,6 +54,7 @@ module OOO_PTW
         input  logic [43:0]           satp_ppn,     // the root table
         input  logic                  cancel,
         output logic                  busy,
+        output logic [IW+4:0]         dbg,          // the stall recorder's (OOO_REC): {level, asker, state}
 
         // ---- an entry read through the D$'s miss handler
         output logic                  pt_req,       // one cycle; the answer comes later, one at a time
@@ -132,6 +133,7 @@ module OOO_PTW
     end
 
     assign busy     = st != S_IDLE;
+    assign dbg      = {lvl, id_r, st};
     assign pt_req   = st == S_REQ && !cancel && !e_bad && !pmp_fail;
     assign pt_chk   = st == S_REQ;
     assign pt_addr  = e_addr[PAW-1:3];
