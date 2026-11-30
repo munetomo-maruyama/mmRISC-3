@@ -14647,3 +14647,108 @@ Will you run the fifth Vivado ("Will run it"), or try the board first with the s
 ```text
 The Vivado run finished. WNS became positive; it seems to have worked.
 ```
+
+<!-- answer -->**Claude Code's answer**
+
+As you say, it worked. **The fifth run meets timing on every clock.** It also took 1 h 30 min, much shorter than last time's 4 hours.
+
+| | Third | Fourth | **Fifth** |
+| --- | --- | --- | --- |
+| Synthesis directive | default | default | **AlternateRoutability** |
+| CPU clock WNS | +0.218 | −0.553 | **+0.193** |
+| sys 100 MHz WNS | +0.394 | +0.022 | +0.147 |
+| WHS | +0.014 | +0.005 | +0.012 |
+| WNS right after placement | +0.339 | −1.377 | −0.160 |
+| Routing time | 1 h 18 min | 2 h 49 min | **48 min** |
+| MUXF7 / MUXF8 | — | 3,547 / 1,029 | **96 / 24** |
+
+(in ns)
+
+**What worked**
+- Synthesis now builds wide multiplexers from LUTs instead of MUXF7/F8, and uses fewer carry chains. That costs about 590 more LUTs; slice use stays at 94.7 %.
+- The congestion itself remains: still 16x16 regions after placement, and the routing congestion warning came. Still, the timing right after placement was 1.2 ns better than last time, and routing took under a third of the time.
+- The front end's loop that failed last time (fetch → micro-BTB) is at +0.380 ns this time.
+- But it is one result against a spread of about ±0.8 ns, so this margin may not stay when the RTL changes later.
+
+**The worst paths now**
+- CPU clock: ALU 3's write-back → the PRF's write port, +0.193 ns.
+- Next, the L2's state → its data RAM's address, +0.361 ns.
+- sys clock: the CPU's bus bridge → the SRAM, +0.147 ns.
+
+Recorded in `LitexSystem/docs/BRINGUP.md` section 48 and `Plan/OOC.md` 29.126 (both with Japanese versions) and STRATEGY. Pushed to dev (d694f27), no file under Ref/. The reports and the bitstream (md5 `6e9db79e...`) are also kept in the scratchpad's `gw5`.
+
+**Next, check the board with this bitstream**
+1. First the BIOS and Linux's boot.
+2. Then the stress test again with `hang_dpc.tcl` watching for the stuck load, also checking that the silent console is fixed.
+3. If all is well, on to gate S3's 120-minute run.
+
+Will you power on the board and program the new bitstream ("Board ready"), or later ("Later")?
+<!-- /answer -->
+
+## 363. 2026-11-30 19:35:13 JST
+
+```text
+Board ready
+```
+
+<!-- answer -->**Claude Code's answer**
+
+Brief status while the run continues:
+
+- **The freeze happened again** at 19:42, about 5 minutes into the stress run. The hart was running, but stood at the cacheable load `ld ra,0(a4)` in `add_interrupt_randomness` (inside the timer interrupt, interrupts masked).
+  - It is the fourth load in a chain of dependent loads: `tp` → `__per_cpu_offset` → `__irq_regs` → `pt_regs`.
+  - The halt request freed it and the kernel caught up (683 ticks).
+- **The `uc_hold` fix does not cover this.** As expected, it is a separate fault in the cacheable load path.
+- **This run cannot count for gate S3**, because the watch's halt rescues the board.
+- **I am letting it continue to collect more freezes.** The watch now re-arms after each one and records all registers and `satp`, so the next snapshot gives the stuck load's address for a page-table walk by hand.
+
+I'll report when the run ends (about 21:40) or at the next freeze.
+<!-- /answer -->
+
+## 364. 2026-11-30 20:12:12 JST
+
+```text
+What is the situation now?
+```
+
+<!-- answer -->**Claude Code's answer**
+
+During the 120-minute stress test with the new bitstream, **the board froze twice.** The BIOS and Linux from the SD card passed all 14 checks, but the freeze in the stress test is not fixed. This run cannot count for gate S3.
+
+**First (19:42, about 5 minutes into the stress)**
+- In the timer interrupt's handling, interrupts masked. The cacheable load `ld ra,0(a4)` (`add_interrupt_randomness`) stood at the ROB's head.
+- It is the fourth in a chain of four dependent loads (`tp` → `__per_cpu_offset` → `__irq_regs` → `pt_regs`).
+- The watch script's (`hang_dpc.tcl`) halt request got it going, and the kernel caught up on the ticks it had missed.
+
+**Second (from about 19:45:50, for 26 minutes)**
+- It froze right after I swapped the watch. The new watch was made to "start watching only after it has seen `jiffies` move once", so it did not notice.
+- Meanwhile the console was silent, and telnet did not reach it.
+- A state taken by hand at 20:12 stood at `__fstate_restore`'s `lw t0,256(a0)`: **exactly the same instruction and address as on November 29 (BRINGUP 44)** (0xffffffd6014cb068, the same task's FP state).
+- The halt request got it going, and it now runs as usual.
+
+**What is known**
+- The `uc_hold` fix works for the fault with device loads. But this "cacheable load not completing at the ROB's head" fault is another one, not fixed yet. It happens with a bitstream that meets timing too, so timing is not the cause.
+- The watch's halt request rescues the board every time, so the test's pass or fail cannot be judged.
+
+**Improvements to the watch** (`hang_dpc.tcl`, not committed)
+- At a snapshot it now also reads every integer register and `satp`.
+- After catching a freeze it goes on watching (`REARM=1`).
+- It can start watching from the beginning (`ARMED=1`).
+- This watch is running now.
+
+**Next (proposed)**
+I intend to let the test go on until 21:40 and collect the freezes.
+- Once the stuck loads' addresses are collected, the page tables and that memory's contents can be examined.
+- The aim is to carry the clue "it repeats at the same address" into the simulation bench.
+- When the test ends, I record the results and the watch's changes in BRINGUP and elsewhere and commit.
+
+Go on until 21:40 collecting freezes ("Keep running"), or stop now ("Stop it now")?
+
+(Then, as the run went on: a third freeze at 20:13:38, `ld ra,0(a4)` in `add_interrupt_randomness` again, a4 = 0xffffffc600343c10, `pt_regs` on a kernel stack in the vmalloc area; and a fourth at 20:14:10 in an external interrupt, `update_se`'s `lw a5,368(a3)` with a3 loaded by `ld a3,1824(s4)` three instructions earlier. In each, the stuck load's address register was loaded a few instructions before it. A guess not yet checked: a load issued early on the assumption that the load producing its address would hit, set to replay when that one missed, and the replay's wake-up lost; the simulation bench has no such load-after-load chains under misses with DMA. Freezes about every half minute at times; the watch frees the board each time.)
+<!-- /answer -->
+
+## 365. 2026-11-30 20:16:50 JST
+
+```text
+Keep running
+```

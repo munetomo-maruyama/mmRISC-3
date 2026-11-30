@@ -7,6 +7,8 @@
 #       e.g. +seed=3 +cycles=50000000 +dma=0
 #   SEEDS="1 2 3 ..." ./run_stress.sh     one run a seed, in parallel (JOBS, default 4),
 #                                         a line each, logs in obj/seed<n>.log
+#   TICKS=40 ./run_stress.sh ...          the timer's interrupt every 40 CLINT ticks (4,000 cycles;
+#                                         default 200: 20,000)
 #   PROG=vm ./run_stress.sh ...           the program in S mode with Sv39 (vm.c): page
 #                                         walks, 4 KB pages, region A read through an alias
 # PASS or FAIL at the end. The build is hashed (the shared folder's file times
@@ -36,10 +38,12 @@ done
 TB="MEM_LAT.sv ../OCD/AXIL_RAM.sv tb_STRESS.sv"
 PROG=${PROG:-m}
 if [ "$PROG" = vm ]; then PSRC="crt_vm.S trap.S vm.c stress_prog.c"; PDEF=-DVM; else PSRC="crt.S trap.S stress_prog.c"; PDEF=; fi
-H=$(cat $SRC $TB $PSRC link.ld "$0" | md5sum | cut -d' ' -f1)$PROG
+PSRC="$PSRC obj/code.c"; python3 gen_code.py obj/code.c || exit 1   # the code footprint
+TICKS=${TICKS:-200}
+H=$(cat $SRC $TB $PSRC gen_code.py link.ld "$0" | md5sum | cut -d' ' -f1)$PROG$TICKS
 if [ "$(cat obj/hash 2>/dev/null)" != "$H" ] || [ ! -x obj/Vtb_STRESS ]; then
     $CC -O2 -march=rv64gc_zicboz -mabi=lp64d -mcmodel=medany -fno-tree-loop-distribute-patterns -nostdlib -nostartfiles -T link.ld \
-        $PDEF $PSRC -o obj/stress_prog.elf || exit 1
+        $PDEF -DTICKS=$TICKS $PSRC -o obj/stress_prog.elf || exit 1
     $OBJCOPY -O binary obj/stress_prog.elf obj/stress_prog.bin || exit 1
     python3 -c "
 b = open('obj/stress_prog.bin', 'rb').read(); b += bytes(-len(b) % 8)
@@ -52,7 +56,7 @@ if [ -n "$SEEDS" ]; then
     fail=0
     for s in $SEEDS; do
         while [ "$(jobs -rp | wc -l)" -ge "${JOBS:-4}" ]; do wait -n; done
-        ( cd obj && ./Vtb_STRESS +verilator+rand+reset+2 +seed=$s "$@" > seed$s.log 2>&1 ) &
+        ( cd obj && ./Vtb_STRESS +verilator+rand+reset+2 +seed=$s +ticks=$TICKS "$@" > seed$s.log 2>&1 ) &
     done
     wait
     for s in $SEEDS; do
@@ -61,6 +65,6 @@ if [ -n "$SEEDS" ]; then
     done
     [ $fail = 0 ] && echo "run_stress: PASS" || echo "run_stress: FAIL"
 else
-    (cd obj && ./Vtb_STRESS +verilator+rand+reset+2 "$@") | tee obj/sim.log
+    (cd obj && ./Vtb_STRESS +verilator+rand+reset+2 +ticks=$TICKS "$@") | tee obj/sim.log
     grep -q "\] PASS" obj/sim.log
 fi

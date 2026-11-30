@@ -6975,3 +6975,17 @@ router 48 min (2 h 49). MUXF7 / MUXF8 / CARRY4 96 / 24 / 2,382 (3,547 / 1,029 / 
 paths: ALU 3's write-back `out_valid` → `OOO_PRF`'s write port (+0.193, 29 levels), `CPU_L2`'s `st` → its data RAM's
 address (+0.361, 96 % route), fetch's `hge` → `OOO_UBTB2`'s `pc_q` (+0.380; 29.124's failing family). Bitstream md5
 `6e9db79e...`. Next: the board, the stress test with `hang_dpc.tcl`, then gate S3.
+
+### 29.127 The board's stress test with the timing-clean bitstream: 34 freezes at cacheable loads (2026-11-30)
+
+`LitexSystem/docs/BRINGUP.md` 49. 29.126's bitstream: Linux from the card 14/14; the 120-minute stress test with
+`hang_dpc.tcl` watching froze 34 times in 2 hours (memory 184/184, SD 314/314, net 38/40 with the two TFTP timeouts in
+the long freezes; no data error, no kernel message). Every one 29.122's: S mode, interrupts masked, a cacheable load at
+the ROB head never completing until a debug halt. Seven places: `add_interrupt_randomness` 11 (`ld ra,0(a4)`, `pt_regs`
+on a kernel stack, its address loaded two instructions before), `__fstate_restore` 11 (four addresses repeating),
+`update_se` 5, `__schedule` 3 (`task->stack` + 0x4000, then `pt_regs->status`), `kick_pool`, `kthread_is_per_cpu`,
+`crng_fast_key_erasure` 1 each; in 5 of 7 the address register loaded a few instructions before, in most stores just
+before. Not timing (the bitstream meets it), not `uc_hold`'s case. `SIM/STRESS` extended (a pointer chase, the trap entry
+as Linux's with `TICKS=40`, 280 KB of code): 640M cycles, about 134,000 interrupts, all PASS, no stall; the board's rate
+(a freeze in billions of cycles) is beyond the simulation's reach. Proposed: an on-chip recorder of `OOO_LSU4`'s events,
+frozen when the ROB head stands for 2^16 cycles, read through MMIO by the system bus without a halt.

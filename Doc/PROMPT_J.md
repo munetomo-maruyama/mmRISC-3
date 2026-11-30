@@ -15377,3 +15377,95 @@ Yes, prepare it
 ```text
 Vivado実行終了した。WNSはプラスになり効果があったように見える。
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+おっしゃるとおり、効果がありました。**5回目の実行はすべてのクロックでタイミングを満たしています。** 所要時間も1時間30分で、前回の4時間から大きく短くなりました。
+
+| | 3回目 | 4回目 | **5回目** |
+| --- | --- | --- | --- |
+| 合成のディレクティブ | default | default | **AlternateRoutability** |
+| CPUクロックのWNS | +0.218 | −0.553 | **+0.193** |
+| sys 100 MHzのWNS | +0.394 | +0.022 | +0.147 |
+| WHS | +0.014 | +0.005 | +0.012 |
+| 配置直後のWNS | +0.339 | −1.377 | −0.160 |
+| 配線にかかった時間 | 1時間18分 | 2時間49分 | **48分** |
+| MUXF7 / MUXF8 | — | 3,547 / 1,029 | **96 / 24** |
+
+(単位はns)
+
+**何が効いたか**
+- 合成が幅の広いマルチプレクサをMUXF7/F8ではなくLUTで作るようになり、キャリーチェーンも減りました。その分LUTは約590個増え、スライス使用率は94.7 %のままです。
+- 混雑そのものは残っています。配置後も16x16の領域で、配線の混雑の警告も出ました。それでも配置直後のタイミングは前回より1.2 ns良く、配線も3分の1以下の時間で終わりました。
+- 前回失敗したフロントエンドのループ(フェッチ → マイクロBTB)は、今回+0.380 nsです。
+- ただし約±0.8 nsのばらつきに対する1回の結果なので、この先RTLを変えたときもこの余裕が残るとは限りません。
+
+**今の最悪パス**
+- CPUクロック: ALU 3の書き戻し → PRFの書き込みポートで+0.193 nsです。
+- 次がL2の状態 → データRAMのアドレスで+0.361 nsです。
+- sysクロック: CPUのバスブリッジ → SRAMで+0.147 nsです。
+
+記録は`LitexSystem/docs/BRINGUP.md`の48節と`Plan/OOC.md`の29.126(いずれも日本語版あり)、STRATEGYです。devにpush済み(d694f27)で、Ref/以下のファイルは含まれていません。レポートとビットストリーム(md5 `6e9db79e...`)はスクラッチパッドの`gw5`にも控えました。
+
+**次はこのビットストリームでボードを確かめます**
+1. まずBIOSとLinuxの起動を確認します。
+2. 次に、`hang_dpc.tcl`で止まったロードを見張りながらストレステストをやり直し、コンソールの無応答が直ったかも確かめます。
+3. 問題がなければ、ゲートS3の120分の実行に進みます。
+
+ボードの電源を入れて、新しいビットストリームを書き込んでいただけますか(「Board ready」)、それとも後にしますか(「Later」)?
+<!-- /answer -->
+
+## 363. 2026-11-30 19:35:13 JST
+
+```text
+Board ready
+```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+Brief status while the run continues:
+
+- **The freeze happened again** at 19:42, about 5 minutes into the stress run. The hart was running, but stood at the cacheable load `ld ra,0(a4)` in `add_interrupt_randomness` (inside the timer interrupt, interrupts masked).
+  - It is the fourth load in a chain of dependent loads: `tp` → `__per_cpu_offset` → `__irq_regs` → `pt_regs`.
+  - The halt request freed it and the kernel caught up (683 ticks).
+- **The `uc_hold` fix does not cover this.** As expected, it is a separate fault in the cacheable load path.
+- **This run cannot count for gate S3**, because the watch's halt rescues the board.
+- **I am letting it continue to collect more freezes.** The watch now re-arms after each one and records all registers and `satp`, so the next snapshot gives the stuck load's address for a page-table walk by hand.
+
+I'll report when the run ends (about 21:40) or at the next freeze.
+<!-- /answer -->
+
+## 364. 2026-11-30 20:12:12 JST
+
+```text
+今の状況はどうなっているか？
+```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+A fourth freeze, at 20:14:10, this time in an external interrupt (scause 9):
+
+- **Where**: `update_se`, at `lw a5,368(a3)`. Here a3 = 0xffffffd60285b800 comes from `ld a3,1824(s4)` just three instructions earlier.
+- **A common shape**: in the freezes so far, the stuck load's address register was loaded only a few instructions before:
+  - `ld a4,0(a5)` → `beqz a4` → stuck `ld ra,0(a4)`
+  - `ld a3,1824(s4)` → two stores → stuck `lw a5,368(a3)`
+- **My guess** (not checked): a load issued early on the assumption that the load producing its address would hit in the cache. When that load missed, the dependent load was set to replay, and the wake-up for that replay was lost. The simulation bench has no such load-after-load pointer chains during cache misses with DMA, which would explain why it never reproduced this.
+- **How often**: freezes are coming about every half minute now. The watch frees the board each time and keeps recording.
+
+Your question above is still open: keep the run going to 21:40 ("Keep running") or stop it now ("Stop it now")?
+<!-- /answer -->
+
+## 365. 2026-11-30 20:16:50 JST
+
+```text
+Keep running
+```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+The board monitor is re-armed, now for the run's result only; the freeze list goes into the summary. The run ends at about 21:40.
+<!-- /answer -->

@@ -36,7 +36,7 @@ module tb_STRESS;
     always_ff @(posedge clk) if (!(&por)) por <= por + 1'b1;
     wire rst_n = &por;
 
-    int unsigned seed = 1, cycles = 20_000_000, hang = 2_000_000, stall = 3000, dma_on = 1, dgap = 16, bgap = 400;
+    int unsigned seed = 1, cycles = 20_000_000, hang = 2_000_000, stall = 3000, dma_on = 1, dgap = 16, bgap = 400, ticks = 200;
     initial begin
         void'($value$plusargs("seed=%d", seed));
         void'($value$plusargs("cycles=%d", cycles));
@@ -45,6 +45,7 @@ module tb_STRESS;
         void'($value$plusargs("dma=%d", dma_on));
         void'($value$plusargs("dgap=%d", dgap));
         void'($value$plusargs("bgap=%d", bgap));
+        void'($value$plusargs("ticks=%d", ticks));   // the program's timer interval (run_stress.sh's TICKS)
         $display("[tb_STRESS] seed %0d, %0d cycles, hang after %0d, DMA %0s (word gap 0..%0d, block gap 0..%0d)",
                  seed, cycles, hang, dma_on ? "on" : "off", dgap, bgap);
     end
@@ -108,12 +109,12 @@ module tb_STRESS;
          .rdata(l_rdata), .rresp(l_rresp), .rvalid(l_rvalid), .rready(l_rready));
 
     initial begin
-        logic [63:0] img [0:1023];
-        for (int i = 0; i < 1024; i++) img[i] = 64'h0;
+        logic [63:0] img [0:65535];          // up to 512 KB (gen_code.py's footprint, about 280 KB)
+        for (int i = 0; i < 65536; i++) img[i] = 64'h0;
         $readmemh("stress_prog.hex", img);   // (obj/, where it runs)
         #1;
         for (int i = 0; i < (1 << 20); i++) u_mem.mem[i] = 64'h0;      // (the program's .bss and counters start at 0)
-        for (int i = 0; i < 1024; i++) u_mem.mem[i] = img[i];
+        for (int i = 0; i < 65536; i++) u_mem.mem[i] = img[i];
         for (int i = 0; i < 16; i++) u_pram.mem[i] = 64'h0;                                 // (the program's report)
         for (int i = 16; i < 512; i++) u_pram.mem[i] = 64'(i) * 64'h0101_0101_0101_0101;
     end
@@ -279,8 +280,8 @@ module tb_STRESS;
                 fails++; finish();
             end
             if (stalled) fails++;
-            // the trap handler's count (an uncached load and store of word 4): one in 20,000 cycles
-            if (u_pram.mem[4] > 64'(cyc / 10000 + 10)) begin
+            // the trap handler's count (an uncached load and store of word 4): one in ticks x 100 cycles
+            if (u_pram.mem[4] > 64'(cyc / (ticks * 50) + 10)) begin
                 $display("[tb_STRESS] FAIL at cycle %0d: the interrupt count is %0d (an uncached load took another's answer)",
                          cyc, u_pram.mem[4]);
                 fails++;

@@ -13,8 +13,11 @@
 //   then   atomics on two words of region S (amoadd.d, an lr.d / sc.d loop: as spinlocks
 //          do), cbo.zero of 16 lines of region Z (Linux's clear_page) read back as
 //          zeros, and FP stores and loads (fsd / fld) of S (a context switch's)
-//   and    a load of region C each iteration (the bench's DMA writes it meanwhile), and
-//          every 16 words a context switch's FP save and restore (ctxsw: region T)
+//   and    a load of region C each iteration (the bench's DMA writes it meanwhile), two
+//          steps of a pointer chase through region P with region G's wrong addresses in the
+//          D$ (chase), one of 1,024 generated functions (about 280 KB of code: the I$ misses as
+//          a kernel's fetch does, gen_code.py), and every 16 words a context switch's FP save and
+//          restore (ctxsw: region T)
 // The machine timer interrupts every 20,000 cycles or so (crt.S / crt_vm.S: the handler
 // counts in the peripheral RAM's word 4 and sets the next).
 // Progress goes to the peripheral RAM's word 0 every 2048 words (the bench's
@@ -78,6 +81,60 @@ static void ctxsw(uint64_t prev, uint64_t next)
           "f16", "f17", "f18", "f19", "f20", "f21", "f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31");
 }
 
+// pointer chasing (LitexSystem/docs/BRINGUP.md 49: the board's stuck loads took their address from a
+// load a few instructions before, as `ld a4,0(a5); beqz a4; ld ra,0(a4)`): a ring of 16,384 nodes, a
+// line each, over region P (1 MB, 256 pages: misses in the D$ and the DTLB), in a scattered order.
+// A node's word 0 is the next node's address, word 1 its index. The core's dependents wake at a
+// load's issue + 2, hit or not, so after a miss the next load first runs with whatever word the
+// D$ gave; region G (32 KB, read a line an iteration so it stays in the D$, in the sets P uses)
+// holds the kinds of wrong addresses a kernel's lines give: a device's, unmapped ones, other
+// pages of P, the alias, a non-canonical poison (0xdead...)
+#define P_BASE   0x80300000UL
+#define P_NODES  16384
+#define G_BASE   0x80280000UL
+#define G_WORDS  (32 * 1024 / 8)
+static inline uint64_t pnode(uint64_t i) { return P_BASE + 64 * ((i * 0x9e3779b1UL) & (P_NODES - 1)); }
+static void chase_init(void)
+{
+    for (uint64_t i = 0; i < P_NODES; i++) {
+        volatile uint64_t *p = (volatile uint64_t *)pnode(i);
+        p[0] = pnode(i + 1); p[1] = (i + 1) & (P_NODES - 1);
+        for (int w = 2; w < 8; w++) p[w] = pnode(i * 7 + w);
+        if ((i & 1023) == 1023) PERI[0] = 0x100000 + i;   // progress for the bench's hang detector
+    }
+    for (uint64_t k = 0; k < G_WORDS; k++) {
+        uint64_t g;
+        switch (k % 6) {
+        case 0:  g = 0x12000000UL + 8 * (k & 63); break;          // a device (the peripheral RAM)
+        case 1:  g = 0x40000000UL + 4096 * (k & 511); break;      // unmapped
+        case 2:  g = pnode(k * 13); break;                        // another page of P
+        case 3:  g = 0x90001000UL + 64 * (k & 4095); break;       // the alias of A
+        case 4:  g = 0xdead000000000122UL; break;                 // non-canonical (LIST_POISON2)
+        default: g = 0x80700000UL + 8 * (k & 511); break;         // the page tables
+        }
+        ((volatile uint64_t *)G_BASE)[k] = g;
+    }
+}
+// steps along the ring from node *pi, each a load of the next address then a load through it,
+// checked; returns a sum of G's line n so it stays in the D$
+static uint64_t chase(uint64_t *pi, uint64_t *pp, uint64_t n, int steps)
+{
+    uint64_t p = *pp, i = *pi, idx, nx;
+    for (int s = 0; s < steps; s++) {
+        __asm__ volatile("ld %0, 0(%2)\n beqz %0, 1f\n ld %1, 8(%0)\n1:"
+                         : "=&r"(nx), "=&r"(idx) : "r"(p) : "memory");
+        i = (i + 1) & (P_NODES - 1);
+        if (nx != pnode(i)) fail(p, nx);
+        if (idx != ((i + 1) & (P_NODES - 1))) fail(nx + 8, idx);
+        p = nx;
+    }
+    *pp = p; *pi = i;
+    volatile uint64_t *g = (volatile uint64_t *)(G_BASE + 64 * (n & (G_WORDS / 8 - 1)));
+    return g[0] + g[3];
+}
+
+extern uint64_t (*const code_f[1024])(uint64_t);
+
 static void side(uint64_t n, uint64_t r)
 {
     // atomics: an amoadd and an lr / sc increment of two words, checked against a count
@@ -111,7 +168,8 @@ int main(void)
 {
     volatile uint64_t *A = (volatile uint64_t *)A_BASE;
     volatile uint64_t *H = (volatile uint64_t *)H_BASE;
-    uint64_t progress = 0, acc = 0;
+    uint64_t progress = 0, acc = 0, ci = 0, cp = P_BASE;
+    chase_init(); cp = pnode(0);
     for (uint64_t r = 1; ; r++) {
         uint64_t j = 0;
         for (uint64_t n = 0; n < A_WORDS; n++) {
@@ -140,6 +198,8 @@ int main(void)
             if (v2 != val(j2, r)) fail(A_BASE + 8 * j2, v2);
             if (v3 != val(j3, r)) fail(A_BASE + 8 * j3, v3);
             acc += ((volatile uint64_t *)C_BASE)[(n * 3) & (C_WORDS - 1)];
+            acc += chase(&ci, &cp, n >> 2, 2);
+            acc = code_f[((n >> 2) * 389) & 1023](acc);   // the code footprint (gen_code.py)
             if ((n & 15) == 0) {
                 uint64_t k = 16 + ((n >> 4) & 63), pv = PERI[k];
                 // the bench filled word k with k x 0x0101...01: an uncached load must get its own word

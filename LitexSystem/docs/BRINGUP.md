@@ -1548,3 +1548,58 @@ DRC warnings only. The 3 critical warnings are synthesis's `create_clock` on net
 - First the checks of section 34 (BIOS, Linux).
 - Then the stress test again, with `hang_dpc.tcl` watching for section 44's stuck load and with section 45's fix in.
 - If it holds, gate S3's 120-minute run.
+
+## 49. Section 48's bitstream on the board: the stress test froze 34 times, all at cacheable loads (2026-11-30)
+
+**Linux from the card**: `scripts/linux_check.py ... sdcard`, LINUX CHECK RESULT PASS on all 14 lines, BusyBox's shell 6 s after `sdcardboot`.
+
+**The 120-minute stress test** (`scripts/stress_board.py 120`, from 19:37; `hang_dpc.tcl` watching from 19:37:39):
+- The workers' counts: memory 184/184, SD 314/314, network 38/40. The two TFTP timeouts fell in the two long freezes below.
+- No data error, and no new kernel message.
+- The script's result is FAIL (the NG lines, and a silent console of more than 15 minutes).
+- **The board froze 34 times from 19:42 to 21:42**, the first 5 minutes into the stress. Each time the watch's halt request ended it and the kernel caught up on its ticks, so this run does not count for gate S3.
+
+Every freeze was section 44's:
+- The hart was running, in S mode with interrupts masked (in an interrupt's handler, or the scheduler).
+- A **cacheable** load stood at the ROB's head and never completed until the halt.
+- The bitstream meets timing (section 48), so timing is not the cause.
+- Section 45's `uc_hold` fix is a separate matter: no device load was involved.
+
+| Place (dpc) | Count | The load | How its address came |
+| --- | --- | --- | --- |
+| `add_interrupt_randomness` (timer interrupt) | 11 | `ld ra,0(a4)`: `pt_regs.epc` on the interrupted task's kernel stack (vmalloc, 4 KB pages; 9 different stacks) | `ld a4,0(a5)` (`__irq_regs`) two instructions before, then `beqz a4` |
+| `__fstate_restore` (`__schedule`) | 11 | `lw t0,256(a0)`: the next task's `fcsr` in its `task_struct` (4 addresses, one 6 times; the 11-29 freeze's address once) | `a0` the argument plus 0xaa8; right after the previous task's 32 `fsd` and `sw t0,256` |
+| `update_se` (interrupts) | 5 | `lw a5,368(a3)` (one address 4 times) | `ld a3,1824(s4)` three instructions before, two stores between |
+| `__schedule` | 3 | `ld a5,-32(s2)`: the next task's `pt_regs->status` at the top of its kernel stack | `ld s2,80(s1)` (`task->stack`) then `+ 0x4000` |
+| `kick_pool` | 1 | `ld s1,88(a4)` | after `ld a0,744(a5)`, `lbu a3,72(a0)` and three stack stores |
+| `kthread_is_per_cpu` (timer interrupt) | 1 | `ld a0,0(a5)` (the same page as `kick_pool`'s) | `ld a5,1480(a0)` then `beqz a5` |
+| `crng_fast_key_erasure` | 1 | `ld a5,1272(tp)`: the stack canary | `tp`, not loaded; right after seven stack stores |
+
+What the places share:
+- In 5 of the 7 places, the load's address register was loaded a few instructions before.
+- In most of them, stores come just before the load.
+- The core wakes a load's dependents at its issue + 2 whether it hits or not, and replays them at its commit (`OOO_LSU4`'s header). So the stuck load has usually run once before with a wrong address, and older stores are often still in the SQ.
+
+These are clues, not the cause.
+
+**The watch, improved** (`scripts/hang_dpc.tcl`):
+- The snapshot now reads every integer register and `satp`.
+- `REARM=1` goes on watching after a snapshot.
+- `ARMED=1` is armed from the start, so a freeze already on is caught.
+
+**Two long freezes were missed on the way**:
+- 19:45:50–20:12:35: the restarted watch armed only after seeing `jiffies` move, and the freeze had begun seconds before it started. A snapshot taken by hand at 20:12 found `__fstate_restore`.
+- 20:14:20–20:21:48: a freeze that began within the 20 s after a snapshot was not counted. Re-arming now resets the count.
+
+**The simulation** (`SIM/STRESS`, `SIM/STRESS/README.md`) was made more like these loads, one change at a time:
+- A pointer chase over 1 MB (`ld; beqz; ld`, D$ and DTLB misses, wrong addresses of every kind in the same D$ sets).
+- The timer's handler entering as Linux's: `pt_regs` frames a page apart, `irq_regs`, `epc` loaded through it, checked; `TICKS=40`, an interrupt every 4,000 cycles.
+- About 280 KB of code, so the I$ misses.
+
+Result: 640M cycles, about 134,000 interrupts, all PASS, no stall. The board freezes once in a few minutes, billions of cycles; the simulation runs about 100M cycles a minute on 8 cores, so it covers a small part of one interval.
+
+**Next (proposed)**: catch the stuck load's state on the board itself.
+- A debug halt flushes that state, but the system bus reads a device without halting, as the watch reads `mtime` every second.
+- So: a small recorder in the core, which keeps the last events of `OOO_LSU4` (its W results, retries, the events, fills, walks, the SQ's drain) in a ring and freezes it when the ROB's head has not moved for a long time (for example 2^16 cycles).
+- It is read through an MMIO window, without a halt.
+- That needs RTL, the regression and a Vivado run. The slices are at 94.7 %, so it should be small and removable by a parameter.

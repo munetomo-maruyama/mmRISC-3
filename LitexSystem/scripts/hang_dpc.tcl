@@ -4,6 +4,8 @@
 #
 #   openocd -f openocd/nexys_jtag_raw.cfg -f scripts/hang_dpc.tcl   (from LitexSystem/)
 #   WATCH_S=<s>: watch first (default 0: the snapshot at once)
+#   REARM=1: after a snapshot keep watching for the next freeze (default: stop 20 s after it)
+#   ARMED=1: armed from the start (Linux known to be running: a freeze already on is caught)
 #
 # OpenOCD's examine halts the hart, and any halt request ends the freeze, so
 # the target is not examined (nexys_jtag_raw.cfg) and this talks to the DM
@@ -59,8 +61,12 @@ proc snapshot {} {
     for {set i 0} {$i < 100} {incr i} { set st [dmi_rd 0x11]; if {($st >> 9) & 1} break }
     dmi_wr 0x10 0x00000001
     echo [format "halted after %d polls (%d ms): dmstatus 0x%08x" $i [expr {[clock milliseconds] - $t0}] $st]
-    foreach {name regno} {dpc 0x7b1 dcsr 0x7b0 mstatus 0x300 mip 0x344 mie 0x304 sepc 0x141 scause 0x142 stval 0x143 stimecmp 0x14d time 0xc01 ra 0x1001 sp 0x1002 tp 0x1004 a0 0x100a a1 0x100b a5 0x100f s0 0x1008 s1 0x1009} {
+    foreach {name regno} {dpc 0x7b1 dcsr 0x7b0 mstatus 0x300 mip 0x344 mie 0x304 sepc 0x141 scause 0x142 stval 0x143 stimecmp 0x14d time 0xc01 satp 0x180} {
         echo "  $name [absreg $regno]"
+    }
+    # every integer register (the stuck load's address register among them)
+    foreach {name regno} {ra 1 sp 2 gp 3 tp 4 t0 5 t1 6 t2 7 s0 8 s1 9 a0 10 a1 11 a2 12 a3 13 a4 14 a5 15 a6 16 a7 17 s2 18 s3 19 s4 20 s5 21 s6 22 s7 23 s8 24 s9 25 s10 26 s11 27 t3 28 t4 29 t5 30 t6 31} {
+        echo "  $name [absreg [expr {0x1000 + $regno}]]"
     }
     dmi_wr 0x10 0x40000001
     for {set i 0} {$i < 100} {incr i} { set st [dmi_rd 0x11]; if {($st >> 17) & 1} break }
@@ -72,8 +78,9 @@ if {([dmi_rd 0x10] & 1) == 0} { dmi_wr 0x10 1; echo "dmactive set" }
 echo [format "sbcs 0x%08x" [dmi_rd 0x38]]
 set WATCH_S [expr {[info exists ::env(WATCH_S)] ? $::env(WATCH_S) : 0}]
 if {$WATCH_S == 0} { snapshot; shutdown }
+set REARM [expr {[info exists ::env(REARM)] ? $::env(REARM) : 0}]
 set end [expr {[clock seconds] + $WATCH_S}]
-set jl -1; set still 0; set after -1; set armed 0   ;# armed once jiffies has moved (Linux running)
+set jl -1; set still 0; set after -1; set armed [expr {[info exists ::env(ARMED)] ? $::env(ARMED) : 0}]   ;# armed once jiffies has moved (Linux running)
 while {[clock seconds] < $end} {
     set t [sb_rd64 0x0200bff8]; set j [sb_rd64 0x81008980]
     echo [format "%s  mtime %.3f s  jiffies 0x%x" [clock format [clock seconds] -format %H:%M:%S] [expr {$t / 500000.0}] $j]
@@ -84,7 +91,10 @@ while {[clock seconds] < $end} {
         snapshot
         set after [expr {[clock seconds] + 20}]
     }
-    if {$after > 0 && [clock seconds] > $after} break
+    if {$after > 0 && [clock seconds] > $after} {
+        if {!$REARM} break
+        echo "re-armed"; set after -1; set still 0   ;# a freeze already on is caught 5 s later
+    }
     sleep 1000
 }
 shutdown
