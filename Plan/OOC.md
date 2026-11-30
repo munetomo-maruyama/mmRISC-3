@@ -6955,3 +6955,13 @@ across the stages (+420 LUTs in the core) and the placement with it; at 94.5 % o
 about ±0.8 ns, so 29.111 was a good draw. The bitstream (md5 `fc3d9026...`) not loaded. Choices: a diagnostic board run
 with it (not for gate S3); Vivado again with another placement directive; for a margin that does not depend on the
 draw, a shorter next-PC loop in the front end (a CoreMark change to be measured).
+
+### 29.125 Synthesis for routability: `build3` for the fifth run (2026-11-30)
+
+29.110's measures against congestion were implementation only; synthesis ran `-directive default`.
+`LitexSystem/scripts/build_soc.sh` now passes `--vivado-synth-directive` (`SYNTH_DIR`; `CPU=mmrisc3` default
+`AlternateRoutability`: fewer MUXF7/F8, CARRY4; 29.124's design has 3,547 / 1,029 / 2,700; mmRISC-2 `default`).
+`build3` regenerated with `SOURCE_DATE_EPOCH` at the BIOS's last build: the tcl differs in the `synth_design` line
+only; the Verilog is the same code, the BIOS and the `.xdc` byte-identical (`LitexSystem/docs/BRINGUP.md` 47).
+`keep_hierarchy` on the front end not added (29.124's worst path runs through logic synthesis moved into
+`u_icache`); kept for a later run. Next: the author's Vivado run.

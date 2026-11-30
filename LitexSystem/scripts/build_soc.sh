@@ -18,7 +18,8 @@
 #                  (CPU=mmrisc, the default: mmRISC-2 into LitexSystem/build/);
 #                  for mmrisc3 Vivado's opt / place / route directives Explore /
 #                  AltSpreadLogic_high / AggressiveExplore (BRINGUP 30), changed
-#                  by OPT_DIR / PLACE_DIR / ROUTE_DIR (mmrisc: default)
+#                  by OPT_DIR / PLACE_DIR / ROUTE_DIR (mmrisc: default); synthesis
+#                  AlternateRoutability (BRINGUP 47), changed by SYNTH_DIR
 #
 # What comes out, in LitexSystem/build/ (not in git):
 #   gateware/digilent_nexys_video.v / .xdc / .tcl  the SoC and its Vivado script
@@ -60,10 +61,14 @@ VENV="$LITEX_HOME/.venv"
 CPU=${CPU:-mmrisc}
 case "$CPU" in
     mmrisc)  BUILD="$LITEX_SYSTEM/build"
+             SYNTH_DIR=${SYNTH_DIR:-default}
              OPT_DIR=${OPT_DIR:-default}; PLACE_DIR=${PLACE_DIR:-default}; ROUTE_DIR=${ROUTE_DIR:-default} ;;
     mmrisc3) BUILD="$LITEX_SYSTEM/build3"
              # step 2.6's second run lost 1.2 ns to the router's congestion
              # (slices 92 %, BRINGUP 30): spread the placement, harder routing
+             # the fourth run missed by 0.553 ns with congestion as the third's
+             # (BRINGUP 46): synthesis for routability too (fewer MUXF7/F8, CARRY4)
+             SYNTH_DIR=${SYNTH_DIR:-AlternateRoutability}
              OPT_DIR=${OPT_DIR:-Explore}
              PLACE_DIR=${PLACE_DIR:-AltSpreadLogic_high}
              ROUTE_DIR=${ROUTE_DIR:-AggressiveExplore} ;;
@@ -87,6 +92,7 @@ python3 "$HERE/nexys_video_target.py" \
     --remote-ip "${REMOTE_IP:-192.168.0.42}" \
     --cpu-jtag pmoda \
     --l2-size 0 \
+    --vivado-synth-directive "$SYNTH_DIR" \
     --vivado-opt-directive "$OPT_DIR" \
     --vivado-place-directive "$PLACE_DIR" \
     --vivado-post-place-phys-opt-directive AggressiveExplore \

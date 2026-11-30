@@ -1493,3 +1493,25 @@ The author ran `build3` (Vivado 2025.1, Explore / AltSpreadLogic_high / Aggressi
 - In the long run, shorten the front end's next-PC loop, so that the margin does not depend on the draw. This is a change in the front end's timing; CoreMark must be checked again.
 
 Reports kept outside the repository (the scratchpad's `gw4`), as section 32's are in `gw3`.
+
+## 47. Synthesis for routability: `build3` prepared for the fifth run (2026-11-30)
+
+Up to section 46, the measures against congestion were all in implementation (section 30's directives: opt `Explore`, place `AltSpreadLogic_high`, route and both phys_opt `AggressiveExplore`) and the RTL (`CPU_L2`'s R channel from registers). Synthesis ran with `-directive default`. Section 46's run hit the same congestion as section 32's (16x16 regions north and east, peaks of 90–93 %, Route 35-447 in both).
+
+**The change**:
+- `LitexSystem/scripts/build_soc.sh` passes LiteX's `--vivado-synth-directive`, set by `SYNTH_DIR`.
+- For `CPU=mmrisc3` the default is `AlternateRoutability`: synthesis uses fewer MUXF7/F8 and CARRY4 cells to ease routing. Section 46's placed design has 3,547 MUXF7, 1,029 MUXF8 and 2,700 CARRY4.
+- mmRISC-2's build stays `default`.
+
+**`build3` regenerated**, with `SOURCE_DATE_EPOCH` set to the BIOS's previous build time:
+- The tcl differs from section 46's in one line only: `synth_design -directive AlternateRoutability`.
+- The SoC's Verilog is the same code. Only its header changed (the date and the order of the hierarchy comment).
+- The `.xdc`, `build_nexys_video.bat`, the BIOS (`bios.bin`, the ROM's and SRAM's init) are byte-identical.
+- The identifier string's time changed (`mem.init`).
+- The RTL is section 45's (`uc_hold`), read from the repository.
+
+**One change at a time**: `keep_hierarchy` on the front end is not added. Section 46's worst path runs through logic synthesis had moved into `u_icache`'s hierarchy, so keeping hierarchy could make that path longer. It stays for a later run, if this one does not close.
+
+Section 46's bitstream (−0.553 ns) is kept outside the repository (the scratchpad's `gw4`), for a diagnostic board run if wanted. `build3/gateware`'s copy is overwritten by the next run.
+
+**Next**: the author's run, `LitexSystem\build3\gateware\build_nexys_video.bat` as before.

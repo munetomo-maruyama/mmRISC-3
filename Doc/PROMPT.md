@@ -14542,3 +14542,76 @@ Will you run Vivado ("Will run it"), or shall I first go on trying to reproduce 
 ```text
 I ran Vivado.
 ```
+
+<!-- answer -->**Claude Code's answer**
+
+I checked the Vivado results. **Routing finished, but the CPU clock (50 MHz) misses timing by 0.553 ns.** 175 endpoints fail (TNS −33.430 ns); last time it met with WNS +0.218 ns. The bitstream was written, but I have not loaded it on the board.
+
+**The failing paths are not the fix's**
+- All ten reported paths are the front end's loop that decides the next PC (fetch decoder → the I$'s answer → predecode → micro-BTB).
+- 18–21 logic levels, about 82 % of the delay in routing.
+- The same family as last time's worst path (+0.218 ns).
+- `uc_hold` added two flip-flops and a few LUTs, and its path is not among the failing ones.
+
+**Why it got 0.77 ns worse than last time**
+- The change is a few gates, but synthesis moved logic across the stage boundaries: +420 LUTs in the core overall.
+- So the placement changed a lot. Right after placement it was −1.377 ns this time against +0.339 ns last time.
+- At 94.5 % of the slices both runs hit routing congestion. The result spreads by about ±0.8 ns, and I think last time's +0.218 ns was a good draw.
+
+**If this bitstream is used**
+- The miss is at the worst condition (highest temperature, lowest voltage), so on a board at room temperature it usually works.
+- But it cannot be used for gate S3, and if a fault shows up with it, timing and logic cannot be told apart.
+
+Recorded in `LitexSystem/docs/BRINGUP.md` section 46 and `Plan/OOC.md` 29.124 (both with Japanese versions) and STRATEGY. Pushed to dev (b93f201), no file under Ref/. The reports are kept in the scratchpad's `gw4`.
+
+**Candidate ways on**
+1. **Try the board with this bitstream**: go ahead, as a diagnostic, with checking that the fix stops the console from freezing and with watching for the stuck load.
+2. **Run Vivado again**: change the placement directive for a bitstream that meets timing (about 3.5 hours). If chosen, I prepare `build3`'s settings.
+
+A margin that does not depend on the draw needs a shorter next-PC loop in the front end, the root measure. But CoreMark must be measured again, so I see it as a later task.
+
+Try the board with this bitstream ("Board run now"), or run Vivado again first ("Rerun Vivado")?
+<!-- /answer -->
+
+## 360. 2026-11-30 17:15:43 JST
+
+```text
+In the current synthesis, did we put in measures against routing congestion?
+```
+
+<!-- answer -->**Claude Code's answer**
+
+They are in, **but only in the placement and routing steps; nothing is in the synthesis step.** This run also used those settings as they were.
+
+**The measures in** (29.110, from the run that last met timing)
+- Actually in `build3`'s tcl:
+  - `opt_design -directive Explore`
+  - `place_design -directive AltSpreadLogic_high` (spreads logic to reduce congestion)
+  - `route_design -directive AggressiveExplore`
+  - `phys_opt_design -directive AggressiveExplore` (twice: after placement and after routing)
+- In the RTL, the L2's R channel comes out of registers (cutting the source of long routes).
+
+**The measures not in**
+- Synthesis is still `synth_design -directive default`. The congestion-oriented `AlternateRoutability` (fewer MUXF7/F8 and CARRYs) is not used. After this run's placement there are 3,547 MUXF7 and 1,029 MUXF8.
+- No constraints placing logic in given regions (pblocks), and no keeping of hierarchy (`keep_hierarchy`). Synthesis "moving logic across stages for a change of a few gates" this time is because the latter is missing.
+
+**How bad the congestion is**
+- About the same as last time: north and east in 16x16 regions, routing peaks of 90–93 %. Both runs gave the warning that the router put finishing the routing ahead of timing because of congestion (Route 35-447).
+- This run got worse not because congestion grew, but because the front end's loop was placed badly. The failing path has a 3.08 ns route crossing 67 columns of the chip and a 2.17 ns one.
+- `AltSpreadLogic_high` reduces congestion by spreading logic, which can also stretch loops like this one that should stay compact.
+
+**What can be tried next**
+- LiteX has `--vivado-synth-directive`, but `build_soc.sh` does not pass it yet.
+- Adding `SYNTH_DIR`, setting synthesis to `AlternateRoutability`, and regenerating `build3` is the synthesis-side measure not yet tried.
+- Adding `keep_hierarchy` to the front end as well may damp swings across stages like this one, at the cost of less room to optimize.
+
+This turn's only change is the addition to `Doc/PROMPT.md`, not committed yet.
+
+Shall I add the synthesis-side measure and prepare `build3` for a rerun ("Yes, prepare it"), or try the board with the current bitstream first ("Board run first")?
+<!-- /answer -->
+
+## 361. 2026-11-30 17:18:41 JST
+
+```text
+Yes, prepare it
+```

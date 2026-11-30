@@ -1069,3 +1069,25 @@ ROBの先頭が止まっていたのは最長でも約1,120サイクルでした
 - 長期的には、余裕が引きに左右されないよう、フロントエンドの次PCのループを短くする。フロントエンドのタイミングが変わるので、CoreMarkを測り直す必要があります。
 
 レポートはリポジトリの外(スクラッチパッドの`gw4`)に保存しました。32節のものは`gw3`にあります。
+
+## 47. 配線しやすさを狙った合成: 5回目の実行のための`build3`(2026-11-30)
+
+46節までの混雑対策は、すべて実装の工程(30節のディレクティブ: optは`Explore`、placeは`AltSpreadLogic_high`、routeと2回のphys_optは`AggressiveExplore`)とRTL(`CPU_L2`のRチャネルをレジスタから出す)でした。合成は`-directive default`のままでした。46節の実行は32節と同じ混雑に当たっています(北と東で16x16の領域、ピーク90〜93 %、どちらもRoute 35-447)。
+
+**変更**:
+- `LitexSystem/scripts/build_soc.sh`がLiteXの`--vivado-synth-directive`を渡すようにし、`SYNTH_DIR`で設定できるようにしました。
+- `CPU=mmrisc3`の既定値は`AlternateRoutability`です。合成がMUXF7/F8とCARRY4を減らし、配線を楽にします。46節の配置後の設計には、MUXF7が3,547個、MUXF8が1,029個、CARRY4が2,700個あります。
+- mmRISC-2のビルドは`default`のままです。
+
+**`build3`を作り直しました**。`SOURCE_DATE_EPOCH`はBIOSの前回のビルド時刻にしています:
+- tclは46節のものと1行だけ違います: `synth_design -directive AlternateRoutability`。
+- SoCのVerilogはコードとして同じです。変わったのはヘッダ(日時と階層のコメントの順序)だけです。
+- `.xdc`、`build_nexys_video.bat`、BIOS(`bios.bin`、ROMとSRAMのinit)はバイト単位で同一です。
+- 識別文字列の時刻が変わりました(`mem.init`)。
+- RTLは45節のもの(`uc_hold`)で、リポジトリから読みます。
+
+**変更は1つずつ**: フロントエンドへの`keep_hierarchy`は入れていません。46節の最悪パスは、合成が`u_icache`の階層に移した論理を通っているので、階層を保つとそのパスが長くなるおそれがあります。今回で満たせなかった場合の次の手として残します。
+
+46節のビットストリーム(−0.553 ns)はリポジトリの外(スクラッチパッドの`gw4`)に保存しました。必要なら診断用のボード実行に使えます。`build3/gateware`にあるものは次の実行で上書きされます。
+
+**次**: 作者による実行。これまでと同じく`LitexSystem\build3\gateware\build_nexys_video.bat`です。
