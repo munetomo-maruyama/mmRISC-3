@@ -7020,3 +7020,20 @@ MUXF7 / MUXF8 / CARRY4 96 / 24 / 2,391. `OOO_REC` placed: 289 LUTs, 711 FFs, 1 R
 paths among the worst. Worst: `OOO_FDEC2`'s `c_v` → `OOO_FBUF3`'s `hj` reset (+0.314, 29.124's family), an IQ valid →
 `OOO_CTRL`'s `ns_busy` (+0.484), `c_v` → `OOO_UBTB2`'s `pc_q` (+0.497). Bitstream md5 `6b596648...`. Next: the board with
 `ARMED=1 REARM=1 hang_dpc.tcl` and `rec_decode.py`.
+
+### 29.130 The recorder on the board: a walk's ask lost after a flush (2026-12-01)
+
+`LitexSystem/docs/BRINGUP.md` 52. 29.129's bitstream, the 120-minute stress test with `hang_dpc.tcl` (`ARMED=1 REARM=1`):
+87 recorder freezes in 81 minutes (38 ended by themselves, 48 by a halt); the 87th, at 22:07:54, never: the halts
+failed until the watch ended (a non-speculative load at the head: `OOO_TRAP` waits for `ns_busy`). Every dump the same:
+the oldest load waits after a walk asked (history `walk` 1, `answered` 0), `OOO_PTW` and `OOO_DMISS2` idle; in the 86
+fresh rings a `flush_all` (a missed load's replay at its commit), then 18 cycles later on average (at most 46) the load,
+fetched again, asks for the walk, and no walk's end follows. The cause: an ask while the walker is busy is dropped and
+waits for an event, but only an answer (`tlb_done`) was one; a cancelled walk whose read is out waits in `S_DROP` and
+goes idle with none. The fix: `OOO_PTW`'s `ended` (a flip-flop: idle again with no answer), ORed into `OOO_LSU4`'s
+`tlb_done` (only an event there). `OOO_REC`'s MCYC follows the moves while frozen (`mlive`); `hang_dpc.tcl` says when a
+halt fails; `rec_decode.py` `-s` / `-d K`. `tb_STRESS` checks the event after a dropped ask (HEAD's RTL fails in every
+seed tried within 830k cycles, `PROG=vm` and the new `PROG=walk`: other events always rescued it in the bench); `tb_ptw`
+checks `ended`. Regression all PASS: lint as HEAD, `run_core` 14 sets 3,277 runs, every state at zero 7 of 7 sets
+identical, CoreMark windows unchanged, Linux's boot, `SIM/STRESS` vm / m / walk (111,574 walk ends after a drop, none
+without an event), `SIM/TOP`, OpenOCD, `SIM/L2`, the BIOS's cycle as HEAD's. Next: the seventh Vivado run (`build3` reads the RTL by path), then the board.

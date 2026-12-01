@@ -273,7 +273,7 @@ br-11.elf                    PASS  exit 0  8328 insns  8328 uops  9246 cycles  I
 br-12.elf                    PASS  exit 0  9275 insns  9275 uops  10655 cycles  IPC 0.870
 br-13.elf                    PASS  exit 0  8422 insns  8422 uops  9780 cycles  IPC 0.861
 br-14.elf                    PASS  exit 0  11617 insns  11617 uops  11396 cycles  IPC 1.019
-br-15.elf                    PASS  exit 0  11891 insns  11891 uops  10953 cycles  IPC 1.086
+br-15.elf                    PASS  exit 0  11891 insns  11891 uops  10799 cycles  IPC 1.101
 br-16.elf                    PASS  exit 0  5759 insns  5759 uops  6646 cycles  IPC 0.867
 br-17.elf                    PASS  exit 0  17479 insns  17479 uops  16392 cycles  IPC 1.066
 br-18.elf                    PASS  exit 0  6751 insns  6751 uops  9575 cycles  IPC 0.705
@@ -422,9 +422,9 @@ br-13.elf                    PASS  exit 0  8422 insns  8422 uops  7631 cycles  I
 br-14.elf                    PASS  exit 0  11617 insns  11617 uops  9548 cycles  IPC 1.217
     PMU: slots 29.1 % retiring, 33.7 % bad speculation, 31.2 % front end, 6.0 % back end (ROB 10, queues 688, LQ / SQ 0, registers 50, checkpoints 60 cycles); head waits 0 memory 2002 other, ROB empty 2371; walks 0 fetch 0 LSU; fills I$ 0 D$ 0; L2 0 reads 0 misses
     350 restores (mispredicted branches and jalr), 0 replays, I$ 0 / 10932 missed, D$ 0 lines filled (0 asked by loads, 0 by stores), 0 evicted, uncached 0 reads 0 writes
-br-15.elf                    PASS  exit 0  11891 insns  11891 uops  9441 cycles  IPC 1.260
-    PMU: slots 29.9 % retiring, 24.9 % bad speculation, 34.0 % front end, 11.2 % back end (ROB 0, queues 777, LQ / SQ 0, registers 7, checkpoints 1179 cycles); head waits 0 memory 1561 other, ROB empty 1781; walks 0 fetch 0 LSU; fills I$ 0 D$ 0; L2 0 reads 0 misses
-    268 restores (mispredicted branches and jalr), 0 replays, I$ 0 / 10208 missed, D$ 0 lines filled (0 asked by loads, 0 by stores), 0 evicted, uncached 0 reads 0 writes
+br-15.elf                    PASS  exit 0  11891 insns  11891 uops  9426 cycles  IPC 1.262
+    PMU: slots 30.0 % retiring, 24.8 % bad speculation, 34.0 % front end, 11.2 % back end (ROB 0, queues 773, LQ / SQ 0, registers 7, checkpoints 1177 cycles); head waits 0 memory 1555 other, ROB empty 1770; walks 0 fetch 0 LSU; fills I$ 0 D$ 0; L2 0 reads 0 misses
+    268 restores (mispredicted branches and jalr), 0 replays, I$ 0 / 10193 missed, D$ 0 lines filled (0 asked by loads, 0 by stores), 0 evicted, uncached 0 reads 0 writes
 br-16.elf                    PASS  exit 0  5759 insns  5759 uops  5640 cycles  IPC 1.021
     PMU: slots 25.3 % retiring, 31.4 % bad speculation, 38.8 % front end, 4.5 % back end (ROB 6, queues 414, LQ / SQ 0, registers 11, checkpoints 0 cycles); head waits 0 memory 1199 other, ROB empty 1487; walks 0 fetch 0 LSU; fills I$ 0 D$ 0; L2 0 reads 0 misses
     228 restores (mispredicted branches and jalr), 0 replays, I$ 0 / 7778 missed, D$ 0 lines filled (0 asked by loads, 0 by stores), 0 evicted, uncached 0 reads 0 writes
@@ -561,7 +561,7 @@ ls-20.elf                    PASS  exit 0  4920 insns  4920 uops  9979 cycles  I
     PMU: slots 15.3 % retiring, 20.1 % bad speculation, 21.5 % front end, 43.2 % back end (ROB 647, queues 61, LQ / SQ 4943, registers 7, checkpoints 17 cycles); head waits 3662 memory 725 other, ROB empty 3054; walks 0 fetch 0 LSU; fills I$ 0 D$ 275; L2 0 reads 0 misses
     114 restores (mispredicted branches and jalr), 94 replays, I$ 0 / 7579 missed, D$ 275 lines filled (232 asked by loads, 259 by stores), 0 evicted, uncached 0 reads 0 writes
 tb_core: 80 files, 0 failures: PASS
-htif.elf                     PASS  exit 0  210 insns  210 uops  1576 cycles  IPC 0.133
+htif.elf                     PASS  exit 0  210 insns  210 uops  1570 cycles  IPC 0.134
 rv64uc-rvc.elf               PASS  exit 0  255 insns  255 uops  747 cycles  IPC 0.341
 rv64ui-add.elf               PASS  exit 0  464 insns  464 uops  988 cycles  IPC 0.470
 rv64ui-addi.elf              PASS  exit 0  239 insns  239 uops  550 cycles  IPC 0.435
@@ -815,39 +815,39 @@ alu-19.elf                   PASS  exit 0  643 insns  643 uops  3057 cycles  IPC
 alu-20.elf                   PASS  exit 0  645 insns  645 uops  3059 cycles  IPC 0.211
     PMU: slots 15.0 % retiring, 0.0 % bad speculation, 85.0 % front end, 0.0 % back end (ROB 0, queues 0, LQ / SQ 0, registers 0, checkpoints 0 cycles); head waits 0 memory 114 other, ROB empty 2692; walks 0 fetch 0 LSU; fills I$ 38 D$ 0; L2 38 reads 38 misses
     0 restores (mispredicted branches and jalr), 0 replays, I$ 38 / 3065 missed, memory 38 line reads 0 line writes, uncached 0 reads 0 writes
-br-1.elf                     PASS  exit 0  7374 insns  7374 uops  11398 cycles  IPC 0.647
-    PMU: slots 18.0 % retiring, 24.6 % bad speculation, 54.0 % front end, 3.5 % back end (ROB 1, queues 498, LQ / SQ 0, registers 1, checkpoints 48 cycles); head waits 0 memory 1623 other, ROB empty 5928; walks 0 fetch 0 LSU; fills I$ 132 D$ 0; L2 132 reads 132 misses
-    247 restores (mispredicted branches and jalr), 0 replays, I$ 132 / 8104 missed, memory 132 line reads 0 line writes, uncached 0 reads 0 writes
-br-2.elf                     PASS  exit 0  12369 insns  12369 uops  14573 cycles  IPC 0.849
-    PMU: slots 21.9 % retiring, 27.6 % bad speculation, 43.4 % front end, 7.2 % back end (ROB 3, queues 1260, LQ / SQ 0, registers 10, checkpoints 39 cycles); head waits 0 memory 2016 other, ROB empty 6383; walks 0 fetch 0 LSU; fills I$ 139 D$ 0; L2 139 reads 139 misses
-    317 restores (mispredicted branches and jalr), 0 replays, I$ 139 / 9863 missed, memory 139 line reads 0 line writes, uncached 0 reads 0 writes
-br-3.elf                     PASS  exit 0  17656 insns  17656 uops  22660 cycles  IPC 0.779
-    PMU: slots 20.1 % retiring, 39.9 % bad speculation, 35.5 % front end, 4.5 % back end (ROB 3, queues 1136, LQ / SQ 0, registers 15, checkpoints 50 cycles); head waits 0 memory 3781 other, ROB empty 9611; walks 0 fetch 0 LSU; fills I$ 177 D$ 0; L2 177 reads 177 misses
-    697 restores (mispredicted branches and jalr), 0 replays, I$ 177 / 16840 missed, memory 177 line reads 0 line writes, uncached 0 reads 0 writes
+br-1.elf                     PASS  exit 0  7374 insns  7374 uops  11511 cycles  IPC 0.641
+    PMU: slots 17.9 % retiring, 25.1 % bad speculation, 53.6 % front end, 3.5 % back end (ROB 1, queues 498, LQ / SQ 0, registers 1, checkpoints 48 cycles); head waits 0 memory 1620 other, ROB empty 6044; walks 0 fetch 0 LSU; fills I$ 131 D$ 0; L2 131 reads 131 misses
+    247 restores (mispredicted branches and jalr), 0 replays, I$ 131 / 8104 missed, memory 131 line reads 0 line writes, uncached 0 reads 0 writes
+br-2.elf                     PASS  exit 0  12369 insns  12369 uops  14574 cycles  IPC 0.849
+    PMU: slots 21.9 % retiring, 27.5 % bad speculation, 43.5 % front end, 7.2 % back end (ROB 3, queues 1260, LQ / SQ 0, registers 10, checkpoints 39 cycles); head waits 0 memory 2016 other, ROB empty 6384; walks 0 fetch 0 LSU; fills I$ 138 D$ 0; L2 138 reads 138 misses
+    317 restores (mispredicted branches and jalr), 0 replays, I$ 138 / 9864 missed, memory 138 line reads 0 line writes, uncached 0 reads 0 writes
+br-3.elf                     PASS  exit 0  17656 insns  17656 uops  22646 cycles  IPC 0.780
+    PMU: slots 20.1 % retiring, 39.7 % bad speculation, 35.6 % front end, 4.5 % back end (ROB 3, queues 1136, LQ / SQ 0, registers 15, checkpoints 51 cycles); head waits 0 memory 3767 other, ROB empty 9610; walks 0 fetch 0 LSU; fills I$ 178 D$ 0; L2 178 reads 178 misses
+    695 restores (mispredicted branches and jalr), 0 replays, I$ 178 / 16796 missed, memory 178 line reads 0 line writes, uncached 0 reads 0 writes
 br-4.elf                     PASS  exit 0  11590 insns  11590 uops  13471 cycles  IPC 0.860
     PMU: slots 22.1 % retiring, 21.2 % bad speculation, 42.8 % front end, 13.8 % back end (ROB 0, queues 2286, LQ / SQ 0, registers 23, checkpoints 11 cycles); head waits 0 memory 1419 other, ROB empty 5650; walks 0 fetch 0 LSU; fills I$ 131 D$ 0; L2 131 reads 131 misses
     209 restores (mispredicted branches and jalr), 0 replays, I$ 131 / 8227 missed, memory 131 line reads 0 line writes, uncached 0 reads 0 writes
 br-5.elf                     PASS  exit 0  11685 insns  11685 uops  15260 cycles  IPC 0.766
     PMU: slots 20.1 % retiring, 28.3 % bad speculation, 47.2 % front end, 4.3 % back end (ROB 4, queues 501, LQ / SQ 0, registers 32, checkpoints 683 cycles); head waits 0 memory 2154 other, ROB empty 6749; walks 0 fetch 0 LSU; fills I$ 140 D$ 0; L2 140 reads 140 misses
     356 restores (mispredicted branches and jalr), 0 replays, I$ 140 / 11288 missed, memory 140 line reads 0 line writes, uncached 0 reads 0 writes
-br-6.elf                     PASS  exit 0  7787 insns  7787 uops  11468 cycles  IPC 0.679
-    PMU: slots 18.6 % retiring, 24.6 % bad speculation, 51.4 % front end, 5.4 % back end (ROB 0, queues 699, LQ / SQ 0, registers 2, checkpoints 237 cycles); head waits 0 memory 1551 other, ROB empty 5764; walks 0 fetch 0 LSU; fills I$ 142 D$ 0; L2 142 reads 142 misses
-    220 restores (mispredicted branches and jalr), 0 replays, I$ 142 / 7797 missed, memory 142 line reads 0 line writes, uncached 0 reads 0 writes
-br-7.elf                     PASS  exit 0  9257 insns  9257 uops  13247 cycles  IPC 0.699
-    PMU: slots 18.9 % retiring, 23.8 % bad speculation, 53.8 % front end, 3.6 % back end (ROB 2, queues 452, LQ / SQ 0, registers 3, checkpoints 354 cycles); head waits 0 memory 1904 other, ROB empty 6223; walks 0 fetch 0 LSU; fills I$ 143 D$ 0; L2 143 reads 143 misses
-    265 restores (mispredicted branches and jalr), 0 replays, I$ 143 / 9653 missed, memory 143 line reads 0 line writes, uncached 0 reads 0 writes
-br-8.elf                     PASS  exit 0  14086 insns  14086 uops  14626 cycles  IPC 0.963
-    PMU: slots 24.2 % retiring, 22.4 % bad speculation, 38.4 % front end, 15.0 % back end (ROB 0, queues 2638, LQ / SQ 0, registers 5, checkpoints 98 cycles); head waits 0 memory 1676 other, ROB empty 5829; walks 0 fetch 0 LSU; fills I$ 130 D$ 0; L2 130 reads 130 misses
-    240 restores (mispredicted branches and jalr), 0 replays, I$ 130 / 8608 missed, memory 130 line reads 0 line writes, uncached 0 reads 0 writes
-br-9.elf                     PASS  exit 0  10898 insns  10898 uops  13798 cycles  IPC 0.790
-    PMU: slots 20.7 % retiring, 25.1 % bad speculation, 49.3 % front end, 4.9 % back end (ROB 8, queues 832, LQ / SQ 0, registers 0, checkpoints 93 cycles); head waits 0 memory 1973 other, ROB empty 6319; walks 0 fetch 0 LSU; fills I$ 146 D$ 0; L2 146 reads 146 misses
-    281 restores (mispredicted branches and jalr), 0 replays, I$ 146 / 9915 missed, memory 146 line reads 0 line writes, uncached 0 reads 0 writes
-br-10.elf                    PASS  exit 0  10896 insns  10896 uops  14352 cycles  IPC 0.759
-    PMU: slots 20.0 % retiring, 27.6 % bad speculation, 48.3 % front end, 4.1 % back end (ROB 0, queues 718, LQ / SQ 0, registers 8, checkpoints 83 cycles); head waits 0 memory 1974 other, ROB empty 6610; walks 0 fetch 0 LSU; fills I$ 141 D$ 0; L2 141 reads 141 misses
-    330 restores (mispredicted branches and jalr), 0 replays, I$ 141 / 10729 missed, memory 141 line reads 0 line writes, uncached 0 reads 0 writes
-br-11.elf                    PASS  exit 0  8328 insns  8328 uops  12336 cycles  IPC 0.675
-    PMU: slots 18.5 % retiring, 25.7 % bad speculation, 50.8 % front end, 5.0 % back end (ROB 1, queues 755, LQ / SQ 0, registers 1, checkpoints 110 cycles); head waits 0 memory 1749 other, ROB empty 6112; walks 0 fetch 0 LSU; fills I$ 139 D$ 0; L2 139 reads 139 misses
-    247 restores (mispredicted branches and jalr), 0 replays, I$ 139 / 8712 missed, memory 139 line reads 0 line writes, uncached 0 reads 0 writes
+br-6.elf                     PASS  exit 0  7787 insns  7787 uops  11471 cycles  IPC 0.679
+    PMU: slots 18.6 % retiring, 25.0 % bad speculation, 51.0 % front end, 5.4 % back end (ROB 0, queues 699, LQ / SQ 0, registers 2, checkpoints 240 cycles); head waits 0 memory 1547 other, ROB empty 5771; walks 0 fetch 0 LSU; fills I$ 141 D$ 0; L2 141 reads 141 misses
+    220 restores (mispredicted branches and jalr), 0 replays, I$ 141 / 7798 missed, memory 141 line reads 0 line writes, uncached 0 reads 0 writes
+br-7.elf                     PASS  exit 0  9257 insns  9257 uops  13204 cycles  IPC 0.701
+    PMU: slots 18.9 % retiring, 23.6 % bad speculation, 53.9 % front end, 3.6 % back end (ROB 2, queues 452, LQ / SQ 0, registers 3, checkpoints 354 cycles); head waits 0 memory 1906 other, ROB empty 6178; walks 0 fetch 0 LSU; fills I$ 144 D$ 0; L2 144 reads 144 misses
+    265 restores (mispredicted branches and jalr), 0 replays, I$ 144 / 9653 missed, memory 144 line reads 0 line writes, uncached 0 reads 0 writes
+br-8.elf                     PASS  exit 0  14086 insns  14086 uops  14642 cycles  IPC 0.962
+    PMU: slots 24.2 % retiring, 22.2 % bad speculation, 38.6 % front end, 15.0 % back end (ROB 0, queues 2638, LQ / SQ 0, registers 5, checkpoints 98 cycles); head waits 0 memory 1680 other, ROB empty 5841; walks 0 fetch 0 LSU; fills I$ 131 D$ 0; L2 131 reads 131 misses
+    240 restores (mispredicted branches and jalr), 0 replays, I$ 131 / 8606 missed, memory 131 line reads 0 line writes, uncached 0 reads 0 writes
+br-9.elf                     PASS  exit 0  10898 insns  10898 uops  13817 cycles  IPC 0.789
+    PMU: slots 20.7 % retiring, 25.1 % bad speculation, 49.3 % front end, 4.9 % back end (ROB 8, queues 832, LQ / SQ 0, registers 0, checkpoints 93 cycles); head waits 0 memory 1977 other, ROB empty 6333; walks 0 fetch 0 LSU; fills I$ 147 D$ 0; L2 147 reads 147 misses
+    281 restores (mispredicted branches and jalr), 0 replays, I$ 147 / 9915 missed, memory 147 line reads 0 line writes, uncached 0 reads 0 writes
+br-10.elf                    PASS  exit 0  10896 insns  10896 uops  14222 cycles  IPC 0.766
+    PMU: slots 20.2 % retiring, 27.4 % bad speculation, 48.3 % front end, 4.1 % back end (ROB 0, queues 718, LQ / SQ 0, registers 8, checkpoints 83 cycles); head waits 0 memory 1976 other, ROB empty 6478; walks 0 fetch 0 LSU; fills I$ 140 D$ 0; L2 140 reads 140 misses
+    330 restores (mispredicted branches and jalr), 0 replays, I$ 140 / 10734 missed, memory 140 line reads 0 line writes, uncached 0 reads 0 writes
+br-11.elf                    PASS  exit 0  8328 insns  8328 uops  12310 cycles  IPC 0.677
+    PMU: slots 18.5 % retiring, 25.3 % bad speculation, 51.2 % front end, 5.0 % back end (ROB 1, queues 755, LQ / SQ 0, registers 1, checkpoints 110 cycles); head waits 0 memory 1749 other, ROB empty 6086; walks 0 fetch 0 LSU; fills I$ 140 D$ 0; L2 140 reads 140 misses
+    247 restores (mispredicted branches and jalr), 0 replays, I$ 140 / 8712 missed, memory 140 line reads 0 line writes, uncached 0 reads 0 writes
 br-12.elf                    PASS  exit 0  9275 insns  9275 uops  13019 cycles  IPC 0.712
     PMU: slots 19.2 % retiring, 27.1 % bad speculation, 52.5 % front end, 1.3 % back end (ROB 7, queues 207, LQ / SQ 0, registers 1, checkpoints 65 cycles); head waits 0 memory 1898 other, ROB empty 6263; walks 0 fetch 0 LSU; fills I$ 134 D$ 0; L2 134 reads 134 misses
     301 restores (mispredicted branches and jalr), 0 replays, I$ 134 / 10023 missed, memory 134 line reads 0 line writes, uncached 0 reads 0 writes
@@ -863,33 +863,33 @@ br-15.elf                    PASS  exit 0  11891 insns  11891 uops  14061 cycles
 br-16.elf                    PASS  exit 0  5759 insns  5759 uops  9884 cycles  IPC 0.583
     PMU: slots 17.0 % retiring, 29.5 % bad speculation, 50.8 % front end, 2.7 % back end (ROB 6, queues 375, LQ / SQ 0, registers 7, checkpoints 0 cycles); head waits 0 memory 1358 other, ROB empty 5467; walks 0 fetch 0 LSU; fills I$ 117 D$ 0; L2 117 reads 117 misses
     227 restores (mispredicted branches and jalr), 0 replays, I$ 117 / 7294 missed, memory 117 line reads 0 line writes, uncached 0 reads 0 writes
-br-17.elf                    PASS  exit 0  17479 insns  17479 uops  17914 cycles  IPC 0.976
-    PMU: slots 24.5 % retiring, 25.7 % bad speculation, 45.4 % front end, 4.4 % back end (ROB 0, queues 870, LQ / SQ 0, registers 0, checkpoints 341 cycles); head waits 0 memory 2467 other, ROB empty 6922; walks 0 fetch 0 LSU; fills I$ 146 D$ 0; L2 146 reads 146 misses
-    358 restores (mispredicted branches and jalr), 0 replays, I$ 146 / 13790 missed, memory 146 line reads 0 line writes, uncached 0 reads 0 writes
-br-18.elf                    PASS  exit 0  6751 insns  6751 uops  12485 cycles  IPC 0.541
-    PMU: slots 15.7 % retiring, 33.5 % bad speculation, 49.9 % front end, 0.8 % back end (ROB 0, queues 101, LQ / SQ 0, registers 3, checkpoints 110 cycles); head waits 0 memory 1983 other, ROB empty 6719; walks 0 fetch 0 LSU; fills I$ 135 D$ 0; L2 135 reads 135 misses
-    365 restores (mispredicted branches and jalr), 0 replays, I$ 135 / 9440 missed, memory 135 line reads 0 line writes, uncached 0 reads 0 writes
-br-19.elf                    PASS  exit 0  11767 insns  11767 uops  14418 cycles  IPC 0.816
-    PMU: slots 21.2 % retiring, 22.1 % bad speculation, 47.6 % front end, 9.1 % back end (ROB 0, queues 1422, LQ / SQ 0, registers 38, checkpoints 422 cycles); head waits 0 memory 1883 other, ROB empty 6110; walks 0 fetch 0 LSU; fills I$ 138 D$ 0; L2 138 reads 138 misses
-    272 restores (mispredicted branches and jalr), 0 replays, I$ 138 / 9451 missed, memory 138 line reads 0 line writes, uncached 0 reads 0 writes
-br-20.elf                    PASS  exit 0  9089 insns  9089 uops  11983 cycles  IPC 0.758
-    PMU: slots 20.2 % retiring, 28.9 % bad speculation, 49.1 % front end, 1.8 % back end (ROB 0, queues 257, LQ / SQ 0, registers 0, checkpoints 54 cycles); head waits 0 memory 1646 other, ROB empty 6087; walks 0 fetch 0 LSU; fills I$ 136 D$ 0; L2 136 reads 136 misses
-    288 restores (mispredicted branches and jalr), 0 replays, I$ 136 / 8789 missed, memory 136 line reads 0 line writes, uncached 0 reads 0 writes
+br-17.elf                    PASS  exit 0  17479 insns  17479 uops  17917 cycles  IPC 0.976
+    PMU: slots 24.5 % retiring, 25.5 % bad speculation, 45.6 % front end, 4.4 % back end (ROB 0, queues 870, LQ / SQ 0, registers 0, checkpoints 341 cycles); head waits 0 memory 2464 other, ROB empty 6930; walks 0 fetch 0 LSU; fills I$ 145 D$ 0; L2 145 reads 145 misses
+    358 restores (mispredicted branches and jalr), 0 replays, I$ 145 / 13790 missed, memory 145 line reads 0 line writes, uncached 0 reads 0 writes
+br-18.elf                    PASS  exit 0  6751 insns  6751 uops  12275 cycles  IPC 0.550
+    PMU: slots 16.0 % retiring, 33.3 % bad speculation, 49.9 % front end, 0.8 % back end (ROB 0, queues 101, LQ / SQ 0, registers 3, checkpoints 111 cycles); head waits 0 memory 1924 other, ROB empty 6570; walks 0 fetch 0 LSU; fills I$ 134 D$ 0; L2 134 reads 134 misses
+    354 restores (mispredicted branches and jalr), 0 replays, I$ 134 / 9329 missed, memory 134 line reads 0 line writes, uncached 0 reads 0 writes
+br-19.elf                    PASS  exit 0  11767 insns  11767 uops  14330 cycles  IPC 0.821
+    PMU: slots 21.3 % retiring, 22.3 % bad speculation, 47.3 % front end, 9.1 % back end (ROB 0, queues 1422, LQ / SQ 0, registers 38, checkpoints 422 cycles); head waits 0 memory 1879 other, ROB empty 6028; walks 0 fetch 0 LSU; fills I$ 137 D$ 0; L2 137 reads 137 misses
+    272 restores (mispredicted branches and jalr), 0 replays, I$ 137 / 9451 missed, memory 137 line reads 0 line writes, uncached 0 reads 0 writes
+br-20.elf                    PASS  exit 0  9089 insns  9089 uops  11967 cycles  IPC 0.760
+    PMU: slots 20.2 % retiring, 28.9 % bad speculation, 49.1 % front end, 1.8 % back end (ROB 0, queues 257, LQ / SQ 0, registers 0, checkpoints 54 cycles); head waits 0 memory 1644 other, ROB empty 6073; walks 0 fetch 0 LSU; fills I$ 135 D$ 0; L2 135 reads 135 misses
+    288 restores (mispredicted branches and jalr), 0 replays, I$ 135 / 8789 missed, memory 135 line reads 0 line writes, uncached 0 reads 0 writes
 fp-1.elf                     PASS  exit 0  4187 insns  4187 uops  13487 cycles  IPC 0.310
     PMU: slots 10.9 % retiring, 18.7 % bad speculation, 41.0 % front end, 29.4 % back end (ROB 1241, queues 120, LQ / SQ 3611, registers 1, checkpoints 78 cycles); head waits 3914 memory 2202 other, ROB empty 5526; walks 0 fetch 0 LSU; fills I$ 140 D$ 234; L2 374 reads 374 misses
     125 restores (mispredicted branches and jalr), 51 replays, I$ 140 / 6424 missed, memory 374 line reads 0 line writes, uncached 0 reads 0 writes
 fp-2.elf                     PASS  exit 0  9329 insns  9329 uops  16488 cycles  IPC 0.566
     PMU: slots 15.8 % retiring, 18.1 % bad speculation, 32.9 % front end, 33.2 % back end (ROB 1521, queues 1670, LQ / SQ 3426, registers 49, checkpoints 10 cycles); head waits 4361 memory 2447 other, ROB empty 5155; walks 0 fetch 0 LSU; fills I$ 137 D$ 238; L2 375 reads 375 misses
     141 restores (mispredicted branches and jalr), 55 replays, I$ 137 / 7012 missed, memory 375 line reads 0 line writes, uncached 0 reads 0 writes
-fp-3.elf                     PASS  exit 0  12166 insns  12166 uops  25867 cycles  IPC 0.470
-    PMU: slots 13.1 % retiring, 18.7 % bad speculation, 25.1 % front end, 43.0 % back end (ROB 1805, queues 847, LQ / SQ 10011, registers 2, checkpoints 29 cycles); head waits 5523 memory 8604 other, ROB empty 6442; walks 0 fetch 0 LSU; fills I$ 160 D$ 255; L2 415 reads 415 misses
-    177 restores (mispredicted branches and jalr), 149 replays, I$ 160 / 9677 missed, memory 415 line reads 0 line writes, uncached 0 reads 0 writes
+fp-3.elf                     PASS  exit 0  12166 insns  12166 uops  25863 cycles  IPC 0.470
+    PMU: slots 13.1 % retiring, 19.0 % bad speculation, 24.7 % front end, 43.1 % back end (ROB 1678, queues 847, LQ / SQ 10199, registers 2, checkpoints 29 cycles); head waits 5488 memory 8500 other, ROB empty 6586; walks 0 fetch 0 LSU; fills I$ 159 D$ 255; L2 414 reads 414 misses
+    179 restores (mispredicted branches and jalr), 149 replays, I$ 159 / 9721 missed, memory 414 line reads 0 line writes, uncached 0 reads 0 writes
 fp-4.elf                     PASS  exit 0  4899 insns  4899 uops  13941 cycles  IPC 0.351
     PMU: slots 11.7 % retiring, 22.2 % bad speculation, 43.5 % front end, 22.6 % back end (ROB 1158, queues 85, LQ / SQ 3055, registers 8, checkpoints 57 cycles); head waits 3909 memory 2546 other, ROB empty 5329; walks 0 fetch 0 LSU; fills I$ 137 D$ 227; L2 364 reads 364 misses
     162 restores (mispredicted branches and jalr), 68 replays, I$ 137 / 7073 missed, memory 364 line reads 0 line writes, uncached 0 reads 0 writes
-fp-5.elf                     PASS  exit 0  6172 insns  6172 uops  15419 cycles  IPC 0.400
-    PMU: slots 12.5 % retiring, 21.3 % bad speculation, 38.1 % front end, 28.1 % back end (ROB 1454, queues 516, LQ / SQ 3564, registers 1, checkpoints 5 cycles); head waits 4051 memory 2967 other, ROB empty 5579; walks 0 fetch 0 LSU; fills I$ 144 D$ 238; L2 382 reads 382 misses
-    152 restores (mispredicted branches and jalr), 71 replays, I$ 144 / 7447 missed, memory 382 line reads 0 line writes, uncached 0 reads 0 writes
+fp-5.elf                     PASS  exit 0  6172 insns  6172 uops  15356 cycles  IPC 0.402
+    PMU: slots 12.5 % retiring, 21.4 % bad speculation, 38.1 % front end, 28.0 % back end (ROB 1446, queues 516, LQ / SQ 3540, registers 1, checkpoints 5 cycles); head waits 3975 memory 2965 other, ROB empty 5594; walks 0 fetch 0 LSU; fills I$ 143 D$ 238; L2 381 reads 381 misses
+    152 restores (mispredicted branches and jalr), 71 replays, I$ 143 / 7441 missed, memory 381 line reads 0 line writes, uncached 0 reads 0 writes
 fp-6.elf                     PASS  exit 0  4258 insns  4258 uops  14033 cycles  IPC 0.303
     PMU: slots 10.7 % retiring, 22.0 % bad speculation, 43.3 % front end, 24.0 % back end (ROB 2364, queues 39, LQ / SQ 2446, registers 135, checkpoints 0 cycles); head waits 4516 memory 2551 other, ROB empty 5071; walks 0 fetch 0 LSU; fills I$ 131 D$ 223; L2 354 reads 354 misses
     138 restores (mispredicted branches and jalr), 75 replays, I$ 131 / 6542 missed, memory 354 line reads 0 line writes, uncached 0 reads 0 writes
@@ -908,15 +908,15 @@ fp-10.elf                    PASS  exit 0  9662 insns  9662 uops  17266 cycles  
 fp-11.elf                    PASS  exit 0  10275 insns  10275 uops  19137 cycles  IPC 0.537
     PMU: slots 15.0 % retiring, 22.2 % bad speculation, 32.3 % front end, 30.6 % back end (ROB 1069, queues 97, LQ / SQ 5634, registers 137, checkpoints 5 cycles); head waits 4247 memory 3679 other, ROB empty 6797; walks 0 fetch 0 LSU; fills I$ 160 D$ 273; L2 433 reads 433 misses
     212 restores (mispredicted branches and jalr), 87 replays, I$ 160 / 8761 missed, memory 433 line reads 0 line writes, uncached 0 reads 0 writes
-fp-12.elf                    PASS  exit 0  9705 insns  9705 uops  21018 cycles  IPC 0.462
-    PMU: slots 13.2 % retiring, 27.2 % bad speculation, 29.5 % front end, 30.0 % back end (ROB 3158, queues 472, LQ / SQ 3818, registers 196, checkpoints 22 cycles); head waits 4683 memory 5108 other, ROB empty 6901; walks 0 fetch 0 LSU; fills I$ 156 D$ 249; L2 405 reads 405 misses
-    234 restores (mispredicted branches and jalr), 146 replays, I$ 156 / 10255 missed, memory 405 line reads 0 line writes, uncached 0 reads 0 writes
-fp-13.elf                    PASS  exit 0  5200 insns  5200 uops  16638 cycles  IPC 0.313
-    PMU: slots 10.5 % retiring, 21.1 % bad speculation, 34.7 % front end, 33.7 % back end (ROB 2631, queues 162, LQ / SQ 4206, registers 12, checkpoints 2 cycles); head waits 5512 memory 3113 other, ROB empty 5731; walks 0 fetch 0 LSU; fills I$ 157 D$ 267; L2 424 reads 424 misses
-    129 restores (mispredicted branches and jalr), 106 replays, I$ 157 / 7345 missed, memory 424 line reads 0 line writes, uncached 0 reads 0 writes
-fp-14.elf                    PASS  exit 0  13550 insns  13550 uops  21540 cycles  IPC 0.629
-    PMU: slots 16.9 % retiring, 19.8 % bad speculation, 33.2 % front end, 30.1 % back end (ROB 716, queues 1233, LQ / SQ 5502, registers 248, checkpoints 15 cycles); head waits 3855 memory 3596 other, ROB empty 7239; walks 0 fetch 0 LSU; fills I$ 164 D$ 261; L2 425 reads 425 misses
-    134 restores (mispredicted branches and jalr), 140 replays, I$ 164 / 9232 missed, memory 425 line reads 0 line writes, uncached 0 reads 0 writes
+fp-12.elf                    PASS  exit 0  9705 insns  9705 uops  21048 cycles  IPC 0.461
+    PMU: slots 13.2 % retiring, 27.0 % bad speculation, 29.4 % front end, 30.4 % back end (ROB 3125, queues 484, LQ / SQ 3900, registers 235, checkpoints 22 cycles); head waits 4693 memory 5110 other, ROB empty 6926; walks 0 fetch 0 LSU; fills I$ 157 D$ 249; L2 406 reads 406 misses
+    234 restores (mispredicted branches and jalr), 146 replays, I$ 157 / 10247 missed, memory 406 line reads 0 line writes, uncached 0 reads 0 writes
+fp-13.elf                    PASS  exit 0  5200 insns  5200 uops  16739 cycles  IPC 0.311
+    PMU: slots 10.4 % retiring, 20.7 % bad speculation, 34.5 % front end, 34.4 % back end (ROB 2737, queues 161, LQ / SQ 4236, registers 12, checkpoints 2 cycles); head waits 5683 memory 3078 other, ROB empty 5703; walks 0 fetch 0 LSU; fills I$ 156 D$ 267; L2 423 reads 423 misses
+    128 restores (mispredicted branches and jalr), 105 replays, I$ 156 / 7335 missed, memory 423 line reads 0 line writes, uncached 0 reads 0 writes
+fp-14.elf                    PASS  exit 0  13550 insns  13550 uops  21517 cycles  IPC 0.630
+    PMU: slots 16.9 % retiring, 19.7 % bad speculation, 33.1 % front end, 30.3 % back end (ROB 715, queues 1235, LQ / SQ 5534, registers 248, checkpoints 15 cycles); head waits 3849 memory 3611 other, ROB empty 7197; walks 0 fetch 0 LSU; fills I$ 163 D$ 261; L2 424 reads 424 misses
+    135 restores (mispredicted branches and jalr), 141 replays, I$ 163 / 9272 missed, memory 424 line reads 0 line writes, uncached 0 reads 0 writes
 fp-15.elf                    PASS  exit 0  2898 insns  2898 uops  12705 cycles  IPC 0.228
     PMU: slots 9.4 % retiring, 21.0 % bad speculation, 40.1 % front end, 29.5 % back end (ROB 1010, queues 19, LQ / SQ 3682, registers 22, checkpoints 2 cycles); head waits 4222 memory 1895 other, ROB empty 5092; walks 0 fetch 0 LSU; fills I$ 138 D$ 221; L2 359 reads 359 misses
     96 restores (mispredicted branches and jalr), 61 replays, I$ 138 / 5712 missed, memory 359 line reads 0 line writes, uncached 0 reads 0 writes
@@ -929,72 +929,72 @@ fp-17.elf                    PASS  exit 0  11755 insns  11755 uops  27516 cycles
 fp-18.elf                    PASS  exit 0  4155 insns  4155 uops  13150 cycles  IPC 0.316
     PMU: slots 11.1 % retiring, 21.3 % bad speculation, 44.2 % front end, 23.4 % back end (ROB 2475, queues 82, LQ / SQ 1825, registers 22, checkpoints 55 cycles); head waits 3585 memory 2910 other, ROB empty 4844; walks 0 fetch 0 LSU; fills I$ 141 D$ 191; L2 332 reads 332 misses
     114 restores (mispredicted branches and jalr), 56 replays, I$ 141 / 5948 missed, memory 332 line reads 0 line writes, uncached 0 reads 0 writes
-fp-19.elf                    PASS  exit 0  2914 insns  2914 uops  12856 cycles  IPC 0.227
-    PMU: slots 9.3 % retiring, 16.8 % bad speculation, 42.2 % front end, 31.6 % back end (ROB 1776, queues 141, LQ / SQ 3735, registers 2, checkpoints 0 cycles); head waits 4139 memory 2167 other, ROB empty 5168; walks 0 fetch 0 LSU; fills I$ 128 D$ 242; L2 370 reads 370 misses
-    67 restores (mispredicted branches and jalr), 73 replays, I$ 128 / 5248 missed, memory 370 line reads 0 line writes, uncached 0 reads 0 writes
-fp-20.elf                    PASS  exit 0  2377 insns  2377 uops  12508 cycles  IPC 0.190
-    PMU: slots 8.7 % retiring, 18.3 % bad speculation, 41.2 % front end, 31.8 % back end (ROB 1077, queues 15, LQ / SQ 4572, registers 0, checkpoints 1 cycles); head waits 4261 memory 1554 other, ROB empty 5567; walks 0 fetch 0 LSU; fills I$ 120 D$ 252; L2 372 reads 372 misses
-    88 restores (mispredicted branches and jalr), 65 replays, I$ 120 / 5350 missed, memory 372 line reads 0 line writes, uncached 0 reads 0 writes
-ls-1.elf                     PASS  exit 0  3755 insns  3755 uops  12203 cycles  IPC 0.308
-    PMU: slots 11.1 % retiring, 19.6 % bad speculation, 41.1 % front end, 28.3 % back end (ROB 947, queues 115, LQ / SQ 3112, registers 165, checkpoints 6 cycles); head waits 3730 memory 735 other, ROB empty 5907; walks 0 fetch 0 LSU; fills I$ 121 D$ 211; L2 332 reads 332 misses
-    92 restores (mispredicted branches and jalr), 55 replays, I$ 121 / 5854 missed, memory 332 line reads 0 line writes, uncached 0 reads 0 writes
+fp-19.elf                    PASS  exit 0  2914 insns  2914 uops  13029 cycles  IPC 0.224
+    PMU: slots 9.2 % retiring, 17.6 % bad speculation, 41.7 % front end, 31.5 % back end (ROB 1750, queues 183, LQ / SQ 3788, registers 2, checkpoints 0 cycles); head waits 4209 memory 2248 other, ROB empty 5190; walks 0 fetch 0 LSU; fills I$ 127 D$ 242; L2 369 reads 369 misses
+    68 restores (mispredicted branches and jalr), 73 replays, I$ 127 / 5284 missed, memory 369 line reads 0 line writes, uncached 0 reads 0 writes
+fp-20.elf                    PASS  exit 0  2377 insns  2377 uops  12542 cycles  IPC 0.190
+    PMU: slots 8.7 % retiring, 18.4 % bad speculation, 41.1 % front end, 31.9 % back end (ROB 1074, queues 15, LQ / SQ 4608, registers 0, checkpoints 1 cycles); head waits 4312 memory 1559 other, ROB empty 5546; walks 0 fetch 0 LSU; fills I$ 119 D$ 252; L2 371 reads 371 misses
+    89 restores (mispredicted branches and jalr), 65 replays, I$ 119 / 5367 missed, memory 371 line reads 0 line writes, uncached 0 reads 0 writes
+ls-1.elf                     PASS  exit 0  3755 insns  3755 uops  12179 cycles  IPC 0.308
+    PMU: slots 11.1 % retiring, 19.3 % bad speculation, 41.2 % front end, 28.4 % back end (ROB 959, queues 115, LQ / SQ 3094, registers 187, checkpoints 6 cycles); head waits 3717 memory 739 other, ROB empty 5889; walks 0 fetch 0 LSU; fills I$ 122 D$ 211; L2 333 reads 333 misses
+    92 restores (mispredicted branches and jalr), 55 replays, I$ 122 / 5846 missed, memory 333 line reads 0 line writes, uncached 0 reads 0 writes
 ls-2.elf                     PASS  exit 0  3364 insns  3364 uops  12991 cycles  IPC 0.259
     PMU: slots 9.9 % retiring, 21.1 % bad speculation, 36.1 % front end, 32.8 % back end (ROB 1772, queues 159, LQ / SQ 3292, registers 105, checkpoints 13 cycles); head waits 5183 memory 766 other, ROB empty 5404; walks 0 fetch 0 LSU; fills I$ 113 D$ 244; L2 357 reads 357 misses
     128 restores (mispredicted branches and jalr), 60 replays, I$ 113 / 6288 missed, memory 357 line reads 0 line writes, uncached 0 reads 0 writes
-ls-3.elf                     PASS  exit 0  7109 insns  7109 uops  14322 cycles  IPC 0.496
-    PMU: slots 14.6 % retiring, 19.1 % bad speculation, 37.9 % front end, 28.4 % back end (ROB 582, queues 216, LQ / SQ 4357, registers 5, checkpoints 21 cycles); head waits 3708 memory 916 other, ROB empty 6311; walks 0 fetch 0 LSU; fills I$ 117 D$ 208; L2 325 reads 325 misses
-    134 restores (mispredicted branches and jalr), 54 replays, I$ 117 / 6728 missed, memory 325 line reads 0 line writes, uncached 0 reads 0 writes
-ls-4.elf                     PASS  exit 0  2513 insns  2513 uops  11507 cycles  IPC 0.218
-    PMU: slots 9.5 % retiring, 20.4 % bad speculation, 40.8 % front end, 29.4 % back end (ROB 561, queues 33, LQ / SQ 3662, registers 9, checkpoints 4 cycles); head waits 4205 memory 454 other, ROB empty 5564; walks 0 fetch 0 LSU; fills I$ 106 D$ 228; L2 334 reads 334 misses
-    101 restores (mispredicted branches and jalr), 55 replays, I$ 106 / 5373 missed, memory 334 line reads 0 line writes, uncached 0 reads 0 writes
-ls-5.elf                     PASS  exit 0  4209 insns  4209 uops  12457 cycles  IPC 0.338
-    PMU: slots 11.7 % retiring, 26.4 % bad speculation, 41.1 % front end, 20.8 % back end (ROB 1024, queues 53, LQ / SQ 2316, registers 47, checkpoints 3 cycles); head waits 4157 memory 850 other, ROB empty 5551; walks 0 fetch 0 LSU; fills I$ 110 D$ 214; L2 324 reads 324 misses
-    171 restores (mispredicted branches and jalr), 75 replays, I$ 110 / 6704 missed, memory 324 line reads 0 line writes, uncached 0 reads 0 writes
-ls-6.elf                     PASS  exit 0  3745 insns  3745 uops  12924 cycles  IPC 0.290
-    PMU: slots 10.6 % retiring, 21.5 % bad speculation, 40.2 % front end, 27.7 % back end (ROB 963, queues 116, LQ / SQ 3502, registers 44, checkpoints 0 cycles); head waits 4456 memory 725 other, ROB empty 5968; walks 0 fetch 0 LSU; fills I$ 121 D$ 242; L2 363 reads 363 misses
-    138 restores (mispredicted branches and jalr), 67 replays, I$ 121 / 6307 missed, memory 363 line reads 0 line writes, uncached 0 reads 0 writes
+ls-3.elf                     PASS  exit 0  7109 insns  7109 uops  14263 cycles  IPC 0.498
+    PMU: slots 14.6 % retiring, 19.3 % bad speculation, 38.3 % front end, 27.7 % back end (ROB 510, queues 216, LQ / SQ 4284, registers 5, checkpoints 21 cycles); head waits 3548 memory 914 other, ROB empty 6415; walks 0 fetch 0 LSU; fills I$ 118 D$ 208; L2 326 reads 326 misses
+    135 restores (mispredicted branches and jalr), 53 replays, I$ 118 / 6731 missed, memory 326 line reads 0 line writes, uncached 0 reads 0 writes
+ls-4.elf                     PASS  exit 0  2513 insns  2513 uops  11636 cycles  IPC 0.216
+    PMU: slots 9.4 % retiring, 21.0 % bad speculation, 40.1 % front end, 29.5 % back end (ROB 563, queues 33, LQ / SQ 3720, registers 9, checkpoints 4 cycles); head waits 4262 memory 451 other, ROB empty 5640; walks 0 fetch 0 LSU; fills I$ 105 D$ 228; L2 333 reads 333 misses
+    98 restores (mispredicted branches and jalr), 55 replays, I$ 105 / 5387 missed, memory 333 line reads 0 line writes, uncached 0 reads 0 writes
+ls-5.elf                     PASS  exit 0  4209 insns  4209 uops  12576 cycles  IPC 0.335
+    PMU: slots 11.6 % retiring, 27.0 % bad speculation, 40.3 % front end, 21.1 % back end (ROB 1032, queues 53, LQ / SQ 2392, registers 47, checkpoints 4 cycles); head waits 4106 memory 882 other, ROB empty 5684; walks 0 fetch 0 LSU; fills I$ 111 D$ 214; L2 325 reads 325 misses
+    176 restores (mispredicted branches and jalr), 71 replays, I$ 111 / 6700 missed, memory 325 line reads 0 line writes, uncached 0 reads 0 writes
+ls-6.elf                     PASS  exit 0  3745 insns  3745 uops  12836 cycles  IPC 0.292
+    PMU: slots 10.6 % retiring, 21.6 % bad speculation, 40.5 % front end, 27.2 % back end (ROB 964, queues 115, LQ / SQ 3426, registers 52, checkpoints 0 cycles); head waits 4340 memory 730 other, ROB empty 5985; walks 0 fetch 0 LSU; fills I$ 120 D$ 242; L2 362 reads 362 misses
+    140 restores (mispredicted branches and jalr), 67 replays, I$ 120 / 6316 missed, memory 362 line reads 0 line writes, uncached 0 reads 0 writes
 ls-7.elf                     PASS  exit 0  4854 insns  4854 uops  13548 cycles  IPC 0.358
     PMU: slots 11.9 % retiring, 19.0 % bad speculation, 35.0 % front end, 34.1 % back end (ROB 1336, queues 149, LQ / SQ 4194, registers 76, checkpoints 15 cycles); head waits 5228 memory 670 other, ROB empty 5505; walks 0 fetch 0 LSU; fills I$ 115 D$ 232; L2 347 reads 347 misses
     109 restores (mispredicted branches and jalr), 67 replays, I$ 115 / 6591 missed, memory 347 line reads 0 line writes, uncached 0 reads 0 writes
 ls-8.elf                     PASS  exit 0  7000 insns  7000 uops  15306 cycles  IPC 0.457
     PMU: slots 13.7 % retiring, 20.5 % bad speculation, 33.9 % front end, 31.9 % back end (ROB 866, queues 304, LQ / SQ 4668, registers 115, checkpoints 13 cycles); head waits 5201 memory 751 other, ROB empty 6318; walks 0 fetch 0 LSU; fills I$ 125 D$ 263; L2 388 reads 388 misses
     140 restores (mispredicted branches and jalr), 72 replays, I$ 125 / 7402 missed, memory 388 line reads 0 line writes, uncached 0 reads 0 writes
-ls-9.elf                     PASS  exit 0  2768 insns  2768 uops  13034 cycles  IPC 0.212
-    PMU: slots 9.0 % retiring, 20.9 % bad speculation, 34.2 % front end, 35.9 % back end (ROB 1260, queues 16, LQ / SQ 4603, registers 0, checkpoints 0 cycles); head waits 5066 memory 523 other, ROB empty 6048; walks 0 fetch 0 LSU; fills I$ 111 D$ 247; L2 358 reads 358 misses
-    117 restores (mispredicted branches and jalr), 64 replays, I$ 111 / 6043 missed, memory 358 line reads 0 line writes, uncached 0 reads 0 writes
-ls-10.elf                    PASS  exit 0  6475 insns  6475 uops  14038 cycles  IPC 0.461
-    PMU: slots 13.9 % retiring, 19.4 % bad speculation, 37.5 % front end, 29.2 % back end (ROB 1575, queues 180, LQ / SQ 3275, registers 209, checkpoints 3 cycles); head waits 4929 memory 894 other, ROB empty 5564; walks 0 fetch 0 LSU; fills I$ 122 D$ 232; L2 354 reads 354 misses
-    128 restores (mispredicted branches and jalr), 64 replays, I$ 122 / 7100 missed, memory 354 line reads 0 line writes, uncached 0 reads 0 writes
-ls-11.elf                    PASS  exit 0  3373 insns  3373 uops  12080 cycles  IPC 0.279
-    PMU: slots 10.6 % retiring, 20.9 % bad speculation, 38.6 % front end, 29.9 % back end (ROB 1149, queues 141, LQ / SQ 3261, registers 59, checkpoints 0 cycles); head waits 4636 memory 595 other, ROB empty 5261; walks 0 fetch 0 LSU; fills I$ 120 D$ 210; L2 330 reads 330 misses
-    106 restores (mispredicted branches and jalr), 66 replays, I$ 120 / 5996 missed, memory 330 line reads 0 line writes, uncached 0 reads 0 writes
+ls-9.elf                     PASS  exit 0  2768 insns  2768 uops  13046 cycles  IPC 0.212
+    PMU: slots 9.0 % retiring, 21.0 % bad speculation, 34.2 % front end, 35.9 % back end (ROB 1260, queues 16, LQ / SQ 4597, registers 0, checkpoints 0 cycles); head waits 5081 memory 523 other, ROB empty 6045; walks 0 fetch 0 LSU; fills I$ 112 D$ 247; L2 359 reads 359 misses
+    117 restores (mispredicted branches and jalr), 64 replays, I$ 112 / 6035 missed, memory 359 line reads 0 line writes, uncached 0 reads 0 writes
+ls-10.elf                    PASS  exit 0  6475 insns  6475 uops  14004 cycles  IPC 0.462
+    PMU: slots 13.9 % retiring, 18.1 % bad speculation, 37.7 % front end, 30.2 % back end (ROB 1639, queues 177, LQ / SQ 3382, registers 211, checkpoints 3 cycles); head waits 5073 memory 901 other, ROB empty 5377; walks 0 fetch 0 LSU; fills I$ 121 D$ 232; L2 353 reads 353 misses
+    126 restores (mispredicted branches and jalr), 64 replays, I$ 121 / 7114 missed, memory 353 line reads 0 line writes, uncached 0 reads 0 writes
+ls-11.elf                    PASS  exit 0  3373 insns  3373 uops  12146 cycles  IPC 0.278
+    PMU: slots 10.5 % retiring, 20.7 % bad speculation, 38.8 % front end, 30.0 % back end (ROB 1150, queues 139, LQ / SQ 3287, registers 59, checkpoints 0 cycles); head waits 4639 memory 599 other, ROB empty 5319; walks 0 fetch 0 LSU; fills I$ 121 D$ 210; L2 331 reads 331 misses
+    106 restores (mispredicted branches and jalr), 66 replays, I$ 121 / 5996 missed, memory 331 line reads 0 line writes, uncached 0 reads 0 writes
 ls-12.elf                    PASS  exit 0  2419 insns  2419 uops  12663 cycles  IPC 0.191
     PMU: slots 8.6 % retiring, 17.2 % bad speculation, 39.7 % front end, 34.5 % back end (ROB 1572, queues 95, LQ / SQ 4174, registers 197, checkpoints 0 cycles); head waits 5198 memory 580 other, ROB empty 5578; walks 0 fetch 0 LSU; fills I$ 119 D$ 246; L2 365 reads 365 misses
     84 restores (mispredicted branches and jalr), 60 replays, I$ 119 / 5331 missed, memory 365 line reads 0 line writes, uncached 0 reads 0 writes
-ls-13.elf                    PASS  exit 0  3945 insns  3945 uops  13044 cycles  IPC 0.302
-    PMU: slots 10.8 % retiring, 17.2 % bad speculation, 41.2 % front end, 30.8 % back end (ROB 414, queues 23, LQ / SQ 4519, registers 109, checkpoints 0 cycles); head waits 4293 memory 586 other, ROB empty 6302; walks 0 fetch 0 LSU; fills I$ 126 D$ 245; L2 371 reads 371 misses
-    102 restores (mispredicted branches and jalr), 65 replays, I$ 126 / 6173 missed, memory 371 line reads 0 line writes, uncached 0 reads 0 writes
+ls-13.elf                    PASS  exit 0  3945 insns  3945 uops  13062 cycles  IPC 0.302
+    PMU: slots 10.8 % retiring, 17.0 % bad speculation, 41.1 % front end, 31.0 % back end (ROB 443, queues 23, LQ / SQ 4571, registers 90, checkpoints 0 cycles); head waits 4332 memory 586 other, ROB empty 6280; walks 0 fetch 0 LSU; fills I$ 127 D$ 245; L2 372 reads 372 misses
+    102 restores (mispredicted branches and jalr), 65 replays, I$ 127 / 6173 missed, memory 372 line reads 0 line writes, uncached 0 reads 0 writes
 ls-14.elf                    PASS  exit 0  7902 insns  7902 uops  15729 cycles  IPC 0.502
     PMU: slots 14.6 % retiring, 20.3 % bad speculation, 36.8 % front end, 28.3 % back end (ROB 1018, queues 353, LQ / SQ 3799, registers 224, checkpoints 531 cycles); head waits 4583 memory 913 other, ROB empty 6374; walks 0 fetch 0 LSU; fills I$ 122 D$ 240; L2 362 reads 362 misses
     155 restores (mispredicted branches and jalr), 69 replays, I$ 122 / 8017 missed, memory 362 line reads 0 line writes, uncached 0 reads 0 writes
-ls-15.elf                    PASS  exit 0  7522 insns  7522 uops  14659 cycles  IPC 0.513
-    PMU: slots 14.9 % retiring, 18.7 % bad speculation, 37.4 % front end, 29.0 % back end (ROB 233, queues 20, LQ / SQ 4877, registers 202, checkpoints 8 cycles); head waits 4073 memory 955 other, ROB empty 6188; walks 0 fetch 0 LSU; fills I$ 122 D$ 245; L2 367 reads 367 misses
-    148 restores (mispredicted branches and jalr), 55 replays, I$ 122 / 6996 missed, memory 367 line reads 0 line writes, uncached 0 reads 0 writes
-ls-16.elf                    PASS  exit 0  2920 insns  2920 uops  12981 cycles  IPC 0.225
-    PMU: slots 9.3 % retiring, 15.5 % bad speculation, 38.3 % front end, 37.0 % back end (ROB 709, queues 25, LQ / SQ 5386, registers 7, checkpoints 4 cycles); head waits 4530 memory 573 other, ROB empty 6354; walks 0 fetch 0 LSU; fills I$ 124 D$ 243; L2 367 reads 367 misses
-    86 restores (mispredicted branches and jalr), 53 replays, I$ 124 / 5324 missed, memory 367 line reads 0 line writes, uncached 0 reads 0 writes
-ls-17.elf                    PASS  exit 0  4116 insns  4116 uops  13988 cycles  IPC 0.294
-    PMU: slots 10.5 % retiring, 24.4 % bad speculation, 36.3 % front end, 28.8 % back end (ROB 1694, queues 47, LQ / SQ 3308, registers 69, checkpoints 17 cycles); head waits 4964 memory 1019 other, ROB empty 6040; walks 0 fetch 0 LSU; fills I$ 121 D$ 222; L2 343 reads 343 misses
-    140 restores (mispredicted branches and jalr), 101 replays, I$ 121 / 7322 missed, memory 343 line reads 0 line writes, uncached 0 reads 0 writes
-ls-18.elf                    PASS  exit 0  3427 insns  3427 uops  12458 cycles  IPC 0.275
-    PMU: slots 10.4 % retiring, 20.5 % bad speculation, 41.5 % front end, 27.7 % back end (ROB 322, queues 13, LQ / SQ 3989, registers 4, checkpoints 15 cycles); head waits 3661 memory 640 other, ROB empty 6446; walks 0 fetch 0 LSU; fills I$ 115 D$ 240; L2 355 reads 355 misses
-    137 restores (mispredicted branches and jalr), 48 replays, I$ 115 / 6136 missed, memory 355 line reads 0 line writes, uncached 0 reads 0 writes
+ls-15.elf                    PASS  exit 0  7522 insns  7522 uops  14702 cycles  IPC 0.512
+    PMU: slots 14.9 % retiring, 18.9 % bad speculation, 37.2 % front end, 29.0 % back end (ROB 255, queues 20, LQ / SQ 4891, registers 186, checkpoints 8 cycles); head waits 4106 memory 956 other, ROB empty 6198; walks 0 fetch 0 LSU; fills I$ 121 D$ 245; L2 366 reads 366 misses
+    148 restores (mispredicted branches and jalr), 54 replays, I$ 121 / 6979 missed, memory 366 line reads 0 line writes, uncached 0 reads 0 writes
+ls-16.elf                    PASS  exit 0  2920 insns  2920 uops  12982 cycles  IPC 0.225
+    PMU: slots 9.3 % retiring, 15.4 % bad speculation, 38.3 % front end, 37.1 % back end (ROB 709, queues 25, LQ / SQ 5398, registers 7, checkpoints 4 cycles); head waits 4538 memory 573 other, ROB empty 6347; walks 0 fetch 0 LSU; fills I$ 123 D$ 243; L2 366 reads 366 misses
+    86 restores (mispredicted branches and jalr), 53 replays, I$ 123 / 5328 missed, memory 366 line reads 0 line writes, uncached 0 reads 0 writes
+ls-17.elf                    PASS  exit 0  4116 insns  4116 uops  14027 cycles  IPC 0.293
+    PMU: slots 10.5 % retiring, 25.2 % bad speculation, 35.6 % front end, 28.8 % back end (ROB 1808, queues 47, LQ / SQ 3210, registers 129, checkpoints 17 cycles); head waits 5115 memory 1023 other, ROB empty 5923; walks 0 fetch 0 LSU; fills I$ 120 D$ 222; L2 342 reads 342 misses
+    139 restores (mispredicted branches and jalr), 101 replays, I$ 120 / 7339 missed, memory 342 line reads 0 line writes, uncached 0 reads 0 writes
+ls-18.elf                    PASS  exit 0  3427 insns  3427 uops  12232 cycles  IPC 0.280
+    PMU: slots 10.6 % retiring, 20.7 % bad speculation, 42.0 % front end, 26.7 % back end (ROB 292, queues 13, LQ / SQ 3801, registers 4, checkpoints 15 cycles); head waits 3488 memory 640 other, ROB empty 6394; walks 0 fetch 0 LSU; fills I$ 116 D$ 240; L2 356 reads 356 misses
+    134 restores (mispredicted branches and jalr), 46 replays, I$ 116 / 6043 missed, memory 356 line reads 0 line writes, uncached 0 reads 0 writes
 ls-19.elf                    PASS  exit 0  4514 insns  4514 uops  13416 cycles  IPC 0.336
     PMU: slots 11.4 % retiring, 19.7 % bad speculation, 36.5 % front end, 32.3 % back end (ROB 2153, queues 46, LQ / SQ 3367, registers 34, checkpoints 19 cycles); head waits 5048 memory 778 other, ROB empty 5647; walks 0 fetch 0 LSU; fills I$ 109 D$ 235; L2 344 reads 344 misses
     134 restores (mispredicted branches and jalr), 52 replays, I$ 109 / 6219 missed, memory 344 line reads 0 line writes, uncached 0 reads 0 writes
-ls-20.elf                    PASS  exit 0  4920 insns  4920 uops  16216 cycles  IPC 0.303
-    PMU: slots 10.3 % retiring, 19.7 % bad speculation, 33.0 % front end, 37.0 % back end (ROB 489, queues 43, LQ / SQ 6631, registers 3, checkpoints 17 cycles); head waits 5238 memory 807 other, ROB empty 7515; walks 0 fetch 0 LSU; fills I$ 125 D$ 275; L2 400 reads 400 misses
-    117 restores (mispredicted branches and jalr), 103 replays, I$ 125 / 7256 missed, memory 400 line reads 0 line writes, uncached 0 reads 0 writes
+ls-20.elf                    PASS  exit 0  4920 insns  4920 uops  16209 cycles  IPC 0.304
+    PMU: slots 10.3 % retiring, 19.4 % bad speculation, 33.3 % front end, 37.0 % back end (ROB 607, queues 42, LQ / SQ 6543, registers 3, checkpoints 17 cycles); head waits 5468 memory 797 other, ROB empty 7299; walks 0 fetch 0 LSU; fills I$ 126 D$ 275; L2 401 reads 401 misses
+    115 restores (mispredicted branches and jalr), 100 replays, I$ 126 / 7157 missed, memory 401 line reads 0 line writes, uncached 0 reads 0 writes
 tb_core: 80 files, 0 failures: PASS
 htif.elf                     PASS  exit 0  210 insns  210 uops  3488 cycles  IPC 0.060
 rv64uc-rvc.elf               PASS  exit 0  255 insns  255 uops  3025 cycles  IPC 0.084
@@ -1093,7 +1093,7 @@ rv64uzbs-bseti.elf           PASS  exit 0  317 insns  317 uops  2820 cycles  IPC
 rv64uzicond-czero_eqz.elf    PASS  exit 0  416 insns  416 uops  2991 cycles  IPC 0.139
 rv64uzicond-czero_nez.elf    PASS  exit 0  415 insns  415 uops  3025 cycles  IPC 0.137
 tb_core: 96 files, 0 failures: PASS
-D-fadd.d-00.elf              PASS  exit 0  30887 insns  30891 uops  77114 cycles  IPC 0.401
+D-fadd.d-00.elf              PASS  exit 0  30887 insns  30891 uops  77120 cycles  IPC 0.401
 D-fadd.d-01.elf              PASS  exit 0  30887 insns  30891 uops  78037 cycles  IPC 0.396
 D-fadd.d-02.elf              PASS  exit 0  30887 insns  30891 uops  78407 cycles  IPC 0.394
 D-fadd.d-03.elf              PASS  exit 0  30887 insns  30891 uops  77971 cycles  IPC 0.396
@@ -1101,7 +1101,7 @@ D-fadd.d-04.elf              PASS  exit 0  28847 insns  28851 uops  72885 cycles
 D-fadd.s-00.elf              PASS  exit 0  1757 insns  1761 uops  4576 cycles  IPC 0.384
 D-fclass.d-00.elf            PASS  exit 0  1919 insns  1923 uops  6603 cycles  IPC 0.291
 D-fclass.s-00.elf            PASS  exit 0  1051 insns  1055 uops  3235 cycles  IPC 0.325
-D-fcvt.d.lu-00.elf           PASS  exit 0  3019 insns  3023 uops  8957 cycles  IPC 0.337
+D-fcvt.d.lu-00.elf           PASS  exit 0  3019 insns  3023 uops  8943 cycles  IPC 0.338
 D-fcvt.d.l-00.elf            PASS  exit 0  3019 insns  3023 uops  8967 cycles  IPC 0.337
 D-fcvt.d.s-00.elf            PASS  exit 0  3953 insns  3957 uops  11243 cycles  IPC 0.352
 D-fcvt.d.wu-00.elf           PASS  exit 0  2715 insns  2719 uops  7914 cycles  IPC 0.343
@@ -1114,14 +1114,14 @@ D-fcvt.s.d-00.elf            PASS  exit 0  7029 insns  7033 uops  21013 cycles  
 D-fcvt.s.lu-00.elf           PASS  exit 0  917 insns  921 uops  2680 cycles  IPC 0.342
 D-fcvt.s.l-00.elf            PASS  exit 0  917 insns  921 uops  2680 cycles  IPC 0.342
 D-fcvt.s.wu-00.elf           PASS  exit 0  917 insns  921 uops  2680 cycles  IPC 0.342
-D-fcvt.s.w-00.elf            PASS  exit 0  917 insns  921 uops  2681 cycles  IPC 0.342
+D-fcvt.s.w-00.elf            PASS  exit 0  917 insns  921 uops  2680 cycles  IPC 0.342
 D-fcvt.wu.d-00.elf           PASS  exit 0  3655 insns  3659 uops  14643 cycles  IPC 0.250
 D-fcvt.wu.s-00.elf           PASS  exit 0  1051 insns  1055 uops  3235 cycles  IPC 0.325
 D-fcvt.w.d-00.elf            PASS  exit 0  3655 insns  3659 uops  14587 cycles  IPC 0.251
 D-fcvt.w.s-00.elf            PASS  exit 0  1051 insns  1055 uops  3235 cycles  IPC 0.325
 D-fdiv.d-00.elf              PASS  exit 0  30887 insns  30891 uops  178983 cycles  IPC 0.173
 D-fdiv.d-01.elf              PASS  exit 0  30887 insns  30891 uops  204005 cycles  IPC 0.151
-D-fdiv.d-02.elf              PASS  exit 0  30887 insns  30891 uops  204036 cycles  IPC 0.151
+D-fdiv.d-02.elf              PASS  exit 0  30887 insns  30891 uops  204030 cycles  IPC 0.151
 D-fdiv.d-03.elf              PASS  exit 0  30887 insns  30891 uops  106328 cycles  IPC 0.290
 D-fdiv.d-04.elf              PASS  exit 0  28847 insns  28851 uops  114637 cycles  IPC 0.252
 D-fdiv.s-00.elf              PASS  exit 0  1757 insns  1761 uops  4944 cycles  IPC 0.355
@@ -1134,7 +1134,7 @@ D-flt.d-00.elf               PASS  exit 0  13085 insns  13089 uops  45174 cycles
 D-flt.s-00.elf               PASS  exit 0  1255 insns  1259 uops  3837 cycles  IPC 0.327
 D-flw-00.elf                 PASS  exit 0  917 insns  921 uops  2638 cycles  IPC 0.348
 D-fmadd.d-00.elf             PASS  exit 0  30887 insns  30891 uops  83322 cycles  IPC 0.371
-D-fmadd.d-01.elf             PASS  exit 0  30887 insns  30891 uops  84679 cycles  IPC 0.365
+D-fmadd.d-01.elf             PASS  exit 0  30887 insns  30891 uops  84723 cycles  IPC 0.365
 D-fmadd.d-02.elf             PASS  exit 0  30895 insns  30899 uops  85135 cycles  IPC 0.363
 D-fmadd.d-03.elf             PASS  exit 0  30887 insns  30891 uops  85185 cycles  IPC 0.363
 D-fmadd.d-04.elf             PASS  exit 0  30887 insns  30891 uops  84680 cycles  IPC 0.365
@@ -1149,7 +1149,7 @@ D-fmax.d-01.elf              PASS  exit 0  917 insns  921 uops  2674 cycles  IPC
 D-fmax.s-00.elf              PASS  exit 0  1757 insns  1761 uops  4576 cycles  IPC 0.384
 D-fmin.d-00.elf              PASS  exit 0  30887 insns  30891 uops  72389 cycles  IPC 0.427
 D-fmin.d-01.elf              PASS  exit 0  917 insns  921 uops  2674 cycles  IPC 0.343
-D-fmin.s-00.elf              PASS  exit 0  1757 insns  1761 uops  4598 cycles  IPC 0.382
+D-fmin.s-00.elf              PASS  exit 0  1757 insns  1761 uops  4576 cycles  IPC 0.384
 D-fmsub.d-00.elf             PASS  exit 0  30887 insns  30891 uops  83322 cycles  IPC 0.371
 D-fmsub.d-01.elf             PASS  exit 0  30887 insns  30891 uops  84679 cycles  IPC 0.365
 D-fmsub.d-02.elf             PASS  exit 0  30895 insns  30899 uops  85135 cycles  IPC 0.363
@@ -1214,8 +1214,8 @@ Exceptions_Sm-00.elf         PASS  exit 0  18061 insns  18170 uops  30684 cycles
 Exceptions_Sm_medeleg_m-00.elf PASS  exit 0  137537 insns  138371 uops  223647 cycles  IPC 0.615
 Exceptions_Sm_medeleg_s-00.elf PASS  exit 0  139959 insns  140827 uops  230748 cycles  IPC 0.607
 Exceptions_Sm_medeleg_u-00.elf PASS  exit 0  140042 insns  140912 uops  230680 cycles  IPC 0.607
-Exceptions_S-00.elf          PASS  exit 0  17446 insns  17546 uops  29858 cycles  IPC 0.584
-Exceptions_U-00.elf          PASS  exit 0  13315 insns  13383 uops  21155 cycles  IPC 0.629
+Exceptions_S-00.elf          PASS  exit 0  17446 insns  17546 uops  29856 cycles  IPC 0.584
+Exceptions_U-00.elf          PASS  exit 0  13315 insns  13383 uops  21163 cycles  IPC 0.629
 Exceptions_Zaamo-00.elf      PASS  exit 0  83391 insns  83863 uops  136551 cycles  IPC 0.611
 Exceptions_Zalrsc-00.elf     PASS  exit 0  8121 insns  8164 uops  14054 cycles  IPC 0.578
 Exceptions_Zc-00.elf         PASS  exit 0  19266 insns  19352 uops  27267 cycles  IPC 0.707
@@ -1223,7 +1223,7 @@ F-fadd.s-00.elf              PASS  exit 0  30887 insns  30891 uops  77222 cycles
 F-fadd.s-01.elf              PASS  exit 0  30887 insns  30891 uops  78032 cycles  IPC 0.396
 F-fadd.s-02.elf              PASS  exit 0  30887 insns  30891 uops  78403 cycles  IPC 0.394
 F-fadd.s-03.elf              PASS  exit 0  30887 insns  30891 uops  77907 cycles  IPC 0.396
-F-fadd.s-04.elf              PASS  exit 0  28847 insns  28851 uops  72917 cycles  IPC 0.396
+F-fadd.s-04.elf              PASS  exit 0  28847 insns  28851 uops  72874 cycles  IPC 0.396
 F-fclass.s-00.elf            PASS  exit 0  1919 insns  1923 uops  6596 cycles  IPC 0.291
 F-fcvt.lu.s-00.elf           PASS  exit 0  3655 insns  3659 uops  14568 cycles  IPC 0.251
 F-fcvt.l.s-00.elf            PASS  exit 0  3655 insns  3659 uops  14497 cycles  IPC 0.252
@@ -1255,7 +1255,7 @@ F-fmadd.s-09.elf             PASS  exit 0  22727 insns  22731 uops  62650 cycles
 F-fmax.s-00.elf              PASS  exit 0  30887 insns  30891 uops  72494 cycles  IPC 0.426
 F-fmax.s-01.elf              PASS  exit 0  917 insns  921 uops  2674 cycles  IPC 0.343
 F-fmin.s-00.elf              PASS  exit 0  30887 insns  30891 uops  72494 cycles  IPC 0.426
-F-fmin.s-01.elf              PASS  exit 0  917 insns  921 uops  2674 cycles  IPC 0.343
+F-fmin.s-01.elf              PASS  exit 0  917 insns  921 uops  2675 cycles  IPC 0.343
 F-fmsub.s-00.elf             PASS  exit 0  30887 insns  30891 uops  83264 cycles  IPC 0.371
 F-fmsub.s-01.elf             PASS  exit 0  30887 insns  30891 uops  84679 cycles  IPC 0.365
 F-fmsub.s-02.elf             PASS  exit 0  30895 insns  30899 uops  85137 cycles  IPC 0.363
@@ -1266,7 +1266,7 @@ F-fmsub.s-06.elf             PASS  exit 0  30887 insns  30891 uops  85046 cycles
 F-fmsub.s-07.elf             PASS  exit 0  30887 insns  30891 uops  84777 cycles  IPC 0.364
 F-fmsub.s-08.elf             PASS  exit 0  30895 insns  30899 uops  85176 cycles  IPC 0.363
 F-fmsub.s-09.elf             PASS  exit 0  22727 insns  22731 uops  62650 cycles  IPC 0.363
-F-fmul.s-00.elf              PASS  exit 0  30887 insns  30891 uops  76814 cycles  IPC 0.402
+F-fmul.s-00.elf              PASS  exit 0  30887 insns  30891 uops  76838 cycles  IPC 0.402
 F-fmul.s-01.elf              PASS  exit 0  30887 insns  30891 uops  78032 cycles  IPC 0.396
 F-fmul.s-02.elf              PASS  exit 0  30887 insns  30891 uops  78403 cycles  IPC 0.394
 F-fmul.s-03.elf              PASS  exit 0  30887 insns  30891 uops  77907 cycles  IPC 0.396
@@ -1279,7 +1279,7 @@ F-fnmadd.s-02.elf            PASS  exit 0  30895 insns  30899 uops  84879 cycles
 F-fnmadd.s-03.elf            PASS  exit 0  30887 insns  30891 uops  85139 cycles  IPC 0.363
 F-fnmadd.s-04.elf            PASS  exit 0  30887 insns  30891 uops  84577 cycles  IPC 0.365
 F-fnmadd.s-05.elf            PASS  exit 0  30895 insns  30899 uops  85008 cycles  IPC 0.363
-F-fnmadd.s-06.elf            PASS  exit 0  30887 insns  30891 uops  85049 cycles  IPC 0.363
+F-fnmadd.s-06.elf            PASS  exit 0  30887 insns  30891 uops  85044 cycles  IPC 0.363
 F-fnmadd.s-07.elf            PASS  exit 0  30887 insns  30891 uops  84435 cycles  IPC 0.366
 F-fnmadd.s-08.elf            PASS  exit 0  30895 insns  30899 uops  84697 cycles  IPC 0.365
 F-fnmadd.s-09.elf            PASS  exit 0  22727 insns  22731 uops  62684 cycles  IPC 0.363
@@ -1290,7 +1290,7 @@ F-fnmsub.s-03.elf            PASS  exit 0  30887 insns  30891 uops  85139 cycles
 F-fnmsub.s-04.elf            PASS  exit 0  30887 insns  30891 uops  84577 cycles  IPC 0.365
 F-fnmsub.s-05.elf            PASS  exit 0  30895 insns  30899 uops  85004 cycles  IPC 0.363
 F-fnmsub.s-06.elf            PASS  exit 0  30887 insns  30891 uops  85044 cycles  IPC 0.363
-F-fnmsub.s-07.elf            PASS  exit 0  30887 insns  30891 uops  84435 cycles  IPC 0.366
+F-fnmsub.s-07.elf            PASS  exit 0  30887 insns  30891 uops  84479 cycles  IPC 0.366
 F-fnmsub.s-08.elf            PASS  exit 0  30895 insns  30899 uops  84697 cycles  IPC 0.365
 F-fnmsub.s-09.elf            PASS  exit 0  22727 insns  22731 uops  62684 cycles  IPC 0.363
 F-fsgnjn.s-00.elf            PASS  exit 0  30887 insns  30891 uops  72557 cycles  IPC 0.426
@@ -1303,7 +1303,7 @@ F-fsub.s-02.elf              PASS  exit 0  30887 insns  30891 uops  78403 cycles
 F-fsub.s-03.elf              PASS  exit 0  30887 insns  30891 uops  77907 cycles  IPC 0.396
 F-fsub.s-04.elf              PASS  exit 0  28847 insns  28851 uops  72874 cycles  IPC 0.396
 F-fsw-00.elf                 PASS  exit 0  4225 insns  4229 uops  10712 cycles  IPC 0.394
-I-addiw-00.elf               PASS  exit 0  3881 insns  3885 uops  7342 cycles  IPC 0.529
+I-addiw-00.elf               PASS  exit 0  3881 insns  3885 uops  7335 cycles  IPC 0.529
 I-addi-00.elf                PASS  exit 0  3889 insns  3893 uops  7752 cycles  IPC 0.502
 I-addw-00.elf                PASS  exit 0  5631 insns  5635 uops  12219 cycles  IPC 0.461
 I-add-00.elf                 PASS  exit 0  5623 insns  5627 uops  12179 cycles  IPC 0.462
@@ -1378,7 +1378,7 @@ PMP_Sm_cfg_L_access_all-00.elf PASS  exit 0  1978 insns  1979 uops  4015 cycles 
 PMP_Sm_cfg_L_modify_napot-00.elf PASS  exit 0  769 insns  770 uops  2376 cycles  IPC 0.324
 PMP_Sm_cfg_L_modify_off-00.elf PASS  exit 0  769 insns  770 uops  2357 cycles  IPC 0.326
 PMP_Sm_cfg_L_modify_tor-00.elf PASS  exit 0  769 insns  770 uops  2376 cycles  IPC 0.324
-PMP_Sm_cfg_XWR_all-01-00.elf PASS  exit 0  8187 insns  8226 uops  14041 cycles  IPC 0.583
+PMP_Sm_cfg_XWR_all-01-00.elf PASS  exit 0  8187 insns  8226 uops  14037 cycles  IPC 0.583
 PMP_Sm_cfg_XWR_all-02-00.elf PASS  exit 0  7394 insns  7428 uops  12938 cycles  IPC 0.571
 PMP_Sm_cfg_XWR_all-03-00.elf PASS  exit 0  7555 insns  7590 uops  13228 cycles  IPC 0.571
 PMP_Sm_cfg_XWR_all-04-00.elf PASS  exit 0  9314 insns  9360 uops  15929 cycles  IPC 0.585
@@ -1412,25 +1412,25 @@ PMP_Sv_sv39_pmp_on_pa_Umode-00.elf PASS  exit 0  5261 insns  5292 uops  11063 cy
 PMP_Sv_sv39_pmp_on_pte_Smode-00.elf PASS  exit 0  3174 insns  3190 uops  6779 cycles  IPC 0.468
 PMP_Sv_sv39_pmp_on_pte_Umode-00.elf PASS  exit 0  3096 insns  3112 uops  6549 cycles  IPC 0.473
 PMP_S_cfg_A_off-00.elf       PASS  exit 0  900 insns  903 uops  2632 cycles  IPC 0.342
-PMP_S_cfg_XWR-00.elf         PASS  exit 0  7538 insns  7584 uops  14171 cycles  IPC 0.532
-PMP_S_cfg_XWR_unlocked-00.elf PASS  exit 0  7538 insns  7584 uops  14096 cycles  IPC 0.535
+PMP_S_cfg_XWR-00.elf         PASS  exit 0  7538 insns  7584 uops  14202 cycles  IPC 0.531
+PMP_S_cfg_XWR_unlocked-00.elf PASS  exit 0  7538 insns  7584 uops  14042 cycles  IPC 0.537
 PMP_S_csr_access-00.elf      PASS  exit 0  40607 insns  40928 uops  74645 cycles  IPC 0.544
 PMP_S_mprv_check-01-00.elf   PASS  exit 0  2330 insns  2339 uops  5335 cycles  IPC 0.437
 PMP_S_mprv_check-02-00.elf   PASS  exit 0  1066 insns  1067 uops  3059 cycles  IPC 0.348
-PMP_S_na4_legal_lxwr-00.elf  PASS  exit 0  3770 insns  3792 uops  7999 cycles  IPC 0.471
-PMP_S_napot_legal_lxwr-01-00.elf PASS  exit 0  6634 insns  6671 uops  11920 cycles  IPC 0.557
-PMP_S_napot_legal_lxwr-02-00.elf PASS  exit 0  5293 insns  5321 uops  10006 cycles  IPC 0.529
+PMP_S_na4_legal_lxwr-00.elf  PASS  exit 0  3770 insns  3792 uops  8061 cycles  IPC 0.468
+PMP_S_napot_legal_lxwr-01-00.elf PASS  exit 0  6634 insns  6671 uops  11947 cycles  IPC 0.555
+PMP_S_napot_legal_lxwr-02-00.elf PASS  exit 0  5293 insns  5321 uops  10035 cycles  IPC 0.527
 PMP_S_tor_legal_lxwr-01-00.elf PASS  exit 0  1777 insns  1784 uops  4145 cycles  IPC 0.429
-PMP_S_tor_legal_lxwr-02-00.elf PASS  exit 0  2743 insns  2756 uops  5941 cycles  IPC 0.462
-PMP_U_cfg_A_off-00.elf       PASS  exit 0  899 insns  902 uops  2625 cycles  IPC 0.342
-PMP_U_cfg_XWR-00.elf         PASS  exit 0  7532 insns  7578 uops  14025 cycles  IPC 0.537
-PMP_U_cfg_XWR_unlocked-00.elf PASS  exit 0  7532 insns  7578 uops  13975 cycles  IPC 0.539
-PMP_U_csr_access-00.elf      PASS  exit 0  40527 insns  40848 uops  73091 cycles  IPC 0.554
+PMP_S_tor_legal_lxwr-02-00.elf PASS  exit 0  2743 insns  2756 uops  5923 cycles  IPC 0.463
+PMP_U_cfg_A_off-00.elf       PASS  exit 0  899 insns  902 uops  2623 cycles  IPC 0.343
+PMP_U_cfg_XWR-00.elf         PASS  exit 0  7532 insns  7578 uops  14180 cycles  IPC 0.531
+PMP_U_cfg_XWR_unlocked-00.elf PASS  exit 0  7532 insns  7578 uops  14121 cycles  IPC 0.533
+PMP_U_csr_access-00.elf      PASS  exit 0  40527 insns  40848 uops  73093 cycles  IPC 0.554
 PMP_U_mprv_check-01-00.elf   PASS  exit 0  2330 insns  2339 uops  5333 cycles  IPC 0.437
 PMP_U_mprv_check-02-00.elf   PASS  exit 0  1066 insns  1067 uops  3077 cycles  IPC 0.346
-PMP_U_na4_legal_lxwr-00.elf  PASS  exit 0  3764 insns  3786 uops  7831 cycles  IPC 0.481
-PMP_U_napot_legal_lxwr-01-00.elf PASS  exit 0  6631 insns  6668 uops  11908 cycles  IPC 0.557
-PMP_U_napot_legal_lxwr-02-00.elf PASS  exit 0  5290 insns  5318 uops  9951 cycles  IPC 0.532
+PMP_U_na4_legal_lxwr-00.elf  PASS  exit 0  3764 insns  3786 uops  7934 cycles  IPC 0.474
+PMP_U_napot_legal_lxwr-01-00.elf PASS  exit 0  6631 insns  6668 uops  11899 cycles  IPC 0.557
+PMP_U_napot_legal_lxwr-02-00.elf PASS  exit 0  5290 insns  5318 uops  9954 cycles  IPC 0.531
 PMP_U_tor_legal_lxwr-01-00.elf PASS  exit 0  1774 insns  1781 uops  4097 cycles  IPC 0.433
 PMP_U_tor_legal_lxwr-02-00.elf PASS  exit 0  2740 insns  2753 uops  5904 cycles  IPC 0.464
 PMP_Zaamo_cfg_wr-00.elf      PASS  exit 0  12979 insns  13052 uops  22851 cycles  IPC 0.568
@@ -1484,19 +1484,19 @@ Svbare_Svbare_Smode-00.elf   PASS  exit 0  796 insns  798 uops  2275 cycles  IPC
 Svbare_Svbare_Umode-00.elf   PASS  exit 0  929 insns  933 uops  2656 cycles  IPC 0.350
 Sv_ExceptionsSm_sv39_exceptions_mprv_S_Mmode-00.elf PASS  exit 0  9224 insns  9257 uops  19508 cycles  IPC 0.473
 Sv_ExceptionsSm_sv39_exceptions_mprv_U_Mmode-00.elf PASS  exit 0  8984 insns  9017 uops  17774 cycles  IPC 0.505
-Sv_ExceptionsSm_sv39_medeleg_Smode-00.elf PASS  exit 0  14121 insns  14213 uops  28622 cycles  IPC 0.493
+Sv_ExceptionsSm_sv39_medeleg_Smode-00.elf PASS  exit 0  14121 insns  14213 uops  29061 cycles  IPC 0.486
 Sv_ExceptionsSm_sv39_medeleg_Umode-00.elf PASS  exit 0  13717 insns  13813 uops  28888 cycles  IPC 0.475
 Sv_ExceptionsZaamoSm_sv39_exceptions_Zaamo_mprv_S_Mmode-00.elf PASS  exit 0  5370 insns  5387 uops  11060 cycles  IPC 0.486
 Sv_ExceptionsZaamoSm_sv39_medeleg_Zaamo_Smode-00.elf PASS  exit 0  9817 insns  9883 uops  20859 cycles  IPC 0.471
 Sv_ExceptionsZaamoSm_sv39_medeleg_Zaamo_Umode-00.elf PASS  exit 0  9413 insns  9483 uops  21016 cycles  IPC 0.448
-Sv_ExceptionsZaamo_sv39_exceptions_Zaamo_Smode-00.elf PASS  exit 0  1546 insns  1551 uops  4089 cycles  IPC 0.378
+Sv_ExceptionsZaamo_sv39_exceptions_Zaamo_Smode-00.elf PASS  exit 0  1546 insns  1551 uops  4076 cycles  IPC 0.379
 Sv_ExceptionsZaamo_sv39_exceptions_Zaamo_Umode-00.elf PASS  exit 0  2222 insns  2235 uops  6030 cycles  IPC 0.368
 Sv_ExceptionsZalrscSm_sv39_exceptions_Zalrsc_mprv_S_Mmode-00.elf PASS  exit 0  8352 insns  8385 uops  17178 cycles  IPC 0.486
 Sv_ExceptionsZalrscSm_sv39_medeleg_Zalrsc_Smode-00.elf PASS  exit 0  12072 insns  12151 uops  25425 cycles  IPC 0.475
-Sv_ExceptionsZalrscSm_sv39_medeleg_Zalrsc_Umode-00.elf PASS  exit 0  11668 insns  11751 uops  25260 cycles  IPC 0.462
+Sv_ExceptionsZalrscSm_sv39_medeleg_Zalrsc_Umode-00.elf PASS  exit 0  11668 insns  11751 uops  25270 cycles  IPC 0.462
 Sv_ExceptionsZalrsc_sv39_exceptions_Zalrsc_Smode-00.elf PASS  exit 0  2052 insns  2060 uops  4984 cycles  IPC 0.412
 Sv_ExceptionsZalrsc_sv39_exceptions_Zalrsc_Umode-00.elf PASS  exit 0  2712 insns  2728 uops  6959 cycles  IPC 0.390
-Sv_Exceptions_sv39_exceptions_Smode-00.elf PASS  exit 0  2374 insns  2384 uops  5436 cycles  IPC 0.437
+Sv_Exceptions_sv39_exceptions_Smode-00.elf PASS  exit 0  2374 insns  2384 uops  5416 cycles  IPC 0.438
 Sv_Exceptions_sv39_exceptions_Umode-00.elf PASS  exit 0  3034 insns  3052 uops  7516 cycles  IPC 0.404
 Sv_Sm_sv39_mstatus_mprv_Smode-00.elf PASS  exit 0  1140 insns  1141 uops  2618 cycles  IPC 0.435
 Sv_Sm_sv39_mstatus_mprv_Umode-00.elf PASS  exit 0  1116 insns  1117 uops  2641 cycles  IPC 0.423
@@ -1509,7 +1509,7 @@ Sv_sv39_VA_all_zeros_Smode-00.elf PASS  exit 0  1074 insns  1076 uops  2783 cycl
 Sv_sv39_global_pte_Smode-00.elf PASS  exit 0  1270 insns  1272 uops  3498 cycles  IPC 0.363
 Sv_sv39_global_pte_Umode-00.elf PASS  exit 0  2272 insns  2286 uops  6231 cycles  IPC 0.365
 Sv_sv39_invalid_pte_Smode-00.elf PASS  exit 0  2546 insns  2557 uops  5647 cycles  IPC 0.451
-Sv_sv39_invalid_pte_Umode-00.elf PASS  exit 0  3043 insns  3060 uops  7284 cycles  IPC 0.418
+Sv_sv39_invalid_pte_Umode-00.elf PASS  exit 0  3043 insns  3060 uops  7295 cycles  IPC 0.417
 Sv_sv39_misaligned_page_Smode-00.elf PASS  exit 0  1950 insns  1958 uops  4551 cycles  IPC 0.428
 Sv_sv39_misaligned_page_Umode-00.elf PASS  exit 0  2284 insns  2296 uops  5749 cycles  IPC 0.397
 Sv_sv39_mstatus_mxr_Smode-00.elf PASS  exit 0  2942 insns  2953 uops  6646 cycles  IPC 0.443
@@ -1520,7 +1520,7 @@ Sv_sv39_nleaf_pte_level0_Smode-00.elf PASS  exit 0  1442 insns  1447 uops  3563 
 Sv_sv39_nleaf_pte_level0_Umode-00.elf PASS  exit 0  1605 insns  1612 uops  4109 cycles  IPC 0.391
 Sv_sv39_nleaf_pte_reserved_Smode-00.elf PASS  exit 0  12918 insns  12980 uops  22116 cycles  IPC 0.584
 Sv_sv39_pte_reserved_field_Smode-00.elf PASS  exit 0  4634 insns  4657 uops  9266 cycles  IPC 0.500
-Sv_sv39_pte_reserved_rwx_Smode-00.elf PASS  exit 0  4238 insns  4258 uops  8416 cycles  IPC 0.504
+Sv_sv39_pte_reserved_rwx_Smode-00.elf PASS  exit 0  4238 insns  4258 uops  8414 cycles  IPC 0.504
 Sv_sv39_pte_reserved_rwx_Umode-00.elf PASS  exit 0  5224 insns  5256 uops  11545 cycles  IPC 0.452
 Sv_sv39_pte_rsw_Smode-00.elf PASS  exit 0  1925 insns  1927 uops  4268 cycles  IPC 0.451
 Sv_sv39_pte_rsw_Umode-00.elf PASS  exit 0  3392 insns  3412 uops  8531 cycles  IPC 0.398
@@ -1530,7 +1530,7 @@ Sv_sv39_spage_mstatus_sum_set_Smode-00.elf PASS  exit 0  3626 insns  3640 uops  
 Sv_sv39_svnapot_not_supported_Smode-00.elf PASS  exit 0  1450 insns  1455 uops  3608 cycles  IPC 0.402
 Sv_sv39_svpbmt_disabled_Smode-00.elf PASS  exit 0  2605 insns  2617 uops  6011 cycles  IPC 0.433
 Sv_sv39_upage_mstatus_sum_set_Smode-00.elf PASS  exit 0  6434 insns  6463 uops  12529 cycles  IPC 0.514
-Sv_sv39_upage_mstatus_sum_unset_Smode-00.elf PASS  exit 0  9314 insns  9361 uops  17193 cycles  IPC 0.542
+Sv_sv39_upage_mstatus_sum_unset_Smode-00.elf PASS  exit 0  9314 insns  9361 uops  17196 cycles  IPC 0.542
 Zaamo-amoadd.d-00.elf        PASS  exit 0  7401 insns  7405 uops  12925 cycles  IPC 0.573
 Zaamo-amoadd.w-00.elf        PASS  exit 0  7437 insns  7441 uops  14981 cycles  IPC 0.496
 Zaamo-amoand.d-00.elf        PASS  exit 0  7393 insns  7397 uops  12909 cycles  IPC 0.573
@@ -1538,7 +1538,7 @@ Zaamo-amoand.w-00.elf        PASS  exit 0  7461 insns  7465 uops  14964 cycles  
 Zaamo-amomaxu.d-00.elf       PASS  exit 0  9381 insns  9385 uops  16570 cycles  IPC 0.566
 Zaamo-amomaxu.w-00.elf       PASS  exit 0  9425 insns  9429 uops  19368 cycles  IPC 0.487
 Zaamo-amomax.d-00.elf        PASS  exit 0  9397 insns  9401 uops  16401 cycles  IPC 0.573
-Zaamo-amomax.w-00.elf        PASS  exit 0  9417 insns  9421 uops  19505 cycles  IPC 0.483
+Zaamo-amomax.w-00.elf        PASS  exit 0  9417 insns  9421 uops  19511 cycles  IPC 0.483
 Zaamo-amominu.d-00.elf       PASS  exit 0  9389 insns  9393 uops  16688 cycles  IPC 0.563
 Zaamo-amominu.w-00.elf       PASS  exit 0  9425 insns  9429 uops  19422 cycles  IPC 0.485
 Zaamo-amomin.d-00.elf        PASS  exit 0  9373 insns  9377 uops  16699 cycles  IPC 0.561
@@ -1564,10 +1564,10 @@ Zba-slli.uw-00.elf           PASS  exit 0  3065 insns  3069 uops  5998 cycles  I
 Zbb-andn-00.elf              PASS  exit 0  5623 insns  5627 uops  12425 cycles  IPC 0.453
 Zbb-clzw-00.elf              PASS  exit 0  1783 insns  1787 uops  3962 cycles  IPC 0.450
 Zbb-clz-00.elf               PASS  exit 0  1950 insns  1954 uops  4306 cycles  IPC 0.453
-Zbb-cpopw-00.elf             PASS  exit 0  1780 insns  1784 uops  3944 cycles  IPC 0.451
+Zbb-cpopw-00.elf             PASS  exit 0  1780 insns  1784 uops  3915 cycles  IPC 0.455
 Zbb-cpop-00.elf              PASS  exit 0  1958 insns  1962 uops  4338 cycles  IPC 0.451
 Zbb-ctzw-00.elf              PASS  exit 0  1791 insns  1795 uops  3963 cycles  IPC 0.452
-Zbb-ctz-00.elf               PASS  exit 0  1958 insns  1962 uops  4345 cycles  IPC 0.451
+Zbb-ctz-00.elf               PASS  exit 0  1958 insns  1962 uops  4349 cycles  IPC 0.450
 Zbb-maxu-00.elf              PASS  exit 0  5623 insns  5627 uops  12562 cycles  IPC 0.448
 Zbb-max-00.elf               PASS  exit 0  5623 insns  5627 uops  12412 cycles  IPC 0.453
 Zbb-minu-00.elf              PASS  exit 0  5615 insns  5619 uops  12388 cycles  IPC 0.453
@@ -1576,11 +1576,11 @@ Zbb-orc.b-00.elf             PASS  exit 0  1625 insns  1629 uops  3699 cycles  I
 Zbb-orn-00.elf               PASS  exit 0  5623 insns  5627 uops  12870 cycles  IPC 0.437
 Zbb-rev8-00.elf              PASS  exit 0  1605 insns  1609 uops  3738 cycles  IPC 0.429
 Zbb-rolw-00.elf              PASS  exit 0  5623 insns  5627 uops  12566 cycles  IPC 0.447
-Zbb-rol-00.elf               PASS  exit 0  5623 insns  5627 uops  12684 cycles  IPC 0.443
+Zbb-rol-00.elf               PASS  exit 0  5623 insns  5627 uops  12698 cycles  IPC 0.443
 Zbb-roriw-00.elf             PASS  exit 0  2339 insns  2343 uops  4954 cycles  IPC 0.472
 Zbb-rori-00.elf              PASS  exit 0  3073 insns  3077 uops  6075 cycles  IPC 0.506
 Zbb-rorw-00.elf              PASS  exit 0  5623 insns  5627 uops  12398 cycles  IPC 0.454
-Zbb-ror-00.elf               PASS  exit 0  5623 insns  5627 uops  12426 cycles  IPC 0.453
+Zbb-ror-00.elf               PASS  exit 0  5623 insns  5627 uops  12434 cycles  IPC 0.452
 Zbb-sext.b-00.elf            PASS  exit 0  1605 insns  1609 uops  3746 cycles  IPC 0.428
 Zbb-sext.h-00.elf            PASS  exit 0  1605 insns  1609 uops  3753 cycles  IPC 0.428
 Zbb-xnor-00.elf              PASS  exit 0  5623 insns  5627 uops  12723 cycles  IPC 0.442
@@ -1589,7 +1589,7 @@ Zbc-clmulh-00.elf            PASS  exit 0  5623 insns  5627 uops  12341 cycles  
 Zbc-clmulr-00.elf            PASS  exit 0  5623 insns  5627 uops  12355 cycles  IPC 0.455
 Zbc-clmul-00.elf             PASS  exit 0  5631 insns  5635 uops  12213 cycles  IPC 0.461
 Zbs-bclri-00.elf             PASS  exit 0  3065 insns  3069 uops  6007 cycles  IPC 0.510
-Zbs-bclr-00.elf              PASS  exit 0  5631 insns  5635 uops  12597 cycles  IPC 0.447
+Zbs-bclr-00.elf              PASS  exit 0  5631 insns  5635 uops  12599 cycles  IPC 0.447
 Zbs-bexti-00.elf             PASS  exit 0  3065 insns  3069 uops  6082 cycles  IPC 0.504
 Zbs-bext-00.elf              PASS  exit 0  5623 insns  5627 uops  12716 cycles  IPC 0.442
 Zbs-binvi-00.elf             PASS  exit 0  3065 insns  3069 uops  6081 cycles  IPC 0.504
@@ -1604,7 +1604,7 @@ Zca-c.addw-00.elf            PASS  exit 0  3967 insns  3971 uops  9103 cycles  I
 Zca-c.add-00.elf             PASS  exit 0  4801 insns  4805 uops  10791 cycles  IPC 0.445
 Zca-c.andi-00.elf            PASS  exit 0  2455 insns  2459 uops  5168 cycles  IPC 0.475
 Zca-c.and-00.elf             PASS  exit 0  3967 insns  3971 uops  9075 cycles  IPC 0.437
-Zca-c.beqz-00.elf            PASS  exit 0  1233 insns  1237 uops  3564 cycles  IPC 0.346
+Zca-c.beqz-00.elf            PASS  exit 0  1233 insns  1237 uops  3597 cycles  IPC 0.343
 Zca-c.bnez-00.elf            PASS  exit 0  1209 insns  1213 uops  3365 cycles  IPC 0.359
 Zca-c.jalr-00.elf            PASS  exit 0  1713 insns  1717 uops  3511 cycles  IPC 0.488
 Zca-c.jr-00.elf              PASS  exit 0  1621 insns  1625 uops  3440 cycles  IPC 0.471
@@ -1625,7 +1625,7 @@ Zca-c.srai-00.elf            PASS  exit 0  3155 insns  3159 uops  6291 cycles  I
 Zca-c.srli-00.elf            PASS  exit 0  3155 insns  3159 uops  6291 cycles  IPC 0.502
 Zca-c.subw-00.elf            PASS  exit 0  3967 insns  3971 uops  9103 cycles  IPC 0.436
 Zca-c.sub-00.elf             PASS  exit 0  3967 insns  3971 uops  9075 cycles  IPC 0.437
-Zca-c.swsp-00.elf            PASS  exit 0  3456 insns  3460 uops  8477 cycles  IPC 0.408
+Zca-c.swsp-00.elf            PASS  exit 0  3456 insns  3460 uops  8545 cycles  IPC 0.404
 Zca-c.sw-00.elf              PASS  exit 0  2363 insns  2367 uops  6113 cycles  IPC 0.387
 Zca-c.xor-00.elf             PASS  exit 0  3967 insns  3971 uops  9075 cycles  IPC 0.437
 Zcd-c.fldsp-00.elf           PASS  exit 0  3872 insns  3876 uops  9516 cycles  IPC 0.407
@@ -1640,14 +1640,14 @@ Zicsr-csrrci-00.elf          PASS  exit 0  1607 insns  1611 uops  5880 cycles  I
 Zicsr-csrrc-00.elf           PASS  exit 0  2403 insns  2407 uops  9329 cycles  IPC 0.258
 Zicsr-csrrsi-00.elf          PASS  exit 0  1607 insns  1611 uops  5890 cycles  IPC 0.273
 Zicsr-csrrs-00.elf           PASS  exit 0  2403 insns  2407 uops  9318 cycles  IPC 0.258
-Zicsr-csrrwi-00.elf          PASS  exit 0  1607 insns  1611 uops  5972 cycles  IPC 0.269
+Zicsr-csrrwi-00.elf          PASS  exit 0  1607 insns  1611 uops  5953 cycles  IPC 0.270
 Zicsr-csrrw-00.elf           PASS  exit 0  2403 insns  2407 uops  9380 cycles  IPC 0.256
 Zifencei-fence.i-00.elf      PASS  exit 0  1102 insns  1106 uops  2844 cycles  IPC 0.387
 atomic.elf                   PASS  exit 0  17970 insns  17980 uops  50450 cycles  IPC 0.356
 cboz.elf                     PASS  exit 0  6734 insns  6743 uops  7499 cycles  IPC 0.898
 dcrace.elf                   PASS  exit 0  36331 insns  36331 uops  184244 cycles  IPC 0.197
 devld.elf                    PASS  exit 0  263 insns  263 uops  472 cycles  IPC 0.557
-ebrk.elf                     PASS  exit 0  3656 insns  3896 uops  21281 cycles  IPC 0.172
+ebrk.elf                     PASS  exit 0  3656 insns  3896 uops  21247 cycles  IPC 0.172
 fprm.elf                     PASS  exit 0  2652 insns  2760 uops  11009 cycles  IPC 0.241
 illegal.elf                  PASS  exit 0  958 insns  1018 uops  4973 cycles  IPC 0.193
 pmpx.elf                     PASS  exit 0  125 insns  129 uops  636 cycles  IPC 0.197
@@ -1684,7 +1684,7 @@ D-fadd.d-04.elf              PASS  exit 0  28847 insns  28851 uops  73185 cycles
 D-fadd.s-00.elf              PASS  exit 0  1757 insns  1761 uops  4687 cycles  IPC 0.375
 D-fclass.d-00.elf            PASS  exit 0  1919 insns  1923 uops  6699 cycles  IPC 0.286
 D-fclass.s-00.elf            PASS  exit 0  1051 insns  1055 uops  3271 cycles  IPC 0.321
-D-fcvt.d.lu-00.elf           PASS  exit 0  3019 insns  3023 uops  8929 cycles  IPC 0.338
+D-fcvt.d.lu-00.elf           PASS  exit 0  3019 insns  3023 uops  8913 cycles  IPC 0.339
 D-fcvt.d.l-00.elf            PASS  exit 0  3019 insns  3023 uops  8943 cycles  IPC 0.338
 D-fcvt.d.s-00.elf            PASS  exit 0  3953 insns  3957 uops  11256 cycles  IPC 0.351
 D-fcvt.d.wu-00.elf           PASS  exit 0  2715 insns  2719 uops  7924 cycles  IPC 0.343
@@ -1697,14 +1697,14 @@ D-fcvt.s.d-00.elf            PASS  exit 0  7029 insns  7033 uops  21195 cycles  
 D-fcvt.s.lu-00.elf           PASS  exit 0  917 insns  921 uops  2722 cycles  IPC 0.337
 D-fcvt.s.l-00.elf            PASS  exit 0  917 insns  921 uops  2722 cycles  IPC 0.337
 D-fcvt.s.wu-00.elf           PASS  exit 0  917 insns  921 uops  2722 cycles  IPC 0.337
-D-fcvt.s.w-00.elf            PASS  exit 0  917 insns  921 uops  2724 cycles  IPC 0.337
+D-fcvt.s.w-00.elf            PASS  exit 0  917 insns  921 uops  2722 cycles  IPC 0.337
 D-fcvt.wu.d-00.elf           PASS  exit 0  3655 insns  3659 uops  14642 cycles  IPC 0.250
 D-fcvt.wu.s-00.elf           PASS  exit 0  1051 insns  1055 uops  3271 cycles  IPC 0.321
 D-fcvt.w.d-00.elf            PASS  exit 0  3655 insns  3659 uops  14653 cycles  IPC 0.249
 D-fcvt.w.s-00.elf            PASS  exit 0  1051 insns  1055 uops  3271 cycles  IPC 0.321
 D-fdiv.d-00.elf              PASS  exit 0  30887 insns  30891 uops  178842 cycles  IPC 0.173
 D-fdiv.d-01.elf              PASS  exit 0  30887 insns  30891 uops  203888 cycles  IPC 0.151
-D-fdiv.d-02.elf              PASS  exit 0  30887 insns  30891 uops  204548 cycles  IPC 0.151
+D-fdiv.d-02.elf              PASS  exit 0  30887 insns  30891 uops  204525 cycles  IPC 0.151
 D-fdiv.d-03.elf              PASS  exit 0  30887 insns  30891 uops  105999 cycles  IPC 0.291
 D-fdiv.d-04.elf              PASS  exit 0  28847 insns  28851 uops  115203 cycles  IPC 0.250
 D-fdiv.s-00.elf              PASS  exit 0  1757 insns  1761 uops  4941 cycles  IPC 0.356
@@ -1717,7 +1717,7 @@ D-flt.d-00.elf               PASS  exit 0  13085 insns  13089 uops  44984 cycles
 D-flt.s-00.elf               PASS  exit 0  1255 insns  1259 uops  3876 cycles  IPC 0.324
 D-flw-00.elf                 PASS  exit 0  917 insns  921 uops  2688 cycles  IPC 0.341
 D-fmadd.d-00.elf             PASS  exit 0  30887 insns  30891 uops  83415 cycles  IPC 0.370
-D-fmadd.d-01.elf             PASS  exit 0  30887 insns  30891 uops  85004 cycles  IPC 0.363
+D-fmadd.d-01.elf             PASS  exit 0  30887 insns  30891 uops  85025 cycles  IPC 0.363
 D-fmadd.d-02.elf             PASS  exit 0  30895 insns  30899 uops  84609 cycles  IPC 0.365
 D-fmadd.d-03.elf             PASS  exit 0  30887 insns  30891 uops  84337 cycles  IPC 0.366
 D-fmadd.d-04.elf             PASS  exit 0  30887 insns  30891 uops  85192 cycles  IPC 0.363
@@ -1732,7 +1732,7 @@ D-fmax.d-01.elf              PASS  exit 0  917 insns  921 uops  2699 cycles  IPC
 D-fmax.s-00.elf              PASS  exit 0  1757 insns  1761 uops  4687 cycles  IPC 0.375
 D-fmin.d-00.elf              PASS  exit 0  30887 insns  30891 uops  72693 cycles  IPC 0.425
 D-fmin.d-01.elf              PASS  exit 0  917 insns  921 uops  2699 cycles  IPC 0.340
-D-fmin.s-00.elf              PASS  exit 0  1757 insns  1761 uops  4703 cycles  IPC 0.374
+D-fmin.s-00.elf              PASS  exit 0  1757 insns  1761 uops  4687 cycles  IPC 0.375
 D-fmsub.d-00.elf             PASS  exit 0  30887 insns  30891 uops  83415 cycles  IPC 0.370
 D-fmsub.d-01.elf             PASS  exit 0  30887 insns  30891 uops  85004 cycles  IPC 0.363
 D-fmsub.d-02.elf             PASS  exit 0  30895 insns  30899 uops  84609 cycles  IPC 0.365
@@ -1776,7 +1776,7 @@ D-fnmsub.d-07.elf            PASS  exit 0  30887 insns  30891 uops  85104 cycles
 D-fnmsub.d-08.elf            PASS  exit 0  30895 insns  30899 uops  84504 cycles  IPC 0.366
 D-fnmsub.d-09.elf            PASS  exit 0  22727 insns  22731 uops  62293 cycles  IPC 0.365
 D-fnmsub.s-00.elf            PASS  exit 0  2185 insns  2189 uops  5948 cycles  IPC 0.367
-D-fsd-00.elf                 PASS  exit 0  4225 insns  4229 uops  8253 cycles  IPC 0.512
+D-fsd-00.elf                 PASS  exit 0  4225 insns  4229 uops  8264 cycles  IPC 0.511
 D-fsgnjn.d-00.elf            PASS  exit 0  30887 insns  30891 uops  72717 cycles  IPC 0.425
 D-fsgnjn.s-00.elf            PASS  exit 0  1757 insns  1761 uops  4674 cycles  IPC 0.376
 D-fsgnjx.d-00.elf            PASS  exit 0  30887 insns  30891 uops  72717 cycles  IPC 0.425
@@ -1797,8 +1797,8 @@ Exceptions_Sm-00.elf         PASS  exit 0  18061 insns  18170 uops  31120 cycles
 Exceptions_Sm_medeleg_m-00.elf PASS  exit 0  137537 insns  138371 uops  223261 cycles  IPC 0.616
 Exceptions_Sm_medeleg_s-00.elf PASS  exit 0  139959 insns  140827 uops  230478 cycles  IPC 0.607
 Exceptions_Sm_medeleg_u-00.elf PASS  exit 0  140042 insns  140912 uops  230662 cycles  IPC 0.607
-Exceptions_S-00.elf          PASS  exit 0  17446 insns  17546 uops  29814 cycles  IPC 0.585
-Exceptions_U-00.elf          PASS  exit 0  13315 insns  13383 uops  21077 cycles  IPC 0.632
+Exceptions_S-00.elf          PASS  exit 0  17446 insns  17546 uops  29818 cycles  IPC 0.585
+Exceptions_U-00.elf          PASS  exit 0  13315 insns  13383 uops  21079 cycles  IPC 0.632
 Exceptions_Zaamo-00.elf      PASS  exit 0  83391 insns  83863 uops  136091 cycles  IPC 0.613
 Exceptions_Zalrsc-00.elf     PASS  exit 0  8121 insns  8164 uops  14141 cycles  IPC 0.574
 Exceptions_Zc-00.elf         PASS  exit 0  19266 insns  19352 uops  27255 cycles  IPC 0.707
@@ -1806,7 +1806,7 @@ F-fadd.s-00.elf              PASS  exit 0  30887 insns  30891 uops  77311 cycles
 F-fadd.s-01.elf              PASS  exit 0  30887 insns  30891 uops  78284 cycles  IPC 0.395
 F-fadd.s-02.elf              PASS  exit 0  30887 insns  30891 uops  78184 cycles  IPC 0.395
 F-fadd.s-03.elf              PASS  exit 0  30887 insns  30891 uops  78513 cycles  IPC 0.393
-F-fadd.s-04.elf              PASS  exit 0  28847 insns  28851 uops  73211 cycles  IPC 0.394
+F-fadd.s-04.elf              PASS  exit 0  28847 insns  28851 uops  73175 cycles  IPC 0.394
 F-fclass.s-00.elf            PASS  exit 0  1919 insns  1923 uops  6628 cycles  IPC 0.290
 F-fcvt.lu.s-00.elf           PASS  exit 0  3655 insns  3659 uops  14645 cycles  IPC 0.250
 F-fcvt.l.s-00.elf            PASS  exit 0  3655 insns  3659 uops  14910 cycles  IPC 0.245
@@ -1838,7 +1838,7 @@ F-fmadd.s-09.elf             PASS  exit 0  22727 insns  22731 uops  62245 cycles
 F-fmax.s-00.elf              PASS  exit 0  30887 insns  30891 uops  72493 cycles  IPC 0.426
 F-fmax.s-01.elf              PASS  exit 0  917 insns  921 uops  2699 cycles  IPC 0.340
 F-fmin.s-00.elf              PASS  exit 0  30887 insns  30891 uops  72493 cycles  IPC 0.426
-F-fmin.s-01.elf              PASS  exit 0  917 insns  921 uops  2699 cycles  IPC 0.340
+F-fmin.s-01.elf              PASS  exit 0  917 insns  921 uops  2704 cycles  IPC 0.339
 F-fmsub.s-00.elf             PASS  exit 0  30887 insns  30891 uops  83144 cycles  IPC 0.371
 F-fmsub.s-01.elf             PASS  exit 0  30887 insns  30891 uops  85023 cycles  IPC 0.363
 F-fmsub.s-02.elf             PASS  exit 0  30895 insns  30899 uops  84446 cycles  IPC 0.366
@@ -1849,13 +1849,13 @@ F-fmsub.s-06.elf             PASS  exit 0  30887 insns  30891 uops  84328 cycles
 F-fmsub.s-07.elf             PASS  exit 0  30887 insns  30891 uops  84899 cycles  IPC 0.364
 F-fmsub.s-08.elf             PASS  exit 0  30895 insns  30899 uops  84448 cycles  IPC 0.366
 F-fmsub.s-09.elf             PASS  exit 0  22727 insns  22731 uops  62245 cycles  IPC 0.365
-F-fmul.s-00.elf              PASS  exit 0  30887 insns  30891 uops  77314 cycles  IPC 0.400
+F-fmul.s-00.elf              PASS  exit 0  30887 insns  30891 uops  77370 cycles  IPC 0.399
 F-fmul.s-01.elf              PASS  exit 0  30887 insns  30891 uops  78284 cycles  IPC 0.395
 F-fmul.s-02.elf              PASS  exit 0  30887 insns  30891 uops  78184 cycles  IPC 0.395
 F-fmul.s-03.elf              PASS  exit 0  30887 insns  30891 uops  78513 cycles  IPC 0.393
 F-fmul.s-04.elf              PASS  exit 0  28847 insns  28851 uops  73175 cycles  IPC 0.394
 F-fmv.w.x-00.elf             PASS  exit 0  2715 insns  2719 uops  7755 cycles  IPC 0.350
-F-fmv.x.w-00.elf             PASS  exit 0  1919 insns  1923 uops  6665 cycles  IPC 0.288
+F-fmv.x.w-00.elf             PASS  exit 0  1919 insns  1923 uops  6676 cycles  IPC 0.287
 F-fnmadd.s-00.elf            PASS  exit 0  30887 insns  30891 uops  83016 cycles  IPC 0.372
 F-fnmadd.s-01.elf            PASS  exit 0  30887 insns  30891 uops  84829 cycles  IPC 0.364
 F-fnmadd.s-02.elf            PASS  exit 0  30895 insns  30899 uops  84622 cycles  IPC 0.365
@@ -1873,7 +1873,7 @@ F-fnmsub.s-03.elf            PASS  exit 0  30887 insns  30891 uops  84251 cycles
 F-fnmsub.s-04.elf            PASS  exit 0  30887 insns  30891 uops  85026 cycles  IPC 0.363
 F-fnmsub.s-05.elf            PASS  exit 0  30895 insns  30899 uops  84540 cycles  IPC 0.365
 F-fnmsub.s-06.elf            PASS  exit 0  30887 insns  30891 uops  84481 cycles  IPC 0.366
-F-fnmsub.s-07.elf            PASS  exit 0  30887 insns  30891 uops  84813 cycles  IPC 0.364
+F-fnmsub.s-07.elf            PASS  exit 0  30887 insns  30891 uops  84857 cycles  IPC 0.364
 F-fnmsub.s-08.elf            PASS  exit 0  30895 insns  30899 uops  84729 cycles  IPC 0.365
 F-fnmsub.s-09.elf            PASS  exit 0  22727 insns  22731 uops  62385 cycles  IPC 0.364
 F-fsgnjn.s-00.elf            PASS  exit 0  30887 insns  30891 uops  72471 cycles  IPC 0.426
@@ -1886,7 +1886,7 @@ F-fsub.s-02.elf              PASS  exit 0  30887 insns  30891 uops  78184 cycles
 F-fsub.s-03.elf              PASS  exit 0  30887 insns  30891 uops  78513 cycles  IPC 0.393
 F-fsub.s-04.elf              PASS  exit 0  28847 insns  28851 uops  73175 cycles  IPC 0.394
 F-fsw-00.elf                 PASS  exit 0  4225 insns  4229 uops  10776 cycles  IPC 0.392
-I-addiw-00.elf               PASS  exit 0  3881 insns  3885 uops  7468 cycles  IPC 0.520
+I-addiw-00.elf               PASS  exit 0  3881 insns  3885 uops  7466 cycles  IPC 0.520
 I-addi-00.elf                PASS  exit 0  3889 insns  3893 uops  7732 cycles  IPC 0.503
 I-addw-00.elf                PASS  exit 0  5631 insns  5635 uops  12248 cycles  IPC 0.460
 I-add-00.elf                 PASS  exit 0  5623 insns  5627 uops  12216 cycles  IPC 0.460
@@ -1895,7 +1895,7 @@ I-and-00.elf                 PASS  exit 0  5615 insns  5619 uops  12108 cycles  
 I-auipc-00.elf               PASS  exit 0  1144 insns  1148 uops  2829 cycles  IPC 0.404
 I-beq-00.elf                 PASS  exit 0  6814 insns  6818 uops  24485 cycles  IPC 0.278
 I-bgeu-00.elf                PASS  exit 0  6917 insns  6921 uops  19190 cycles  IPC 0.360
-I-bge-00.elf                 PASS  exit 0  6919 insns  6923 uops  19477 cycles  IPC 0.355
+I-bge-00.elf                 PASS  exit 0  6919 insns  6923 uops  19433 cycles  IPC 0.356
 I-bltu-00.elf                PASS  exit 0  6927 insns  6931 uops  20900 cycles  IPC 0.331
 I-blt-00.elf                 PASS  exit 0  6930 insns  6934 uops  21299 cycles  IPC 0.325
 I-bne-00.elf                 PASS  exit 0  7035 insns  7039 uops  16796 cycles  IPC 0.419
@@ -1995,25 +1995,25 @@ PMP_Sv_sv39_pmp_on_pa_Umode-00.elf PASS  exit 0  5261 insns  5292 uops  11243 cy
 PMP_Sv_sv39_pmp_on_pte_Smode-00.elf PASS  exit 0  3174 insns  3190 uops  6867 cycles  IPC 0.462
 PMP_Sv_sv39_pmp_on_pte_Umode-00.elf PASS  exit 0  3096 insns  3112 uops  6737 cycles  IPC 0.460
 PMP_S_cfg_A_off-00.elf       PASS  exit 0  900 insns  903 uops  2663 cycles  IPC 0.338
-PMP_S_cfg_XWR-00.elf         PASS  exit 0  7538 insns  7584 uops  14287 cycles  IPC 0.528
-PMP_S_cfg_XWR_unlocked-00.elf PASS  exit 0  7538 insns  7584 uops  14247 cycles  IPC 0.529
+PMP_S_cfg_XWR-00.elf         PASS  exit 0  7538 insns  7584 uops  14269 cycles  IPC 0.528
+PMP_S_cfg_XWR_unlocked-00.elf PASS  exit 0  7538 insns  7584 uops  14118 cycles  IPC 0.534
 PMP_S_csr_access-00.elf      PASS  exit 0  40607 insns  40928 uops  74882 cycles  IPC 0.542
 PMP_S_mprv_check-01-00.elf   PASS  exit 0  2330 insns  2339 uops  5380 cycles  IPC 0.433
 PMP_S_mprv_check-02-00.elf   PASS  exit 0  1066 insns  1067 uops  3092 cycles  IPC 0.345
-PMP_S_na4_legal_lxwr-00.elf  PASS  exit 0  3770 insns  3792 uops  8185 cycles  IPC 0.461
-PMP_S_napot_legal_lxwr-01-00.elf PASS  exit 0  6634 insns  6671 uops  12011 cycles  IPC 0.552
-PMP_S_napot_legal_lxwr-02-00.elf PASS  exit 0  5293 insns  5321 uops  10119 cycles  IPC 0.523
+PMP_S_na4_legal_lxwr-00.elf  PASS  exit 0  3770 insns  3792 uops  8209 cycles  IPC 0.459
+PMP_S_napot_legal_lxwr-01-00.elf PASS  exit 0  6634 insns  6671 uops  11971 cycles  IPC 0.554
+PMP_S_napot_legal_lxwr-02-00.elf PASS  exit 0  5293 insns  5321 uops  10138 cycles  IPC 0.522
 PMP_S_tor_legal_lxwr-01-00.elf PASS  exit 0  1777 insns  1784 uops  4248 cycles  IPC 0.418
-PMP_S_tor_legal_lxwr-02-00.elf PASS  exit 0  2743 insns  2756 uops  6013 cycles  IPC 0.456
+PMP_S_tor_legal_lxwr-02-00.elf PASS  exit 0  2743 insns  2756 uops  6017 cycles  IPC 0.456
 PMP_U_cfg_A_off-00.elf       PASS  exit 0  899 insns  902 uops  2654 cycles  IPC 0.339
-PMP_U_cfg_XWR-00.elf         PASS  exit 0  7532 insns  7578 uops  14169 cycles  IPC 0.532
-PMP_U_cfg_XWR_unlocked-00.elf PASS  exit 0  7532 insns  7578 uops  14121 cycles  IPC 0.533
-PMP_U_csr_access-00.elf      PASS  exit 0  40527 insns  40848 uops  73105 cycles  IPC 0.554
+PMP_U_cfg_XWR-00.elf         PASS  exit 0  7532 insns  7578 uops  14204 cycles  IPC 0.530
+PMP_U_cfg_XWR_unlocked-00.elf PASS  exit 0  7532 insns  7578 uops  14175 cycles  IPC 0.531
+PMP_U_csr_access-00.elf      PASS  exit 0  40527 insns  40848 uops  73098 cycles  IPC 0.554
 PMP_U_mprv_check-01-00.elf   PASS  exit 0  2330 insns  2339 uops  5382 cycles  IPC 0.433
 PMP_U_mprv_check-02-00.elf   PASS  exit 0  1066 insns  1067 uops  3099 cycles  IPC 0.344
-PMP_U_na4_legal_lxwr-00.elf  PASS  exit 0  3764 insns  3786 uops  8077 cycles  IPC 0.466
-PMP_U_napot_legal_lxwr-01-00.elf PASS  exit 0  6631 insns  6668 uops  11919 cycles  IPC 0.556
-PMP_U_napot_legal_lxwr-02-00.elf PASS  exit 0  5290 insns  5318 uops  10075 cycles  IPC 0.525
+PMP_U_na4_legal_lxwr-00.elf  PASS  exit 0  3764 insns  3786 uops  8083 cycles  IPC 0.466
+PMP_U_napot_legal_lxwr-01-00.elf PASS  exit 0  6631 insns  6668 uops  11885 cycles  IPC 0.558
+PMP_U_napot_legal_lxwr-02-00.elf PASS  exit 0  5290 insns  5318 uops  10113 cycles  IPC 0.523
 PMP_U_tor_legal_lxwr-01-00.elf PASS  exit 0  1774 insns  1781 uops  4226 cycles  IPC 0.420
 PMP_U_tor_legal_lxwr-02-00.elf PASS  exit 0  2740 insns  2753 uops  5971 cycles  IPC 0.459
 PMP_Zaamo_cfg_wr-00.elf      PASS  exit 0  12979 insns  13052 uops  22968 cycles  IPC 0.565
@@ -2067,19 +2067,19 @@ Svbare_Svbare_Smode-00.elf   PASS  exit 0  796 insns  798 uops  2261 cycles  IPC
 Svbare_Svbare_Umode-00.elf   PASS  exit 0  929 insns  933 uops  2725 cycles  IPC 0.341
 Sv_ExceptionsSm_sv39_exceptions_mprv_S_Mmode-00.elf PASS  exit 0  9224 insns  9257 uops  19707 cycles  IPC 0.468
 Sv_ExceptionsSm_sv39_exceptions_mprv_U_Mmode-00.elf PASS  exit 0  8984 insns  9017 uops  17887 cycles  IPC 0.502
-Sv_ExceptionsSm_sv39_medeleg_Smode-00.elf PASS  exit 0  14121 insns  14213 uops  28620 cycles  IPC 0.493
+Sv_ExceptionsSm_sv39_medeleg_Smode-00.elf PASS  exit 0  14121 insns  14213 uops  28647 cycles  IPC 0.493
 Sv_ExceptionsSm_sv39_medeleg_Umode-00.elf PASS  exit 0  13717 insns  13813 uops  28573 cycles  IPC 0.480
 Sv_ExceptionsZaamoSm_sv39_exceptions_Zaamo_mprv_S_Mmode-00.elf PASS  exit 0  5370 insns  5387 uops  11238 cycles  IPC 0.478
 Sv_ExceptionsZaamoSm_sv39_medeleg_Zaamo_Smode-00.elf PASS  exit 0  9817 insns  9883 uops  21080 cycles  IPC 0.466
 Sv_ExceptionsZaamoSm_sv39_medeleg_Zaamo_Umode-00.elf PASS  exit 0  9413 insns  9483 uops  21064 cycles  IPC 0.447
-Sv_ExceptionsZaamo_sv39_exceptions_Zaamo_Smode-00.elf PASS  exit 0  1546 insns  1551 uops  4201 cycles  IPC 0.368
+Sv_ExceptionsZaamo_sv39_exceptions_Zaamo_Smode-00.elf PASS  exit 0  1546 insns  1551 uops  4166 cycles  IPC 0.371
 Sv_ExceptionsZaamo_sv39_exceptions_Zaamo_Umode-00.elf PASS  exit 0  2222 insns  2235 uops  6168 cycles  IPC 0.360
 Sv_ExceptionsZalrscSm_sv39_exceptions_Zalrsc_mprv_S_Mmode-00.elf PASS  exit 0  8352 insns  8385 uops  17335 cycles  IPC 0.482
 Sv_ExceptionsZalrscSm_sv39_medeleg_Zalrsc_Smode-00.elf PASS  exit 0  12072 insns  12151 uops  25296 cycles  IPC 0.477
-Sv_ExceptionsZalrscSm_sv39_medeleg_Zalrsc_Umode-00.elf PASS  exit 0  11668 insns  11751 uops  25351 cycles  IPC 0.460
+Sv_ExceptionsZalrscSm_sv39_medeleg_Zalrsc_Umode-00.elf PASS  exit 0  11668 insns  11751 uops  25171 cycles  IPC 0.464
 Sv_ExceptionsZalrsc_sv39_exceptions_Zalrsc_Smode-00.elf PASS  exit 0  2052 insns  2060 uops  5093 cycles  IPC 0.403
 Sv_ExceptionsZalrsc_sv39_exceptions_Zalrsc_Umode-00.elf PASS  exit 0  2712 insns  2728 uops  7144 cycles  IPC 0.380
-Sv_Exceptions_sv39_exceptions_Smode-00.elf PASS  exit 0  2374 insns  2384 uops  5414 cycles  IPC 0.438
+Sv_Exceptions_sv39_exceptions_Smode-00.elf PASS  exit 0  2374 insns  2384 uops  5395 cycles  IPC 0.440
 Sv_Exceptions_sv39_exceptions_Umode-00.elf PASS  exit 0  3034 insns  3052 uops  7508 cycles  IPC 0.404
 Sv_Sm_sv39_mstatus_mprv_Smode-00.elf PASS  exit 0  1140 insns  1141 uops  2649 cycles  IPC 0.430
 Sv_Sm_sv39_mstatus_mprv_Umode-00.elf PASS  exit 0  1116 insns  1117 uops  2575 cycles  IPC 0.433
@@ -2092,7 +2092,7 @@ Sv_sv39_VA_all_zeros_Smode-00.elf PASS  exit 0  1074 insns  1076 uops  2783 cycl
 Sv_sv39_global_pte_Smode-00.elf PASS  exit 0  1270 insns  1272 uops  3480 cycles  IPC 0.365
 Sv_sv39_global_pte_Umode-00.elf PASS  exit 0  2272 insns  2286 uops  6456 cycles  IPC 0.352
 Sv_sv39_invalid_pte_Smode-00.elf PASS  exit 0  2546 insns  2557 uops  5641 cycles  IPC 0.451
-Sv_sv39_invalid_pte_Umode-00.elf PASS  exit 0  3043 insns  3060 uops  7393 cycles  IPC 0.412
+Sv_sv39_invalid_pte_Umode-00.elf PASS  exit 0  3043 insns  3060 uops  7347 cycles  IPC 0.414
 Sv_sv39_misaligned_page_Smode-00.elf PASS  exit 0  1950 insns  1958 uops  4612 cycles  IPC 0.423
 Sv_sv39_misaligned_page_Umode-00.elf PASS  exit 0  2284 insns  2296 uops  5764 cycles  IPC 0.396
 Sv_sv39_mstatus_mxr_Smode-00.elf PASS  exit 0  2942 insns  2953 uops  6716 cycles  IPC 0.438
@@ -2103,7 +2103,7 @@ Sv_sv39_nleaf_pte_level0_Smode-00.elf PASS  exit 0  1442 insns  1447 uops  3670 
 Sv_sv39_nleaf_pte_level0_Umode-00.elf PASS  exit 0  1605 insns  1612 uops  4312 cycles  IPC 0.372
 Sv_sv39_nleaf_pte_reserved_Smode-00.elf PASS  exit 0  12918 insns  12980 uops  22262 cycles  IPC 0.580
 Sv_sv39_pte_reserved_field_Smode-00.elf PASS  exit 0  4634 insns  4657 uops  9271 cycles  IPC 0.500
-Sv_sv39_pte_reserved_rwx_Smode-00.elf PASS  exit 0  4238 insns  4258 uops  8483 cycles  IPC 0.500
+Sv_sv39_pte_reserved_rwx_Smode-00.elf PASS  exit 0  4238 insns  4258 uops  8493 cycles  IPC 0.499
 Sv_sv39_pte_reserved_rwx_Umode-00.elf PASS  exit 0  5224 insns  5256 uops  11726 cycles  IPC 0.446
 Sv_sv39_pte_rsw_Smode-00.elf PASS  exit 0  1925 insns  1927 uops  4321 cycles  IPC 0.445
 Sv_sv39_pte_rsw_Umode-00.elf PASS  exit 0  3392 insns  3412 uops  8651 cycles  IPC 0.392
@@ -2113,7 +2113,7 @@ Sv_sv39_spage_mstatus_sum_set_Smode-00.elf PASS  exit 0  3626 insns  3640 uops  
 Sv_sv39_svnapot_not_supported_Smode-00.elf PASS  exit 0  1450 insns  1455 uops  3702 cycles  IPC 0.392
 Sv_sv39_svpbmt_disabled_Smode-00.elf PASS  exit 0  2605 insns  2617 uops  6053 cycles  IPC 0.430
 Sv_sv39_upage_mstatus_sum_set_Smode-00.elf PASS  exit 0  6434 insns  6463 uops  12693 cycles  IPC 0.507
-Sv_sv39_upage_mstatus_sum_unset_Smode-00.elf PASS  exit 0  9314 insns  9361 uops  17306 cycles  IPC 0.538
+Sv_sv39_upage_mstatus_sum_unset_Smode-00.elf PASS  exit 0  9314 insns  9361 uops  17368 cycles  IPC 0.536
 Zaamo-amoadd.d-00.elf        PASS  exit 0  7401 insns  7405 uops  12902 cycles  IPC 0.574
 Zaamo-amoadd.w-00.elf        PASS  exit 0  7437 insns  7441 uops  15204 cycles  IPC 0.489
 Zaamo-amoand.d-00.elf        PASS  exit 0  7393 insns  7397 uops  12925 cycles  IPC 0.572
@@ -2121,7 +2121,7 @@ Zaamo-amoand.w-00.elf        PASS  exit 0  7461 insns  7465 uops  15143 cycles  
 Zaamo-amomaxu.d-00.elf       PASS  exit 0  9381 insns  9385 uops  16708 cycles  IPC 0.561
 Zaamo-amomaxu.w-00.elf       PASS  exit 0  9425 insns  9429 uops  19309 cycles  IPC 0.488
 Zaamo-amomax.d-00.elf        PASS  exit 0  9397 insns  9401 uops  16420 cycles  IPC 0.572
-Zaamo-amomax.w-00.elf        PASS  exit 0  9417 insns  9421 uops  19479 cycles  IPC 0.483
+Zaamo-amomax.w-00.elf        PASS  exit 0  9417 insns  9421 uops  19490 cycles  IPC 0.483
 Zaamo-amominu.d-00.elf       PASS  exit 0  9389 insns  9393 uops  16810 cycles  IPC 0.559
 Zaamo-amominu.w-00.elf       PASS  exit 0  9425 insns  9429 uops  19508 cycles  IPC 0.483
 Zaamo-amomin.d-00.elf        PASS  exit 0  9373 insns  9377 uops  16455 cycles  IPC 0.570
@@ -2147,10 +2147,10 @@ Zba-slli.uw-00.elf           PASS  exit 0  3065 insns  3069 uops  6093 cycles  I
 Zbb-andn-00.elf              PASS  exit 0  5623 insns  5627 uops  12819 cycles  IPC 0.439
 Zbb-clzw-00.elf              PASS  exit 0  1783 insns  1787 uops  4029 cycles  IPC 0.443
 Zbb-clz-00.elf               PASS  exit 0  1950 insns  1954 uops  4286 cycles  IPC 0.455
-Zbb-cpopw-00.elf             PASS  exit 0  1780 insns  1784 uops  3980 cycles  IPC 0.447
+Zbb-cpopw-00.elf             PASS  exit 0  1780 insns  1784 uops  3971 cycles  IPC 0.448
 Zbb-cpop-00.elf              PASS  exit 0  1958 insns  1962 uops  4240 cycles  IPC 0.462
 Zbb-ctzw-00.elf              PASS  exit 0  1791 insns  1795 uops  4004 cycles  IPC 0.447
-Zbb-ctz-00.elf               PASS  exit 0  1958 insns  1962 uops  4307 cycles  IPC 0.455
+Zbb-ctz-00.elf               PASS  exit 0  1958 insns  1962 uops  4310 cycles  IPC 0.454
 Zbb-maxu-00.elf              PASS  exit 0  5623 insns  5627 uops  12772 cycles  IPC 0.440
 Zbb-max-00.elf               PASS  exit 0  5623 insns  5627 uops  13004 cycles  IPC 0.432
 Zbb-minu-00.elf              PASS  exit 0  5615 insns  5619 uops  12803 cycles  IPC 0.439
@@ -2159,11 +2159,11 @@ Zbb-orc.b-00.elf             PASS  exit 0  1625 insns  1629 uops  3776 cycles  I
 Zbb-orn-00.elf               PASS  exit 0  5623 insns  5627 uops  12821 cycles  IPC 0.439
 Zbb-rev8-00.elf              PASS  exit 0  1605 insns  1609 uops  3749 cycles  IPC 0.428
 Zbb-rolw-00.elf              PASS  exit 0  5623 insns  5627 uops  12970 cycles  IPC 0.434
-Zbb-rol-00.elf               PASS  exit 0  5623 insns  5627 uops  13022 cycles  IPC 0.432
+Zbb-rol-00.elf               PASS  exit 0  5623 insns  5627 uops  13024 cycles  IPC 0.432
 Zbb-roriw-00.elf             PASS  exit 0  2339 insns  2343 uops  4859 cycles  IPC 0.481
 Zbb-rori-00.elf              PASS  exit 0  3073 insns  3077 uops  6064 cycles  IPC 0.507
 Zbb-rorw-00.elf              PASS  exit 0  5623 insns  5627 uops  12694 cycles  IPC 0.443
-Zbb-ror-00.elf               PASS  exit 0  5623 insns  5627 uops  12737 cycles  IPC 0.441
+Zbb-ror-00.elf               PASS  exit 0  5623 insns  5627 uops  12739 cycles  IPC 0.441
 Zbb-sext.b-00.elf            PASS  exit 0  1605 insns  1609 uops  3766 cycles  IPC 0.426
 Zbb-sext.h-00.elf            PASS  exit 0  1605 insns  1609 uops  3736 cycles  IPC 0.430
 Zbb-xnor-00.elf              PASS  exit 0  5623 insns  5627 uops  12879 cycles  IPC 0.437
@@ -2172,7 +2172,7 @@ Zbc-clmulh-00.elf            PASS  exit 0  5623 insns  5627 uops  12341 cycles  
 Zbc-clmulr-00.elf            PASS  exit 0  5623 insns  5627 uops  12470 cycles  IPC 0.451
 Zbc-clmul-00.elf             PASS  exit 0  5631 insns  5635 uops  12406 cycles  IPC 0.454
 Zbs-bclri-00.elf             PASS  exit 0  3065 insns  3069 uops  6100 cycles  IPC 0.502
-Zbs-bclr-00.elf              PASS  exit 0  5631 insns  5635 uops  13019 cycles  IPC 0.433
+Zbs-bclr-00.elf              PASS  exit 0  5631 insns  5635 uops  12987 cycles  IPC 0.434
 Zbs-bexti-00.elf             PASS  exit 0  3065 insns  3069 uops  6114 cycles  IPC 0.501
 Zbs-bext-00.elf              PASS  exit 0  5623 insns  5627 uops  12903 cycles  IPC 0.436
 Zbs-binvi-00.elf             PASS  exit 0  3065 insns  3069 uops  6080 cycles  IPC 0.504
@@ -2208,7 +2208,7 @@ Zca-c.srai-00.elf            PASS  exit 0  3155 insns  3159 uops  6298 cycles  I
 Zca-c.srli-00.elf            PASS  exit 0  3155 insns  3159 uops  6298 cycles  IPC 0.501
 Zca-c.subw-00.elf            PASS  exit 0  3967 insns  3971 uops  9390 cycles  IPC 0.422
 Zca-c.sub-00.elf             PASS  exit 0  3967 insns  3971 uops  9393 cycles  IPC 0.422
-Zca-c.swsp-00.elf            PASS  exit 0  3456 insns  3460 uops  8460 cycles  IPC 0.409
+Zca-c.swsp-00.elf            PASS  exit 0  3456 insns  3460 uops  8464 cycles  IPC 0.408
 Zca-c.sw-00.elf              PASS  exit 0  2363 insns  2367 uops  6043 cycles  IPC 0.391
 Zca-c.xor-00.elf             PASS  exit 0  3967 insns  3971 uops  9393 cycles  IPC 0.422
 Zcd-c.fldsp-00.elf           PASS  exit 0  3872 insns  3876 uops  9660 cycles  IPC 0.401
@@ -2223,14 +2223,14 @@ Zicsr-csrrci-00.elf          PASS  exit 0  1607 insns  1611 uops  5952 cycles  I
 Zicsr-csrrc-00.elf           PASS  exit 0  2403 insns  2407 uops  9428 cycles  IPC 0.255
 Zicsr-csrrsi-00.elf          PASS  exit 0  1607 insns  1611 uops  5991 cycles  IPC 0.268
 Zicsr-csrrs-00.elf           PASS  exit 0  2403 insns  2407 uops  9489 cycles  IPC 0.253
-Zicsr-csrrwi-00.elf          PASS  exit 0  1607 insns  1611 uops  6008 cycles  IPC 0.267
+Zicsr-csrrwi-00.elf          PASS  exit 0  1607 insns  1611 uops  6011 cycles  IPC 0.267
 Zicsr-csrrw-00.elf           PASS  exit 0  2403 insns  2407 uops  9542 cycles  IPC 0.252
 Zifencei-fence.i-00.elf      PASS  exit 0  1102 insns  1106 uops  2902 cycles  IPC 0.380
 atomic.elf                   PASS  exit 0  17970 insns  17980 uops  50356 cycles  IPC 0.357
 cboz.elf                     PASS  exit 0  6734 insns  6743 uops  7323 cycles  IPC 0.920
 dcrace.elf                   PASS  exit 0  36331 insns  36331 uops  187331 cycles  IPC 0.194
 devld.elf                    PASS  exit 0  263 insns  263 uops  427 cycles  IPC 0.616
-ebrk.elf                     PASS  exit 0  3656 insns  3896 uops  21231 cycles  IPC 0.172
+ebrk.elf                     PASS  exit 0  3656 insns  3896 uops  21267 cycles  IPC 0.172
 fprm.elf                     PASS  exit 0  2652 insns  2760 uops  11056 cycles  IPC 0.240
 illegal.elf                  PASS  exit 0  958 insns  1018 uops  4944 cycles  IPC 0.194
 pmpx.elf                     PASS  exit 0  125 insns  129 uops  604 cycles  IPC 0.207
@@ -2264,7 +2264,7 @@ rv64mi-p-csr                 PASS  exit 0  279 insns  284 uops  1640 cycles  IPC
 rv64mi-p-illegal             PASS  exit 0  360 insns  369 uops  1975 cycles  IPC 0.182
 rv64mi-p-instret_overflow    PASS  exit 0  100 insns  102 uops  532 cycles  IPC 0.188
 rv64mi-p-ma_addr             PASS  exit 0  720 insns  748 uops  2698 cycles  IPC 0.267
-rv64mi-p-ma_fetch            PASS  exit 0  129 insns  131 uops  583 cycles  IPC 0.221
+rv64mi-p-ma_fetch            PASS  exit 0  129 insns  131 uops  581 cycles  IPC 0.222
 rv64mi-p-mcsr                PASS  exit 0  104 insns  106 uops  530 cycles  IPC 0.196
 rv64mi-p-pmpaddr             PASS  exit 0  98 insns  100 uops  497 cycles  IPC 0.197
 rv64mi-p-sbreak              PASS  exit 0  111 insns  114 uops  567 cycles  IPC 0.196
@@ -2590,11 +2590,11 @@ rv64uzicond-p-czero_nez      PASS  exit 0  461 insns  463 uops  1209 cycles  IPC
 rv64uzicond-v-czero_eqz      PASS  exit 0  6853 insns  6857 uops  10864 cycles  IPC 0.631
 rv64uzicond-v-czero_nez      PASS  exit 0  6852 insns  6856 uops  10858 cycles  IPC 0.631
 tb_core: 330 files, 0 failures: PASS
-ebrk.elf                     PASS  exit 1  2694 insns  2859 uops  53176 cycles  IPC 0.051
-    debugger: 156 halts, 110 steps, 2767 register accesses, 0 memory accesses, 75 EBREAKs, 21 triggers, 1 reset halts
-trig.elf                     PASS  exit 0  896 insns  910 uops  12738 cycles  IPC 0.070
-    debugger: 30 halts, 12 steps, 490 register accesses, 0 memory accesses, 0 EBREAKs, 6 triggers, 1 reset halts
-htif.elf                     PASS  exit 0  210 insns  210 uops  3252 cycles  IPC 0.065
+ebrk.elf                     PASS  exit 1  2683 insns  2847 uops  53239 cycles  IPC 0.050
+    debugger: 156 halts, 110 steps, 2779 register accesses, 0 memory accesses, 76 EBREAKs, 22 triggers, 1 reset halts
+trig.elf                     PASS  exit 8  645 insns  654 uops  8241 cycles  IPC 0.078
+    debugger: 20 halts, 6 steps, 298 register accesses, 0 memory accesses, 0 EBREAKs, 4 triggers, 1 reset halts
+htif.elf                     PASS  exit 0  210 insns  210 uops  3216 cycles  IPC 0.065
     debugger: 7 halts, 3 steps, 111 register accesses, 0 memory accesses, 0 EBREAKs, 1 triggers, 0 reset halts
 rv64uc-rvc.elf               PASS  exit 0  255 insns  255 uops  1800 cycles  IPC 0.142
     debugger: 3 halts, 3 steps, 74 register accesses, 0 memory accesses, 0 EBREAKs, 0 triggers, 1 reset halts
@@ -2891,16 +2891,16 @@ D-fmsub.d-09.elf             PASS  exit 0  22727 insns  22731 uops  101374 cycle
 D-fmsub.s-00.elf             PASS  exit 0  2185 insns  2189 uops  15522 cycles  IPC 0.141
 D-fmul.d-00.elf              PASS  exit 0  30887 insns  30891 uops  122277 cycles  IPC 0.253
 D-fmul.d-01.elf              PASS  exit 0  30887 insns  30891 uops  124921 cycles  IPC 0.247
-D-fmul.d-02.elf              PASS  exit 0  30887 insns  30891 uops  124988 cycles  IPC 0.247
+D-fmul.d-02.elf              PASS  exit 0  30887 insns  30891 uops  125054 cycles  IPC 0.247
 D-fmul.d-03.elf              PASS  exit 0  30887 insns  30891 uops  125015 cycles  IPC 0.247
 D-fmul.d-04.elf              PASS  exit 0  28847 insns  28851 uops  117271 cycles  IPC 0.246
 D-fmul.s-00.elf              PASS  exit 0  1757 insns  1761 uops  13328 cycles  IPC 0.132
-D-fmv.d.x-00.elf             PASS  exit 0  2715 insns  2719 uops  17704 cycles  IPC 0.153
+D-fmv.d.x-00.elf             PASS  exit 0  2715 insns  2719 uops  17688 cycles  IPC 0.153
 D-fmv.w.x-00.elf             PASS  exit 0  917 insns  921 uops  10756 cycles  IPC 0.085
 D-fmv.x.d-00.elf             PASS  exit 0  1911 insns  1915 uops  15515 cycles  IPC 0.123
 D-fmv.x.w-00.elf             PASS  exit 0  1051 insns  1055 uops  11467 cycles  IPC 0.092
 D-fnmadd.d-00.elf            PASS  exit 0  30887 insns  30891 uops  132993 cycles  IPC 0.232
-D-fnmadd.d-01.elf            PASS  exit 0  30887 insns  30891 uops  135468 cycles  IPC 0.228
+D-fnmadd.d-01.elf            PASS  exit 0  30887 insns  30891 uops  135417 cycles  IPC 0.228
 D-fnmadd.d-02.elf            PASS  exit 0  30895 insns  30899 uops  133137 cycles  IPC 0.232
 D-fnmadd.d-03.elf            PASS  exit 0  30887 insns  30891 uops  135381 cycles  IPC 0.228
 D-fnmadd.d-04.elf            PASS  exit 0  30887 insns  30891 uops  135727 cycles  IPC 0.228
@@ -2929,11 +2929,11 @@ D-fsgnjx.s-00.elf            PASS  exit 0  1757 insns  1761 uops  13328 cycles  
 D-fsgnj.d-00.elf             PASS  exit 0  30887 insns  30891 uops  113590 cycles  IPC 0.272
 D-fsgnj.s-00.elf             PASS  exit 0  1757 insns  1761 uops  13328 cycles  IPC 0.132
 D-fsqrt.d-00.elf             PASS  exit 0  3919 insns  3923 uops  25829 cycles  IPC 0.152
-D-fsqrt.s-00.elf             PASS  exit 0  1225 insns  1229 uops  12080 cycles  IPC 0.101
+D-fsqrt.s-00.elf             PASS  exit 0  1225 insns  1229 uops  12071 cycles  IPC 0.101
 D-fsub.d-00.elf              PASS  exit 0  30887 insns  30891 uops  122365 cycles  IPC 0.252
 D-fsub.d-01.elf              PASS  exit 0  30887 insns  30891 uops  124921 cycles  IPC 0.247
 D-fsub.d-02.elf              PASS  exit 0  30887 insns  30891 uops  124988 cycles  IPC 0.247
-D-fsub.d-03.elf              PASS  exit 0  30887 insns  30891 uops  125015 cycles  IPC 0.247
+D-fsub.d-03.elf              PASS  exit 0  30887 insns  30891 uops  124998 cycles  IPC 0.247
 D-fsub.d-04.elf              PASS  exit 0  28847 insns  28851 uops  117271 cycles  IPC 0.246
 D-fsub.s-00.elf              PASS  exit 0  1757 insns  1761 uops  13328 cycles  IPC 0.132
 D-fsw-00.elf                 PASS  exit 0  1315 insns  1319 uops  12145 cycles  IPC 0.108
@@ -2942,35 +2942,35 @@ Exceptions_Sm-00.elf         PASS  exit 0  18061 insns  18170 uops  43003 cycles
 Exceptions_Sm_medeleg_m-00.elf PASS  exit 0  137537 insns  138371 uops  224751 cycles  IPC 0.612
 Exceptions_Sm_medeleg_s-00.elf PASS  exit 0  139959 insns  140827 uops  231917 cycles  IPC 0.603
 Exceptions_Sm_medeleg_u-00.elf PASS  exit 0  140042 insns  140912 uops  231973 cycles  IPC 0.604
-Exceptions_S-00.elf          PASS  exit 0  17446 insns  17546 uops  42455 cycles  IPC 0.411
+Exceptions_S-00.elf          PASS  exit 0  17446 insns  17546 uops  42402 cycles  IPC 0.411
 Exceptions_U-00.elf          PASS  exit 0  13315 insns  13383 uops  33888 cycles  IPC 0.393
 Exceptions_Zaamo-00.elf      PASS  exit 0  83391 insns  83863 uops  144283 cycles  IPC 0.578
-Exceptions_Zalrsc-00.elf     PASS  exit 0  8121 insns  8164 uops  23677 cycles  IPC 0.343
-Exceptions_Zc-00.elf         PASS  exit 0  19266 insns  19352 uops  42715 cycles  IPC 0.451
+Exceptions_Zalrsc-00.elf     PASS  exit 0  8121 insns  8164 uops  23661 cycles  IPC 0.343
+Exceptions_Zc-00.elf         PASS  exit 0  19266 insns  19352 uops  42664 cycles  IPC 0.452
 F-fadd.s-00.elf              PASS  exit 0  30887 insns  30891 uops  121555 cycles  IPC 0.254
 F-fadd.s-01.elf              PASS  exit 0  30887 insns  30891 uops  124872 cycles  IPC 0.247
 F-fadd.s-02.elf              PASS  exit 0  30887 insns  30891 uops  124749 cycles  IPC 0.248
 F-fadd.s-03.elf              PASS  exit 0  30887 insns  30891 uops  125095 cycles  IPC 0.247
 F-fadd.s-04.elf              PASS  exit 0  28847 insns  28851 uops  117471 cycles  IPC 0.246
-F-fclass.s-00.elf            PASS  exit 0  1919 insns  1923 uops  15572 cycles  IPC 0.123
+F-fclass.s-00.elf            PASS  exit 0  1919 insns  1923 uops  15617 cycles  IPC 0.123
 F-fcvt.lu.s-00.elf           PASS  exit 0  3655 insns  3659 uops  25242 cycles  IPC 0.145
 F-fcvt.l.s-00.elf            PASS  exit 0  3655 insns  3659 uops  25426 cycles  IPC 0.144
 F-fcvt.s.lu-00.elf           PASS  exit 0  3011 insns  3015 uops  19192 cycles  IPC 0.157
 F-fcvt.s.l-00.elf            PASS  exit 0  3011 insns  3015 uops  19272 cycles  IPC 0.156
 F-fcvt.s.wu-00.elf           PASS  exit 0  3011 insns  3015 uops  19193 cycles  IPC 0.157
 F-fcvt.s.w-00.elf            PASS  exit 0  3011 insns  3015 uops  19272 cycles  IPC 0.156
-F-fcvt.wu.s-00.elf           PASS  exit 0  3655 insns  3659 uops  25680 cycles  IPC 0.142
+F-fcvt.wu.s-00.elf           PASS  exit 0  3655 insns  3659 uops  25652 cycles  IPC 0.142
 F-fcvt.w.s-00.elf            PASS  exit 0  3655 insns  3659 uops  25767 cycles  IPC 0.142
 F-fdiv.s-00.elf              PASS  exit 0  30887 insns  30891 uops  139344 cycles  IPC 0.222
 F-fdiv.s-01.elf              PASS  exit 0  30887 insns  30891 uops  152107 cycles  IPC 0.203
 F-fdiv.s-02.elf              PASS  exit 0  30887 insns  30891 uops  150980 cycles  IPC 0.205
 F-fdiv.s-03.elf              PASS  exit 0  30887 insns  30891 uops  118926 cycles  IPC 0.260
 F-fdiv.s-04.elf              PASS  exit 0  28847 insns  28851 uops  116213 cycles  IPC 0.248
-F-feq.s-00.elf               PASS  exit 0  13085 insns  13089 uops  66999 cycles  IPC 0.195
+F-feq.s-00.elf               PASS  exit 0  13085 insns  13089 uops  66956 cycles  IPC 0.195
 F-fle.s-00.elf               PASS  exit 0  13085 insns  13089 uops  66091 cycles  IPC 0.198
 F-flt.s-00.elf               PASS  exit 0  13085 insns  13089 uops  66190 cycles  IPC 0.198
 F-flw-00.elf                 PASS  exit 0  3353 insns  3357 uops  18221 cycles  IPC 0.184
-F-fmadd.s-00.elf             PASS  exit 0  30887 insns  30891 uops  132909 cycles  IPC 0.232
+F-fmadd.s-00.elf             PASS  exit 0  30887 insns  30891 uops  132927 cycles  IPC 0.232
 F-fmadd.s-01.elf             PASS  exit 0  30887 insns  30891 uops  135470 cycles  IPC 0.228
 F-fmadd.s-02.elf             PASS  exit 0  30895 insns  30899 uops  133636 cycles  IPC 0.231
 F-fmadd.s-03.elf             PASS  exit 0  30887 insns  30891 uops  135323 cycles  IPC 0.228
@@ -3004,7 +3004,7 @@ F-fmv.x.w-00.elf             PASS  exit 0  1919 insns  1923 uops  15537 cycles  
 F-fnmadd.s-00.elf            PASS  exit 0  30887 insns  30891 uops  132560 cycles  IPC 0.233
 F-fnmadd.s-01.elf            PASS  exit 0  30887 insns  30891 uops  135283 cycles  IPC 0.228
 F-fnmadd.s-02.elf            PASS  exit 0  30895 insns  30899 uops  133554 cycles  IPC 0.231
-F-fnmadd.s-03.elf            PASS  exit 0  30887 insns  30891 uops  135461 cycles  IPC 0.228
+F-fnmadd.s-03.elf            PASS  exit 0  30887 insns  30891 uops  135439 cycles  IPC 0.228
 F-fnmadd.s-04.elf            PASS  exit 0  30887 insns  30891 uops  135126 cycles  IPC 0.229
 F-fnmadd.s-05.elf            PASS  exit 0  30895 insns  30899 uops  134008 cycles  IPC 0.231
 F-fnmadd.s-06.elf            PASS  exit 0  30887 insns  30891 uops  135953 cycles  IPC 0.227
@@ -3048,7 +3048,7 @@ I-fence-00.elf               PASS  exit 0  1192 insns  1196 uops  12668 cycles  
 I-jalr-00.elf                PASS  exit 0  3562 insns  3566 uops  18931 cycles  IPC 0.188
 I-jal-00.elf                 PASS  exit 0  16728 insns  16732 uops  39532 cycles  IPC 0.423
 I-lbu-00.elf                 PASS  exit 0  1788 insns  1792 uops  14077 cycles  IPC 0.127
-I-lb-00.elf                  PASS  exit 0  1788 insns  1792 uops  14073 cycles  IPC 0.127
+I-lb-00.elf                  PASS  exit 0  1788 insns  1792 uops  14061 cycles  IPC 0.127
 I-ld-00.elf                  PASS  exit 0  1636 insns  1640 uops  13662 cycles  IPC 0.120
 I-lhu-00.elf                 PASS  exit 0  1704 insns  1708 uops  13817 cycles  IPC 0.123
 I-lh-00.elf                  PASS  exit 0  1712 insns  1716 uops  13870 cycles  IPC 0.123
@@ -3061,7 +3061,7 @@ I-or-00.elf                  PASS  exit 0  5615 insns  5619 uops  29083 cycles  
 I-sb-00.elf                  PASS  exit 0  3782 insns  3786 uops  18463 cycles  IPC 0.205
 I-sd-00.elf                  PASS  exit 0  3622 insns  3626 uops  17120 cycles  IPC 0.212
 I-sh-00.elf                  PASS  exit 0  3706 insns  3710 uops  18126 cycles  IPC 0.204
-I-slliw-00.elf               PASS  exit 0  2325 insns  2329 uops  16869 cycles  IPC 0.138
+I-slliw-00.elf               PASS  exit 0  2325 insns  2329 uops  16914 cycles  IPC 0.137
 I-slli-00.elf                PASS  exit 0  3051 insns  3055 uops  19694 cycles  IPC 0.155
 I-sllw-00.elf                PASS  exit 0  5615 insns  5619 uops  28989 cycles  IPC 0.194
 I-sll-00.elf                 PASS  exit 0  5623 insns  5627 uops  29096 cycles  IPC 0.193
@@ -3072,7 +3072,7 @@ I-slt-00.elf                 PASS  exit 0  5595 insns  5599 uops  28867 cycles  
 I-sraiw-00.elf               PASS  exit 0  2325 insns  2329 uops  16815 cycles  IPC 0.138
 I-srai-00.elf                PASS  exit 0  3059 insns  3063 uops  19720 cycles  IPC 0.155
 I-sraw-00.elf                PASS  exit 0  5615 insns  5619 uops  28991 cycles  IPC 0.194
-I-sra-00.elf                 PASS  exit 0  5623 insns  5627 uops  29226 cycles  IPC 0.192
+I-sra-00.elf                 PASS  exit 0  5623 insns  5627 uops  29212 cycles  IPC 0.192
 I-srliw-00.elf               PASS  exit 0  2325 insns  2329 uops  16787 cycles  IPC 0.139
 I-srli-00.elf                PASS  exit 0  3059 insns  3063 uops  19617 cycles  IPC 0.156
 I-srlw-00.elf                PASS  exit 0  5623 insns  5627 uops  29171 cycles  IPC 0.193
@@ -3106,10 +3106,10 @@ PMP_Sm_cfg_L_access_all-00.elf PASS  exit 0  1978 insns  1979 uops  49607 cycles
 PMP_Sm_cfg_L_modify_napot-00.elf PASS  exit 0  769 insns  770 uops  10278 cycles  IPC 0.075
 PMP_Sm_cfg_L_modify_off-00.elf PASS  exit 0  769 insns  770 uops  10219 cycles  IPC 0.075
 PMP_Sm_cfg_L_modify_tor-00.elf PASS  exit 0  769 insns  770 uops  10278 cycles  IPC 0.075
-PMP_Sm_cfg_XWR_all-01-00.elf PASS  exit 0  8187 insns  8226 uops  59903 cycles  IPC 0.137
-PMP_Sm_cfg_XWR_all-02-00.elf PASS  exit 0  7394 insns  7428 uops  58395 cycles  IPC 0.127
+PMP_Sm_cfg_XWR_all-01-00.elf PASS  exit 0  8187 insns  8226 uops  59950 cycles  IPC 0.137
+PMP_Sm_cfg_XWR_all-02-00.elf PASS  exit 0  7394 insns  7428 uops  58439 cycles  IPC 0.127
 PMP_Sm_cfg_XWR_all-03-00.elf PASS  exit 0  7555 insns  7590 uops  58783 cycles  IPC 0.129
-PMP_Sm_cfg_XWR_all-04-00.elf PASS  exit 0  9314 insns  9360 uops  61615 cycles  IPC 0.151
+PMP_Sm_cfg_XWR_all-04-00.elf PASS  exit 0  9314 insns  9360 uops  61649 cycles  IPC 0.151
 PMP_Sm_cfg_na4_all-00.elf    PASS  exit 0  2437 insns  2445 uops  13611 cycles  IPC 0.179
 PMP_Sm_cfg_napot_all-00.elf  PASS  exit 0  2541 insns  2549 uops  13806 cycles  IPC 0.184
 PMP_Sm_cfg_tor_all-00.elf    PASS  exit 0  1730 insns  1734 uops  12585 cycles  IPC 0.137
@@ -3118,8 +3118,8 @@ PMP_Sm_cfg_tor_check-02-00.elf PASS  exit 0  834 insns  835 uops  12488 cycles  
 PMP_Sm_cfg_tor_check-03-00.elf PASS  exit 0  826 insns  827 uops  12419 cycles  IPC 0.067
 PMP_Sm_grain-00.elf          PASS  exit 0  933 insns  934 uops  11292 cycles  IPC 0.083
 PMP_Sm_grain_check-00.elf    PASS  exit 0  698 insns  699 uops  9839 cycles  IPC 0.071
-PMP_Sm_na4_legal_lxwr-00.elf PASS  exit 0  2866 insns  2876 uops  29374 cycles  IPC 0.098
-PMP_Sm_napot_legal_lxwr-01-00.elf PASS  exit 0  6194 insns  6225 uops  27224 cycles  IPC 0.228
+PMP_Sm_na4_legal_lxwr-00.elf PASS  exit 0  2866 insns  2876 uops  29363 cycles  IPC 0.098
+PMP_Sm_napot_legal_lxwr-01-00.elf PASS  exit 0  6194 insns  6225 uops  27216 cycles  IPC 0.228
 PMP_Sm_napot_legal_lxwr-02-00.elf PASS  exit 0  4853 insns  4875 uops  25092 cycles  IPC 0.193
 PMP_Sm_pmpaddr_upper-00.elf  PASS  exit 0  727 insns  728 uops  9812 cycles  IPC 0.074
 PMP_Sm_pmpcfg_walk_01-00.elf PASS  exit 0  682 insns  683 uops  9478 cycles  IPC 0.072
@@ -3141,23 +3141,23 @@ PMP_Sv_sv39_pmp_on_pte_Smode-00.elf PASS  exit 0  3174 insns  3190 uops  15166 c
 PMP_Sv_sv39_pmp_on_pte_Umode-00.elf PASS  exit 0  3096 insns  3112 uops  14963 cycles  IPC 0.207
 PMP_S_cfg_A_off-00.elf       PASS  exit 0  900 insns  903 uops  12817 cycles  IPC 0.070
 PMP_S_cfg_XWR-00.elf         PASS  exit 0  7538 insns  7584 uops  37733 cycles  IPC 0.200
-PMP_S_cfg_XWR_unlocked-00.elf PASS  exit 0  7538 insns  7584 uops  37472 cycles  IPC 0.201
-PMP_S_csr_access-00.elf      PASS  exit 0  40607 insns  40928 uops  80208 cycles  IPC 0.506
-PMP_S_mprv_check-01-00.elf   PASS  exit 0  2330 insns  2339 uops  23312 cycles  IPC 0.100
+PMP_S_cfg_XWR_unlocked-00.elf PASS  exit 0  7538 insns  7584 uops  37541 cycles  IPC 0.201
+PMP_S_csr_access-00.elf      PASS  exit 0  40607 insns  40928 uops  80149 cycles  IPC 0.507
+PMP_S_mprv_check-01-00.elf   PASS  exit 0  2330 insns  2339 uops  23336 cycles  IPC 0.100
 PMP_S_mprv_check-02-00.elf   PASS  exit 0  1066 insns  1067 uops  20279 cycles  IPC 0.053
-PMP_S_na4_legal_lxwr-00.elf  PASS  exit 0  3770 insns  3792 uops  31779 cycles  IPC 0.119
-PMP_S_napot_legal_lxwr-01-00.elf PASS  exit 0  6634 insns  6671 uops  28563 cycles  IPC 0.232
+PMP_S_na4_legal_lxwr-00.elf  PASS  exit 0  3770 insns  3792 uops  31896 cycles  IPC 0.118
+PMP_S_napot_legal_lxwr-01-00.elf PASS  exit 0  6634 insns  6671 uops  28465 cycles  IPC 0.233
 PMP_S_napot_legal_lxwr-02-00.elf PASS  exit 0  5293 insns  5321 uops  26344 cycles  IPC 0.201
 PMP_S_tor_legal_lxwr-01-00.elf PASS  exit 0  1777 insns  1784 uops  20194 cycles  IPC 0.088
 PMP_S_tor_legal_lxwr-02-00.elf PASS  exit 0  2743 insns  2756 uops  22133 cycles  IPC 0.124
 PMP_U_cfg_A_off-00.elf       PASS  exit 0  899 insns  902 uops  12865 cycles  IPC 0.070
-PMP_U_cfg_XWR-00.elf         PASS  exit 0  7532 insns  7578 uops  37617 cycles  IPC 0.200
-PMP_U_cfg_XWR_unlocked-00.elf PASS  exit 0  7532 insns  7578 uops  37483 cycles  IPC 0.201
+PMP_U_cfg_XWR-00.elf         PASS  exit 0  7532 insns  7578 uops  37650 cycles  IPC 0.200
+PMP_U_cfg_XWR_unlocked-00.elf PASS  exit 0  7532 insns  7578 uops  37406 cycles  IPC 0.201
 PMP_U_csr_access-00.elf      PASS  exit 0  40527 insns  40848 uops  78664 cycles  IPC 0.515
-PMP_U_mprv_check-01-00.elf   PASS  exit 0  2330 insns  2339 uops  23407 cycles  IPC 0.100
-PMP_U_mprv_check-02-00.elf   PASS  exit 0  1066 insns  1067 uops  20255 cycles  IPC 0.053
+PMP_U_mprv_check-01-00.elf   PASS  exit 0  2330 insns  2339 uops  23358 cycles  IPC 0.100
+PMP_U_mprv_check-02-00.elf   PASS  exit 0  1066 insns  1067 uops  20288 cycles  IPC 0.053
 PMP_U_na4_legal_lxwr-00.elf  PASS  exit 0  3764 insns  3786 uops  31871 cycles  IPC 0.118
-PMP_U_napot_legal_lxwr-01-00.elf PASS  exit 0  6631 insns  6668 uops  28484 cycles  IPC 0.233
+PMP_U_napot_legal_lxwr-01-00.elf PASS  exit 0  6631 insns  6668 uops  28498 cycles  IPC 0.233
 PMP_U_napot_legal_lxwr-02-00.elf PASS  exit 0  5290 insns  5318 uops  26564 cycles  IPC 0.199
 PMP_U_tor_legal_lxwr-01-00.elf PASS  exit 0  1774 insns  1781 uops  20083 cycles  IPC 0.088
 PMP_U_tor_legal_lxwr-02-00.elf PASS  exit 0  2740 insns  2753 uops  22063 cycles  IPC 0.124
@@ -3208,7 +3208,7 @@ Sm_xret-00.elf               PASS  exit 0  9641 insns  9727 uops  32777 cycles  
 Svade_sv39_Svade_Smode-00.elf PASS  exit 0  5449 insns  5473 uops  20359 cycles  IPC 0.268
 Svade_sv39_Svade_Umode-00.elf PASS  exit 0  7413 insns  7461 uops  25413 cycles  IPC 0.292
 Svbare_Sm_Svbare_mstatus_mprv-00.elf PASS  exit 0  760 insns  761 uops  9804 cycles  IPC 0.078
-Svbare_Svbare_Smode-00.elf   PASS  exit 0  796 insns  798 uops  10158 cycles  IPC 0.078
+Svbare_Svbare_Smode-00.elf   PASS  exit 0  796 insns  798 uops  10099 cycles  IPC 0.079
 Svbare_Svbare_Umode-00.elf   PASS  exit 0  929 insns  933 uops  10841 cycles  IPC 0.086
 Sv_ExceptionsSm_sv39_exceptions_mprv_S_Mmode-00.elf PASS  exit 0  9224 insns  9257 uops  29748 cycles  IPC 0.310
 Sv_ExceptionsSm_sv39_exceptions_mprv_U_Mmode-00.elf PASS  exit 0  8984 insns  9017 uops  27852 cycles  IPC 0.323
@@ -3217,14 +3217,14 @@ Sv_ExceptionsSm_sv39_medeleg_Umode-00.elf PASS  exit 0  13717 insns  13813 uops 
 Sv_ExceptionsZaamoSm_sv39_exceptions_Zaamo_mprv_S_Mmode-00.elf PASS  exit 0  5370 insns  5387 uops  20836 cycles  IPC 0.258
 Sv_ExceptionsZaamoSm_sv39_medeleg_Zaamo_Smode-00.elf PASS  exit 0  9817 insns  9883 uops  29866 cycles  IPC 0.329
 Sv_ExceptionsZaamoSm_sv39_medeleg_Zaamo_Umode-00.elf PASS  exit 0  9413 insns  9483 uops  29856 cycles  IPC 0.315
-Sv_ExceptionsZaamo_sv39_exceptions_Zaamo_Smode-00.elf PASS  exit 0  1546 insns  1551 uops  12561 cycles  IPC 0.123
+Sv_ExceptionsZaamo_sv39_exceptions_Zaamo_Smode-00.elf PASS  exit 0  1546 insns  1551 uops  12487 cycles  IPC 0.124
 Sv_ExceptionsZaamo_sv39_exceptions_Zaamo_Umode-00.elf PASS  exit 0  2222 insns  2235 uops  14429 cycles  IPC 0.154
 Sv_ExceptionsZalrscSm_sv39_exceptions_Zalrsc_mprv_S_Mmode-00.elf PASS  exit 0  8352 insns  8385 uops  27272 cycles  IPC 0.306
 Sv_ExceptionsZalrscSm_sv39_medeleg_Zalrsc_Smode-00.elf PASS  exit 0  12072 insns  12151 uops  34418 cycles  IPC 0.351
-Sv_ExceptionsZalrscSm_sv39_medeleg_Zalrsc_Umode-00.elf PASS  exit 0  11668 insns  11751 uops  34235 cycles  IPC 0.341
-Sv_ExceptionsZalrsc_sv39_exceptions_Zalrsc_Smode-00.elf PASS  exit 0  2052 insns  2060 uops  13338 cycles  IPC 0.154
+Sv_ExceptionsZalrscSm_sv39_medeleg_Zalrsc_Umode-00.elf PASS  exit 0  11668 insns  11751 uops  34206 cycles  IPC 0.341
+Sv_ExceptionsZalrsc_sv39_exceptions_Zalrsc_Smode-00.elf PASS  exit 0  2052 insns  2060 uops  13458 cycles  IPC 0.152
 Sv_ExceptionsZalrsc_sv39_exceptions_Zalrsc_Umode-00.elf PASS  exit 0  2712 insns  2728 uops  15337 cycles  IPC 0.177
-Sv_Exceptions_sv39_exceptions_Smode-00.elf PASS  exit 0  2374 insns  2384 uops  13793 cycles  IPC 0.172
+Sv_Exceptions_sv39_exceptions_Smode-00.elf PASS  exit 0  2374 insns  2384 uops  13884 cycles  IPC 0.171
 Sv_Exceptions_sv39_exceptions_Umode-00.elf PASS  exit 0  3034 insns  3052 uops  15965 cycles  IPC 0.190
 Sv_Sm_sv39_mstatus_mprv_Smode-00.elf PASS  exit 0  1140 insns  1141 uops  10678 cycles  IPC 0.107
 Sv_Sm_sv39_mstatus_mprv_Umode-00.elf PASS  exit 0  1116 insns  1117 uops  10640 cycles  IPC 0.105
@@ -3241,13 +3241,13 @@ Sv_sv39_invalid_pte_Umode-00.elf PASS  exit 0  3043 insns  3060 uops  15721 cycl
 Sv_sv39_misaligned_page_Smode-00.elf PASS  exit 0  1950 insns  1958 uops  13032 cycles  IPC 0.150
 Sv_sv39_misaligned_page_Umode-00.elf PASS  exit 0  2284 insns  2296 uops  14162 cycles  IPC 0.161
 Sv_sv39_mstatus_mxr_Smode-00.elf PASS  exit 0  2942 insns  2953 uops  15560 cycles  IPC 0.189
-Sv_sv39_mstatus_mxr_Umode-00.elf PASS  exit 0  3928 insns  3951 uops  18353 cycles  IPC 0.214
+Sv_sv39_mstatus_mxr_Umode-00.elf PASS  exit 0  3928 insns  3951 uops  18308 cycles  IPC 0.215
 Sv_sv39_nleaf_pte_DAU_Smode-00.elf PASS  exit 0  4430 insns  4450 uops  17443 cycles  IPC 0.254
 Sv_sv39_nleaf_pte_DAU_Umode-00.elf PASS  exit 0  5416 insns  5448 uops  20157 cycles  IPC 0.269
 Sv_sv39_nleaf_pte_level0_Smode-00.elf PASS  exit 0  1442 insns  1447 uops  12101 cycles  IPC 0.119
 Sv_sv39_nleaf_pte_level0_Umode-00.elf PASS  exit 0  1605 insns  1612 uops  12736 cycles  IPC 0.126
 Sv_sv39_nleaf_pte_reserved_Smode-00.elf PASS  exit 0  12918 insns  12980 uops  32449 cycles  IPC 0.398
-Sv_sv39_pte_reserved_field_Smode-00.elf PASS  exit 0  4634 insns  4657 uops  17698 cycles  IPC 0.262
+Sv_sv39_pte_reserved_field_Smode-00.elf PASS  exit 0  4634 insns  4657 uops  17781 cycles  IPC 0.261
 Sv_sv39_pte_reserved_rwx_Smode-00.elf PASS  exit 0  4238 insns  4258 uops  17137 cycles  IPC 0.247
 Sv_sv39_pte_reserved_rwx_Umode-00.elf PASS  exit 0  5224 insns  5256 uops  19969 cycles  IPC 0.262
 Sv_sv39_pte_rsw_Smode-00.elf PASS  exit 0  1925 insns  1927 uops  13012 cycles  IPC 0.148
@@ -3260,7 +3260,7 @@ Sv_sv39_svpbmt_disabled_Smode-00.elf PASS  exit 0  2605 insns  2617 uops  14606 
 Sv_sv39_upage_mstatus_sum_set_Smode-00.elf PASS  exit 0  6434 insns  6463 uops  22051 cycles  IPC 0.292
 Sv_sv39_upage_mstatus_sum_unset_Smode-00.elf PASS  exit 0  9314 insns  9361 uops  26289 cycles  IPC 0.354
 Zaamo-amoadd.d-00.elf        PASS  exit 0  7401 insns  7405 uops  29401 cycles  IPC 0.252
-Zaamo-amoadd.w-00.elf        PASS  exit 0  7437 insns  7441 uops  30058 cycles  IPC 0.247
+Zaamo-amoadd.w-00.elf        PASS  exit 0  7437 insns  7441 uops  30035 cycles  IPC 0.248
 Zaamo-amoand.d-00.elf        PASS  exit 0  7393 insns  7397 uops  29328 cycles  IPC 0.252
 Zaamo-amoand.w-00.elf        PASS  exit 0  7461 insns  7465 uops  29882 cycles  IPC 0.250
 Zaamo-amomaxu.d-00.elf       PASS  exit 0  9381 insns  9385 uops  36228 cycles  IPC 0.259
@@ -3280,7 +3280,7 @@ Zaamo-amoxor.w-00.elf        PASS  exit 0  7445 insns  7449 uops  30035 cycles  
 Zalrsc-lr.d-00.elf           PASS  exit 0  1523 insns  1527 uops  13283 cycles  IPC 0.115
 Zalrsc-lr.w-00.elf           PASS  exit 0  1523 insns  1527 uops  13222 cycles  IPC 0.115
 Zalrsc-sc.d-00.elf           PASS  exit 0  26207 insns  26211 uops  103826 cycles  IPC 0.252
-Zalrsc-sc.w-00.elf           PASS  exit 0  26207 insns  26211 uops  103883 cycles  IPC 0.252
+Zalrsc-sc.w-00.elf           PASS  exit 0  26207 insns  26211 uops  103881 cycles  IPC 0.252
 Zba-add.uw-00.elf            PASS  exit 0  5623 insns  5627 uops  29115 cycles  IPC 0.193
 Zba-sh1add-00.elf            PASS  exit 0  5623 insns  5627 uops  29047 cycles  IPC 0.194
 Zba-sh1add.uw-00.elf         PASS  exit 0  5631 insns  5635 uops  29056 cycles  IPC 0.194
@@ -3319,10 +3319,10 @@ Zbc-clmul-00.elf             PASS  exit 0  5631 insns  5635 uops  29579 cycles  
 Zbs-bclri-00.elf             PASS  exit 0  3065 insns  3069 uops  19664 cycles  IPC 0.156
 Zbs-bclr-00.elf              PASS  exit 0  5631 insns  5635 uops  29274 cycles  IPC 0.192
 Zbs-bexti-00.elf             PASS  exit 0  3065 insns  3069 uops  19699 cycles  IPC 0.156
-Zbs-bext-00.elf              PASS  exit 0  5623 insns  5627 uops  29113 cycles  IPC 0.193
+Zbs-bext-00.elf              PASS  exit 0  5623 insns  5627 uops  29122 cycles  IPC 0.193
 Zbs-binvi-00.elf             PASS  exit 0  3065 insns  3069 uops  19755 cycles  IPC 0.155
 Zbs-binv-00.elf              PASS  exit 0  5623 insns  5627 uops  29203 cycles  IPC 0.193
-Zbs-bseti-00.elf             PASS  exit 0  3065 insns  3069 uops  19742 cycles  IPC 0.155
+Zbs-bseti-00.elf             PASS  exit 0  3065 insns  3069 uops  19729 cycles  IPC 0.155
 Zbs-bset-00.elf              PASS  exit 0  5631 insns  5635 uops  29122 cycles  IPC 0.193
 Zca-c.addi4spn-00.elf        PASS  exit 0  2476 insns  2480 uops  16865 cycles  IPC 0.147
 Zca-c.addi16sp-00.elf        PASS  exit 0  1276 insns  1280 uops  12087 cycles  IPC 0.106
@@ -3344,15 +3344,15 @@ Zca-c.lui-00.elf             PASS  exit 0  1528 insns  1532 uops  13048 cycles  
 Zca-c.lwsp-00.elf            PASS  exit 0  1602 insns  1606 uops  13038 cycles  IPC 0.123
 Zca-c.lw-00.elf              PASS  exit 0  1260 insns  1264 uops  12057 cycles  IPC 0.105
 Zca-c.mv-00.elf              PASS  exit 0  2065 insns  2069 uops  14726 cycles  IPC 0.140
-Zca-c.nop-00.elf             PASS  exit 0  959 insns  963 uops  10633 cycles  IPC 0.090
+Zca-c.nop-00.elf             PASS  exit 0  959 insns  963 uops  10620 cycles  IPC 0.090
 Zca-c.or-00.elf              PASS  exit 0  3967 insns  3971 uops  21896 cycles  IPC 0.181
 Zca-c.sdsp-00.elf            PASS  exit 0  3481 insns  3485 uops  16268 cycles  IPC 0.214
-Zca-c.sd-00.elf              PASS  exit 0  2357 insns  2361 uops  14011 cycles  IPC 0.168
+Zca-c.sd-00.elf              PASS  exit 0  2357 insns  2361 uops  13989 cycles  IPC 0.168
 Zca-c.slli-00.elf            PASS  exit 0  3309 insns  3313 uops  20221 cycles  IPC 0.164
 Zca-c.srai-00.elf            PASS  exit 0  3155 insns  3159 uops  19462 cycles  IPC 0.162
 Zca-c.srli-00.elf            PASS  exit 0  3155 insns  3159 uops  19462 cycles  IPC 0.162
 Zca-c.subw-00.elf            PASS  exit 0  3967 insns  3971 uops  22112 cycles  IPC 0.179
-Zca-c.sub-00.elf             PASS  exit 0  3967 insns  3971 uops  21844 cycles  IPC 0.182
+Zca-c.sub-00.elf             PASS  exit 0  3967 insns  3971 uops  21789 cycles  IPC 0.182
 Zca-c.swsp-00.elf            PASS  exit 0  3456 insns  3460 uops  18015 cycles  IPC 0.192
 Zca-c.sw-00.elf              PASS  exit 0  2363 insns  2367 uops  14989 cycles  IPC 0.158
 Zca-c.xor-00.elf             PASS  exit 0  3967 insns  3971 uops  21789 cycles  IPC 0.182
@@ -3364,16 +3364,16 @@ Zicntr-csrrc-00.elf          PASS  exit 0  928 insns  932 uops  10745 cycles  IP
 Zicntr-csrrs-00.elf          PASS  exit 0  928 insns  932 uops  10745 cycles  IPC 0.086
 Zicond-czero.eqz-00.elf      PASS  exit 0  5623 insns  5627 uops  29422 cycles  IPC 0.191
 Zicond-czero.nez-00.elf      PASS  exit 0  5623 insns  5627 uops  29196 cycles  IPC 0.193
-Zicsr-csrrci-00.elf          PASS  exit 0  1607 insns  1611 uops  14738 cycles  IPC 0.109
+Zicsr-csrrci-00.elf          PASS  exit 0  1607 insns  1611 uops  14740 cycles  IPC 0.109
 Zicsr-csrrc-00.elf           PASS  exit 0  2403 insns  2407 uops  19377 cycles  IPC 0.124
 Zicsr-csrrsi-00.elf          PASS  exit 0  1607 insns  1611 uops  15044 cycles  IPC 0.107
 Zicsr-csrrs-00.elf           PASS  exit 0  2403 insns  2407 uops  19547 cycles  IPC 0.123
 Zicsr-csrrwi-00.elf          PASS  exit 0  1607 insns  1611 uops  14954 cycles  IPC 0.107
 Zicsr-csrrw-00.elf           PASS  exit 0  2403 insns  2407 uops  19625 cycles  IPC 0.122
-Zifencei-fence.i-00.elf      PASS  exit 0  1102 insns  1106 uops  20201 cycles  IPC 0.055
+Zifencei-fence.i-00.elf      PASS  exit 0  1102 insns  1106 uops  20204 cycles  IPC 0.055
 atomic.elf                   PASS  exit 0  17970 insns  17980 uops  54327 cycles  IPC 0.331
 cboz.elf                     PASS  exit 0  6734 insns  6743 uops  10521 cycles  IPC 0.640
-dcrace.elf                   PASS  exit 0  36331 insns  36331 uops  173326 cycles  IPC 0.210
+dcrace.elf                   PASS  exit 0  36331 insns  36331 uops  172156 cycles  IPC 0.211
 devld.elf                    PASS  exit 0  263 insns  263 uops  2413 cycles  IPC 0.109
 ebrk.elf                     PASS  exit 0  3656 insns  3896 uops  21930 cycles  IPC 0.167
 fprm.elf                     PASS  exit 0  2652 insns  2760 uops  12721 cycles  IPC 0.208
@@ -3413,11 +3413,11 @@ InterruptsSm_priority_mie_M-00.elf PASS  exit 0  4752 insns  4759 uops  15692 cy
 InterruptsSm_priority_mie_S-00.elf PASS  exit 0  7358 insns  7395 uops  22390 cycles  IPC 0.329
 InterruptsSm_priority_mie_U-00.elf PASS  exit 0  7355 insns  7392 uops  22201 cycles  IPC 0.331
 InterruptsSm_priority_mip_M-00.elf PASS  exit 0  4616 insns  4623 uops  15227 cycles  IPC 0.303
-InterruptsSm_priority_mip_S-00.elf PASS  exit 0  6734 insns  6765 uops  20934 cycles  IPC 0.322
+InterruptsSm_priority_mip_S-00.elf PASS  exit 0  6734 insns  6765 uops  20935 cycles  IPC 0.322
 InterruptsSm_priority_mip_U-00.elf PASS  exit 0  6731 insns  6762 uops  21003 cycles  IPC 0.320
 InterruptsSm_trigger_M-00.elf PASS  exit 0  47269 insns  47294 uops  66631 cycles  IPC 0.709
 InterruptsSm_trigger_S-00.elf PASS  exit 0  66935 insns  67176 uops  105737 cycles  IPC 0.633
-InterruptsSm_trigger_U-00.elf PASS  exit 0  66887 insns  67128 uops  104625 cycles  IPC 0.639
+InterruptsSm_trigger_U-00.elf PASS  exit 0  66887 insns  67128 uops  104878 cycles  IPC 0.638
 InterruptsSm_wfi_M-00.elf    PASS  exit 0  1625 insns  1628 uops  15334 cycles  IPC 0.106
 InterruptsSm_wfi_S-00.elf    PASS  exit 0  2335 insns  2350 uops  15350 cycles  IPC 0.152
 InterruptsSm_wfi_U-00.elf    PASS  exit 0  707 insns  708 uops  9483 cycles  IPC 0.075
@@ -3473,30 +3473,30 @@ rv64ua-p-amoswap_w           PASS  exit 0  105 insns  107 uops  2651 cycles  IPC
 rv64ua-p-amoxor_d            PASS  exit 0  107 insns  109 uops  2644 cycles  IPC 0.040
 rv64ua-p-amoxor_w            PASS  exit 0  109 insns  111 uops  2647 cycles  IPC 0.041
 rv64ua-p-lrsc                PASS  exit 0  6283 insns  6285 uops  24459 cycles  IPC 0.257
-rv64ua-v-amoadd_d            PASS  exit 0  9828 insns  9835 uops  26224 cycles  IPC 0.375
-rv64ua-v-amoadd_w            PASS  exit 0  9825 insns  9832 uops  26220 cycles  IPC 0.375
-rv64ua-v-amoand_d            PASS  exit 0  9837 insns  9844 uops  26265 cycles  IPC 0.375
-rv64ua-v-amoand_w            PASS  exit 0  9836 insns  9843 uops  26245 cycles  IPC 0.375
+rv64ua-v-amoadd_d            PASS  exit 0  9828 insns  9835 uops  26098 cycles  IPC 0.377
+rv64ua-v-amoadd_w            PASS  exit 0  9825 insns  9832 uops  26091 cycles  IPC 0.377
+rv64ua-v-amoand_d            PASS  exit 0  9837 insns  9844 uops  26135 cycles  IPC 0.376
+rv64ua-v-amoand_w            PASS  exit 0  9836 insns  9843 uops  26114 cycles  IPC 0.377
 rv64ua-v-amocas_d            PASS  exit 420  4663 insns  4670 uops  23047 cycles  IPC 0.202
 rv64ua-v-amocas_q            PASS  exit 420  4665 insns  4672 uops  22873 cycles  IPC 0.204
-rv64ua-v-amocas_w            PASS  exit 420  4663 insns  4670 uops  23047 cycles  IPC 0.202
+rv64ua-v-amocas_w            PASS  exit 420  4663 insns  4670 uops  22865 cycles  IPC 0.204
 rv64ua-v-amomax_d            PASS  exit 0  9818 insns  9825 uops  26074 cycles  IPC 0.377
-rv64ua-v-amomax_w            PASS  exit 0  9832 insns  9839 uops  26234 cycles  IPC 0.375
+rv64ua-v-amomax_w            PASS  exit 0  9832 insns  9839 uops  26103 cycles  IPC 0.377
 rv64ua-v-amomaxu_d           PASS  exit 0  9818 insns  9825 uops  26074 cycles  IPC 0.377
 rv64ua-v-amomaxu_w           PASS  exit 0  9832 insns  9839 uops  26234 cycles  IPC 0.375
 rv64ua-v-amomin_d            PASS  exit 0  9818 insns  9825 uops  26203 cycles  IPC 0.375
 rv64ua-v-amomin_w            PASS  exit 0  9850 insns  9857 uops  26292 cycles  IPC 0.375
 rv64ua-v-amominu_d           PASS  exit 0  9824 insns  9831 uops  26221 cycles  IPC 0.375
 rv64ua-v-amominu_w           PASS  exit 0  9838 insns  9845 uops  26210 cycles  IPC 0.375
-rv64ua-v-amoor_d             PASS  exit 0  9817 insns  9824 uops  26045 cycles  IPC 0.377
-rv64ua-v-amoor_w             PASS  exit 0  9817 insns  9824 uops  26177 cycles  IPC 0.375
-rv64ua-v-amoswap_d           PASS  exit 0  9837 insns  9844 uops  26265 cycles  IPC 0.375
+rv64ua-v-amoor_d             PASS  exit 0  9817 insns  9824 uops  26177 cycles  IPC 0.375
+rv64ua-v-amoor_w             PASS  exit 0  9817 insns  9824 uops  26045 cycles  IPC 0.377
+rv64ua-v-amoswap_d           PASS  exit 0  9837 insns  9844 uops  26135 cycles  IPC 0.376
 rv64ua-v-amoswap_w           PASS  exit 0  9836 insns  9843 uops  26114 cycles  IPC 0.377
 rv64ua-v-amoxor_d            PASS  exit 0  9820 insns  9827 uops  26203 cycles  IPC 0.375
 rv64ua-v-amoxor_w            PASS  exit 0  9822 insns  9829 uops  26076 cycles  IPC 0.377
 rv64ua-v-lrsc                PASS  exit 0  15996 insns  16003 uops  47840 cycles  IPC 0.334
 rv64uc-p-rvc                 PASS  exit 0  300 insns  302 uops  3453 cycles  IPC 0.087
-rv64uc-v-rvc                 PASS  exit 0  14863 insns  14872 uops  38034 cycles  IPC 0.391
+rv64uc-v-rvc                 PASS  exit 0  14863 insns  14872 uops  37982 cycles  IPC 0.391
 rv64ud-p-fadd                PASS  exit 0  215 insns  217 uops  3532 cycles  IPC 0.061
 rv64ud-p-fclass              PASS  exit 0  158 insns  160 uops  3003 cycles  IPC 0.053
 rv64ud-p-fcmp                PASS  exit 0  265 insns  267 uops  3900 cycles  IPC 0.068
@@ -3509,18 +3509,18 @@ rv64ud-p-ldst                PASS  exit 0  130 insns  132 uops  2879 cycles  IPC
 rv64ud-p-move                PASS  exit 0  1035 insns  1037 uops  5589 cycles  IPC 0.185
 rv64ud-p-recoding            PASS  exit 0  143 insns  145 uops  2934 cycles  IPC 0.049
 rv64ud-p-structural          PASS  exit 0  208 insns  210 uops  2791 cycles  IPC 0.075
-rv64ud-v-fadd                PASS  exit 0  11433 insns  11439 uops  26651 cycles  IPC 0.429
+rv64ud-v-fadd                PASS  exit 0  11433 insns  11439 uops  26615 cycles  IPC 0.430
 rv64ud-v-fclass              PASS  exit 0  6547 insns  6551 uops  15554 cycles  IPC 0.421
-rv64ud-v-fcmp                PASS  exit 0  11483 insns  11489 uops  26870 cycles  IPC 0.427
-rv64ud-v-fcvt                PASS  exit 0  11415 insns  11421 uops  26634 cycles  IPC 0.429
-rv64ud-v-fcvt_w              PASS  exit 0  11833 insns  11839 uops  28333 cycles  IPC 0.418
-rv64ud-v-fdiv                PASS  exit 0  11407 insns  11413 uops  26958 cycles  IPC 0.423
+rv64ud-v-fcmp                PASS  exit 0  11483 insns  11489 uops  26585 cycles  IPC 0.432
+rv64ud-v-fcvt                PASS  exit 0  11415 insns  11421 uops  26416 cycles  IPC 0.432
+rv64ud-v-fcvt_w              PASS  exit 0  11833 insns  11839 uops  27883 cycles  IPC 0.424
+rv64ud-v-fdiv                PASS  exit 0  11407 insns  11413 uops  27342 cycles  IPC 0.417
 rv64ud-v-fmadd               PASS  exit 0  11459 insns  11465 uops  26544 cycles  IPC 0.432
-rv64ud-v-fmin                PASS  exit 0  11537 insns  11543 uops  27059 cycles  IPC 0.426
-rv64ud-v-ldst                PASS  exit 0  9849 insns  9856 uops  26463 cycles  IPC 0.372
-rv64ud-v-move                PASS  exit 0  12253 insns  12259 uops  28651 cycles  IPC 0.428
-rv64ud-v-recoding            PASS  exit 0  9892 insns  9899 uops  26383 cycles  IPC 0.375
-rv64ud-v-structural          PASS  exit 0  6597 insns  6601 uops  15559 cycles  IPC 0.424
+rv64ud-v-fmin                PASS  exit 0  11537 insns  11543 uops  27214 cycles  IPC 0.424
+rv64ud-v-ldst                PASS  exit 0  9849 insns  9856 uops  26387 cycles  IPC 0.373
+rv64ud-v-move                PASS  exit 0  12253 insns  12259 uops  29058 cycles  IPC 0.422
+rv64ud-v-recoding            PASS  exit 0  9892 insns  9899 uops  26550 cycles  IPC 0.373
+rv64ud-v-structural          PASS  exit 0  6597 insns  6601 uops  15766 cycles  IPC 0.418
 rv64uf-p-fadd                PASS  exit 0  215 insns  217 uops  3409 cycles  IPC 0.063
 rv64uf-p-fclass              PASS  exit 0  152 insns  154 uops  2977 cycles  IPC 0.051
 rv64uf-p-fcmp                PASS  exit 0  265 insns  267 uops  3618 cycles  IPC 0.073
@@ -3532,17 +3532,17 @@ rv64uf-p-fmin                PASS  exit 0  319 insns  321 uops  4030 cycles  IPC
 rv64uf-p-ldst                PASS  exit 0  111 insns  113 uops  2705 cycles  IPC 0.041
 rv64uf-p-move                PASS  exit 0  260 insns  262 uops  3424 cycles  IPC 0.076
 rv64uf-p-recoding            PASS  exit 0  118 insns  120 uops  2857 cycles  IPC 0.041
-rv64uf-v-fadd                PASS  exit 0  11433 insns  11439 uops  26839 cycles  IPC 0.426
+rv64uf-v-fadd                PASS  exit 0  11433 insns  11439 uops  26504 cycles  IPC 0.431
 rv64uf-v-fclass              PASS  exit 0  6541 insns  6545 uops  15793 cycles  IPC 0.414
 rv64uf-v-fcmp                PASS  exit 0  11483 insns  11489 uops  26844 cycles  IPC 0.428
 rv64uf-v-fcvt                PASS  exit 0  11375 insns  11381 uops  26328 cycles  IPC 0.432
-rv64uf-v-fcvt_w              PASS  exit 0  11773 insns  11779 uops  28018 cycles  IPC 0.420
-rv64uf-v-fdiv                PASS  exit 0  11394 insns  11400 uops  26727 cycles  IPC 0.426
-rv64uf-v-fmadd               PASS  exit 0  11459 insns  11465 uops  26539 cycles  IPC 0.432
+rv64uf-v-fcvt_w              PASS  exit 0  11773 insns  11779 uops  27786 cycles  IPC 0.424
+rv64uf-v-fdiv                PASS  exit 0  11394 insns  11400 uops  26988 cycles  IPC 0.422
+rv64uf-v-fmadd               PASS  exit 0  11459 insns  11465 uops  26514 cycles  IPC 0.432
 rv64uf-v-fmin                PASS  exit 0  11537 insns  11543 uops  27243 cycles  IPC 0.423
-rv64uf-v-ldst                PASS  exit 0  9854 insns  9861 uops  26636 cycles  IPC 0.370
-rv64uf-v-move                PASS  exit 0  6649 insns  6653 uops  16258 cycles  IPC 0.409
-rv64uf-v-recoding            PASS  exit 0  11336 insns  11342 uops  25976 cycles  IPC 0.436
+rv64uf-v-ldst                PASS  exit 0  9854 insns  9861 uops  26236 cycles  IPC 0.376
+rv64uf-v-move                PASS  exit 0  6649 insns  6653 uops  15979 cycles  IPC 0.416
+rv64uf-v-recoding            PASS  exit 0  11336 insns  11342 uops  26150 cycles  IPC 0.433
 rv64ui-p-add                 PASS  exit 0  510 insns  512 uops  3534 cycles  IPC 0.144
 rv64ui-p-addi                PASS  exit 0  285 insns  287 uops  3046 cycles  IPC 0.094
 rv64ui-p-addiw               PASS  exit 0  282 insns  284 uops  3038 cycles  IPC 0.093
@@ -3598,55 +3598,55 @@ rv64ui-p-sw                  PASS  exit 0  554 insns  556 uops  3758 cycles  IPC
 rv64ui-p-xor                 PASS  exit 0  613 insns  615 uops  3521 cycles  IPC 0.174
 rv64ui-p-xori                PASS  exit 0  247 insns  249 uops  2895 cycles  IPC 0.085
 rv64ui-v-add                 PASS  exit 0  6901 insns  6905 uops  16326 cycles  IPC 0.423
-rv64ui-v-addi                PASS  exit 0  6676 insns  6680 uops  15976 cycles  IPC 0.418
-rv64ui-v-addiw               PASS  exit 0  6673 insns  6677 uops  15974 cycles  IPC 0.418
+rv64ui-v-addi                PASS  exit 0  6676 insns  6680 uops  15991 cycles  IPC 0.417
+rv64ui-v-addiw               PASS  exit 0  6673 insns  6677 uops  15984 cycles  IPC 0.417
 rv64ui-v-addw                PASS  exit 0  6896 insns  6900 uops  16297 cycles  IPC 0.423
 rv64ui-v-and                 PASS  exit 0  6976 insns  6980 uops  16248 cycles  IPC 0.429
-rv64ui-v-andi                PASS  exit 0  6647 insns  6651 uops  15778 cycles  IPC 0.421
-rv64ui-v-auipc               PASS  exit 0  6492 insns  6496 uops  15466 cycles  IPC 0.420
-rv64ui-v-beq                 PASS  exit 0  6722 insns  6726 uops  16137 cycles  IPC 0.417
-rv64ui-v-bge                 PASS  exit 0  6740 insns  6744 uops  16240 cycles  IPC 0.415
-rv64ui-v-bgeu                PASS  exit 0  6830 insns  6834 uops  16350 cycles  IPC 0.418
+rv64ui-v-andi                PASS  exit 0  6647 insns  6651 uops  15790 cycles  IPC 0.421
+rv64ui-v-auipc               PASS  exit 0  6492 insns  6496 uops  15478 cycles  IPC 0.419
+rv64ui-v-beq                 PASS  exit 0  6722 insns  6726 uops  16125 cycles  IPC 0.417
+rv64ui-v-bge                 PASS  exit 0  6740 insns  6744 uops  16227 cycles  IPC 0.415
+rv64ui-v-bgeu                PASS  exit 0  6830 insns  6834 uops  16337 cycles  IPC 0.418
 rv64ui-v-blt                 PASS  exit 0  6722 insns  6726 uops  16137 cycles  IPC 0.417
 rv64ui-v-bltu                PASS  exit 0  6808 insns  6812 uops  16251 cycles  IPC 0.419
-rv64ui-v-bne                 PASS  exit 0  6722 insns  6726 uops  16108 cycles  IPC 0.417
+rv64ui-v-bne                 PASS  exit 0  6722 insns  6726 uops  16122 cycles  IPC 0.417
 rv64ui-v-fence_i             PASS  exit 0  10084 insns  10091 uops  31084 cycles  IPC 0.324
 rv64ui-v-jal                 PASS  exit 0  6486 insns  6490 uops  15480 cycles  IPC 0.419
 rv64ui-v-jalr                PASS  exit 0  6547 insns  6551 uops  15636 cycles  IPC 0.419
 rv64ui-v-lb                  PASS  exit 0  11513 insns  11519 uops  26774 cycles  IPC 0.430
 rv64ui-v-lbu                 PASS  exit 0  11513 insns  11519 uops  26548 cycles  IPC 0.434
 rv64ui-v-ld                  PASS  exit 0  11695 insns  11701 uops  26570 cycles  IPC 0.440
-rv64ui-v-ld_st               PASS  exit 0  15997 insns  16006 uops  41523 cycles  IPC 0.385
+rv64ui-v-ld_st               PASS  exit 0  15997 insns  16006 uops  41507 cycles  IPC 0.385
 rv64ui-v-lh                  PASS  exit 0  11529 insns  11535 uops  26561 cycles  IPC 0.434
 rv64ui-v-lhu                 PASS  exit 0  11538 insns  11544 uops  26757 cycles  IPC 0.431
-rv64ui-v-lui                 PASS  exit 0  6496 insns  6500 uops  15428 cycles  IPC 0.421
-rv64ui-v-lw                  PASS  exit 0  11543 insns  11549 uops  26520 cycles  IPC 0.435
+rv64ui-v-lui                 PASS  exit 0  6496 insns  6500 uops  15445 cycles  IPC 0.421
+rv64ui-v-lw                  PASS  exit 0  11543 insns  11549 uops  26532 cycles  IPC 0.435
 rv64ui-v-lwu                 PASS  exit 0  11577 insns  11583 uops  26745 cycles  IPC 0.433
 rv64ui-v-ma_data             PASS  exit 420  2795 insns  2799 uops  13478 cycles  IPC 0.207
 rv64ui-v-or                  PASS  exit 0  7009 insns  7013 uops  16318 cycles  IPC 0.430
 rv64ui-v-ori                 PASS  exit 0  6640 insns  6644 uops  15677 cycles  IPC 0.424
-rv64ui-v-sb                  PASS  exit 0  10207 insns  10214 uops  27028 cycles  IPC 0.378
+rv64ui-v-sb                  PASS  exit 0  10207 insns  10214 uops  27042 cycles  IPC 0.377
 rv64ui-v-sd                  PASS  exit 0  10379 insns  10386 uops  27371 cycles  IPC 0.379
-rv64ui-v-sh                  PASS  exit 0  10260 insns  10267 uops  27157 cycles  IPC 0.378
+rv64ui-v-sh                  PASS  exit 0  10260 insns  10267 uops  27139 cycles  IPC 0.378
 rv64ui-v-simple              PASS  exit 0  6472 insns  6476 uops  15216 cycles  IPC 0.425
 rv64ui-v-sll                 PASS  exit 0  6971 insns  6975 uops  16469 cycles  IPC 0.423
-rv64ui-v-slli                PASS  exit 0  6701 insns  6705 uops  15935 cycles  IPC 0.421
-rv64ui-v-slliw               PASS  exit 0  6708 insns  6712 uops  16033 cycles  IPC 0.418
+rv64ui-v-slli                PASS  exit 0  6701 insns  6705 uops  15920 cycles  IPC 0.421
+rv64ui-v-slliw               PASS  exit 0  6708 insns  6712 uops  16049 cycles  IPC 0.418
 rv64ui-v-sllw                PASS  exit 0  6971 insns  6975 uops  16463 cycles  IPC 0.423
 rv64ui-v-slt                 PASS  exit 0  6890 insns  6894 uops  16358 cycles  IPC 0.421
 rv64ui-v-slti                PASS  exit 0  6668 insns  6672 uops  15961 cycles  IPC 0.418
-rv64ui-v-sltiu               PASS  exit 0  6668 insns  6672 uops  15974 cycles  IPC 0.417
+rv64ui-v-sltiu               PASS  exit 0  6668 insns  6672 uops  15961 cycles  IPC 0.418
 rv64ui-v-sltu                PASS  exit 0  6907 insns  6911 uops  16291 cycles  IPC 0.424
-rv64ui-v-sra                 PASS  exit 0  6943 insns  6947 uops  16485 cycles  IPC 0.421
-rv64ui-v-srai                PASS  exit 0  6689 insns  6693 uops  15984 cycles  IPC 0.418
+rv64ui-v-sra                 PASS  exit 0  6943 insns  6947 uops  16497 cycles  IPC 0.421
+rv64ui-v-srai                PASS  exit 0  6689 insns  6693 uops  16001 cycles  IPC 0.418
 rv64ui-v-sraiw               PASS  exit 0  6735 insns  6739 uops  16099 cycles  IPC 0.418
-rv64ui-v-sraw                PASS  exit 0  6983 insns  6987 uops  16555 cycles  IPC 0.422
-rv64ui-v-srl                 PASS  exit 0  6985 insns  6989 uops  16436 cycles  IPC 0.425
-rv64ui-v-srli                PASS  exit 0  6710 insns  6714 uops  16031 cycles  IPC 0.419
+rv64ui-v-sraw                PASS  exit 0  6983 insns  6987 uops  16544 cycles  IPC 0.422
+rv64ui-v-srl                 PASS  exit 0  6985 insns  6989 uops  16420 cycles  IPC 0.425
+rv64ui-v-srli                PASS  exit 0  6710 insns  6714 uops  16015 cycles  IPC 0.419
 rv64ui-v-srliw               PASS  exit 0  6717 insns  6721 uops  16037 cycles  IPC 0.419
-rv64ui-v-srlw                PASS  exit 0  6977 insns  6981 uops  16542 cycles  IPC 0.422
+rv64ui-v-srlw                PASS  exit 0  6977 insns  6981 uops  16554 cycles  IPC 0.421
 rv64ui-v-st_ld               PASS  exit 0  15307 insns  15316 uops  38531 cycles  IPC 0.397
-rv64ui-v-sub                 PASS  exit 0  6892 insns  6896 uops  16370 cycles  IPC 0.421
+rv64ui-v-sub                 PASS  exit 0  6892 insns  6896 uops  16385 cycles  IPC 0.421
 rv64ui-v-subw                PASS  exit 0  6888 insns  6892 uops  16248 cycles  IPC 0.424
 rv64ui-v-sw                  PASS  exit 0  10267 insns  10274 uops  27133 cycles  IPC 0.378
 rv64ui-v-xor                 PASS  exit 0  7004 insns  7008 uops  16350 cycles  IPC 0.428
@@ -3664,17 +3664,17 @@ rv64um-p-rem                 PASS  exit 0  140 insns  142 uops  2820 cycles  IPC
 rv64um-p-remu                PASS  exit 0  141 insns  143 uops  2874 cycles  IPC 0.049
 rv64um-p-remuw               PASS  exit 0  136 insns  138 uops  2768 cycles  IPC 0.049
 rv64um-p-remw                PASS  exit 0  142 insns  144 uops  2787 cycles  IPC 0.051
-rv64um-v-div                 PASS  exit 0  6540 insns  6544 uops  15820 cycles  IPC 0.413
+rv64um-v-div                 PASS  exit 0  6540 insns  6544 uops  15730 cycles  IPC 0.416
 rv64um-v-divu                PASS  exit 0  6538 insns  6542 uops  15733 cycles  IPC 0.416
-rv64um-v-divuw               PASS  exit 0  6530 insns  6534 uops  15609 cycles  IPC 0.418
+rv64um-v-divuw               PASS  exit 0  6530 insns  6534 uops  15623 cycles  IPC 0.418
 rv64um-v-divw                PASS  exit 0  6533 insns  6537 uops  15742 cycles  IPC 0.415
 rv64um-v-mul                 PASS  exit 0  6891 insns  6895 uops  16375 cycles  IPC 0.421
-rv64um-v-mulh                PASS  exit 0  6899 insns  6903 uops  16338 cycles  IPC 0.422
-rv64um-v-mulhsu              PASS  exit 0  6899 insns  6903 uops  16362 cycles  IPC 0.422
-rv64um-v-mulhu               PASS  exit 0  6931 insns  6935 uops  16375 cycles  IPC 0.423
-rv64um-v-mulw                PASS  exit 0  6830 insns  6834 uops  16222 cycles  IPC 0.421
-rv64um-v-rem                 PASS  exit 0  6531 insns  6535 uops  15744 cycles  IPC 0.415
-rv64um-v-remu                PASS  exit 0  6532 insns  6536 uops  15715 cycles  IPC 0.416
+rv64um-v-mulh                PASS  exit 0  6899 insns  6903 uops  16353 cycles  IPC 0.422
+rv64um-v-mulhsu              PASS  exit 0  6899 insns  6903 uops  16350 cycles  IPC 0.422
+rv64um-v-mulhu               PASS  exit 0  6931 insns  6935 uops  16389 cycles  IPC 0.423
+rv64um-v-mulw                PASS  exit 0  6830 insns  6834 uops  16208 cycles  IPC 0.421
+rv64um-v-rem                 PASS  exit 0  6531 insns  6535 uops  15730 cycles  IPC 0.415
+rv64um-v-remu                PASS  exit 0  6532 insns  6536 uops  15730 cycles  IPC 0.415
 rv64um-v-remuw               PASS  exit 0  6527 insns  6531 uops  15588 cycles  IPC 0.419
 rv64um-v-remw                PASS  exit 0  6533 insns  6537 uops  15751 cycles  IPC 0.415
 rv64uzba-p-add_uw            PASS  exit 0  514 insns  516 uops  3524 cycles  IPC 0.146
@@ -3686,13 +3686,13 @@ rv64uzba-p-sh3add            PASS  exit 0  517 insns  519 uops  3537 cycles  IPC
 rv64uzba-p-sh3add_uw         PASS  exit 0  521 insns  523 uops  3538 cycles  IPC 0.147
 rv64uzba-p-slli_uw           PASS  exit 0  322 insns  324 uops  3141 cycles  IPC 0.103
 rv64uzba-v-add_uw            PASS  exit 0  6905 insns  6909 uops  16264 cycles  IPC 0.425
-rv64uzba-v-sh1add            PASS  exit 0  6908 insns  6912 uops  16297 cycles  IPC 0.424
-rv64uzba-v-sh1add_uw         PASS  exit 0  6912 insns  6916 uops  16293 cycles  IPC 0.424
-rv64uzba-v-sh2add            PASS  exit 0  6908 insns  6912 uops  16269 cycles  IPC 0.425
+rv64uzba-v-sh1add            PASS  exit 0  6908 insns  6912 uops  16311 cycles  IPC 0.424
+rv64uzba-v-sh1add_uw         PASS  exit 0  6912 insns  6916 uops  16280 cycles  IPC 0.425
+rv64uzba-v-sh2add            PASS  exit 0  6908 insns  6912 uops  16284 cycles  IPC 0.424
 rv64uzba-v-sh2add_uw         PASS  exit 0  6912 insns  6916 uops  16280 cycles  IPC 0.425
 rv64uzba-v-sh3add            PASS  exit 0  6908 insns  6912 uops  16284 cycles  IPC 0.424
 rv64uzba-v-sh3add_uw         PASS  exit 0  6912 insns  6916 uops  16280 cycles  IPC 0.425
-rv64uzba-v-slli_uw           PASS  exit 0  6713 insns  6717 uops  15961 cycles  IPC 0.421
+rv64uzba-v-slli_uw           PASS  exit 0  6713 insns  6717 uops  15948 cycles  IPC 0.421
 rv64uzbb-p-andn              PASS  exit 0  594 insns  596 uops  3574 cycles  IPC 0.166
 rv64uzbb-p-clz               PASS  exit 0  271 insns  273 uops  3059 cycles  IPC 0.089
 rv64uzbb-p-clzw              PASS  exit 0  258 insns  260 uops  3030 cycles  IPC 0.085
@@ -3718,35 +3718,35 @@ rv64uzbb-p-sext_h            PASS  exit 0  274 insns  276 uops  3050 cycles  IPC
 rv64uzbb-p-xnor              PASS  exit 0  602 insns  604 uops  3564 cycles  IPC 0.169
 rv64uzbb-p-zext_h            PASS  exit 0  278 insns  280 uops  3050 cycles  IPC 0.091
 rv64uzbb-v-andn              PASS  exit 0  6985 insns  6989 uops  16335 cycles  IPC 0.428
-rv64uzbb-v-clz               PASS  exit 0  6662 insns  6666 uops  15865 cycles  IPC 0.420
+rv64uzbb-v-clz               PASS  exit 0  6662 insns  6666 uops  15879 cycles  IPC 0.420
 rv64uzbb-v-clzw              PASS  exit 0  6649 insns  6653 uops  15865 cycles  IPC 0.419
-rv64uzbb-v-cpop              PASS  exit 0  6662 insns  6666 uops  15915 cycles  IPC 0.419
+rv64uzbb-v-cpop              PASS  exit 0  6662 insns  6666 uops  15929 cycles  IPC 0.418
 rv64uzbb-v-cpopw             PASS  exit 0  6649 insns  6653 uops  15887 cycles  IPC 0.419
-rv64uzbb-v-ctz               PASS  exit 0  6662 insns  6666 uops  15948 cycles  IPC 0.418
-rv64uzbb-v-ctzw              PASS  exit 0  6650 insns  6654 uops  15957 cycles  IPC 0.417
-rv64uzbb-v-max               PASS  exit 0  6895 insns  6899 uops  16362 cycles  IPC 0.421
-rv64uzbb-v-maxu              PASS  exit 0  6924 insns  6928 uops  16293 cycles  IPC 0.425
+rv64uzbb-v-ctz               PASS  exit 0  6662 insns  6666 uops  15934 cycles  IPC 0.418
+rv64uzbb-v-ctzw              PASS  exit 0  6650 insns  6654 uops  15941 cycles  IPC 0.417
+rv64uzbb-v-max               PASS  exit 0  6895 insns  6899 uops  16350 cycles  IPC 0.422
+rv64uzbb-v-maxu              PASS  exit 0  6924 insns  6928 uops  16280 cycles  IPC 0.425
 rv64uzbb-v-min               PASS  exit 0  6891 insns  6895 uops  16353 cycles  IPC 0.421
-rv64uzbb-v-minu              PASS  exit 0  6913 insns  6917 uops  16327 cycles  IPC 0.423
+rv64uzbb-v-minu              PASS  exit 0  6913 insns  6917 uops  16342 cycles  IPC 0.423
 rv64uzbb-v-orc_b             PASS  exit 0  6686 insns  6690 uops  15909 cycles  IPC 0.420
-rv64uzbb-v-orn               PASS  exit 0  6994 insns  6998 uops  16311 cycles  IPC 0.429
-rv64uzbb-v-rev8              PASS  exit 0  6704 insns  6708 uops  15903 cycles  IPC 0.422
-rv64uzbb-v-rol               PASS  exit 0  6976 insns  6980 uops  16515 cycles  IPC 0.422
+rv64uzbb-v-orn               PASS  exit 0  6994 insns  6998 uops  16297 cycles  IPC 0.429
+rv64uzbb-v-rev8              PASS  exit 0  6704 insns  6708 uops  15919 cycles  IPC 0.421
+rv64uzbb-v-rol               PASS  exit 0  6976 insns  6980 uops  16501 cycles  IPC 0.423
 rv64uzbb-v-rolw              PASS  exit 0  6975 insns  6979 uops  16436 cycles  IPC 0.424
 rv64uzbb-v-ror               PASS  exit 0  7003 insns  7007 uops  16501 cycles  IPC 0.424
-rv64uzbb-v-rori              PASS  exit 0  6716 insns  6720 uops  16031 cycles  IPC 0.419
-rv64uzbb-v-roriw             PASS  exit 0  6674 insns  6678 uops  15946 cycles  IPC 0.419
+rv64uzbb-v-rori              PASS  exit 0  6716 insns  6720 uops  16044 cycles  IPC 0.419
+rv64uzbb-v-roriw             PASS  exit 0  6674 insns  6678 uops  15932 cycles  IPC 0.419
 rv64uzbb-v-rorw              PASS  exit 0  6935 insns  6939 uops  16470 cycles  IPC 0.421
 rv64uzbb-v-sext_b            PASS  exit 0  6662 insns  6666 uops  15919 cycles  IPC 0.418
 rv64uzbb-v-sext_h            PASS  exit 0  6665 insns  6669 uops  15903 cycles  IPC 0.419
-rv64uzbb-v-xnor              PASS  exit 0  6993 insns  6997 uops  16269 cycles  IPC 0.430
-rv64uzbb-v-zext_h            PASS  exit 0  6669 insns  6673 uops  15935 cycles  IPC 0.419
+rv64uzbb-v-xnor              PASS  exit 0  6993 insns  6997 uops  16284 cycles  IPC 0.429
+rv64uzbb-v-zext_h            PASS  exit 0  6669 insns  6673 uops  15951 cycles  IPC 0.418
 rv64uzbc-p-clmul             PASS  exit 0  501 insns  503 uops  3592 cycles  IPC 0.139
 rv64uzbc-p-clmulh            PASS  exit 0  506 insns  508 uops  3579 cycles  IPC 0.141
 rv64uzbc-p-clmulr            PASS  exit 0  504 insns  506 uops  3612 cycles  IPC 0.140
-rv64uzbc-v-clmul             PASS  exit 0  6892 insns  6896 uops  16384 cycles  IPC 0.421
-rv64uzbc-v-clmulh            PASS  exit 0  6897 insns  6901 uops  16432 cycles  IPC 0.420
-rv64uzbc-v-clmulr            PASS  exit 0  6895 insns  6899 uops  16445 cycles  IPC 0.419
+rv64uzbc-v-clmul             PASS  exit 0  6892 insns  6896 uops  16395 cycles  IPC 0.420
+rv64uzbc-v-clmulh            PASS  exit 0  6897 insns  6901 uops  16445 cycles  IPC 0.419
+rv64uzbc-v-clmulr            PASS  exit 0  6895 insns  6899 uops  16432 cycles  IPC 0.420
 rv64uzbs-p-bclr              PASS  exit 0  700 insns  702 uops  3809 cycles  IPC 0.184
 rv64uzbs-p-bclri             PASS  exit 0  355 insns  357 uops  3143 cycles  IPC 0.113
 rv64uzbs-p-bext              PASS  exit 0  635 insns  637 uops  3767 cycles  IPC 0.169
@@ -3755,24 +3755,24 @@ rv64uzbs-p-binv              PASS  exit 0  599 insns  601 uops  3711 cycles  IPC
 rv64uzbs-p-binvi             PASS  exit 0  320 insns  322 uops  3148 cycles  IPC 0.102
 rv64uzbs-p-bset              PASS  exit 0  702 insns  704 uops  3876 cycles  IPC 0.181
 rv64uzbs-p-bseti             PASS  exit 0  363 insns  365 uops  3214 cycles  IPC 0.113
-rv64uzbs-v-bclr              PASS  exit 0  7091 insns  7095 uops  16443 cycles  IPC 0.431
+rv64uzbs-v-bclr              PASS  exit 0  7091 insns  7095 uops  16463 cycles  IPC 0.431
 rv64uzbs-v-bclri             PASS  exit 0  6746 insns  6750 uops  15957 cycles  IPC 0.423
-rv64uzbs-v-bext              PASS  exit 0  7026 insns  7030 uops  16420 cycles  IPC 0.428
+rv64uzbs-v-bext              PASS  exit 0  7026 insns  7030 uops  16406 cycles  IPC 0.428
 rv64uzbs-v-bexti             PASS  exit 0  6716 insns  6720 uops  16024 cycles  IPC 0.419
 rv64uzbs-v-binv              PASS  exit 0  6990 insns  6994 uops  16565 cycles  IPC 0.422
-rv64uzbs-v-binvi             PASS  exit 0  6711 insns  6715 uops  16003 cycles  IPC 0.419
+rv64uzbs-v-binvi             PASS  exit 0  6711 insns  6715 uops  15987 cycles  IPC 0.420
 rv64uzbs-v-bset              PASS  exit 0  7093 insns  7097 uops  16470 cycles  IPC 0.431
-rv64uzbs-v-bseti             PASS  exit 0  6754 insns  6758 uops  16014 cycles  IPC 0.422
+rv64uzbs-v-bseti             PASS  exit 0  6754 insns  6758 uops  16029 cycles  IPC 0.421
 rv64uzicond-p-czero_eqz      PASS  exit 0  462 insns  464 uops  3426 cycles  IPC 0.135
 rv64uzicond-p-czero_nez      PASS  exit 0  461 insns  463 uops  3440 cycles  IPC 0.134
 rv64uzicond-v-czero_eqz      PASS  exit 0  6853 insns  6857 uops  16255 cycles  IPC 0.422
 rv64uzicond-v-czero_nez      PASS  exit 0  6852 insns  6856 uops  16202 cycles  IPC 0.423
 tb_core: 330 files, 0 failures: PASS
-ebrk.elf                     PASS  exit 1  2621 insns  2780 uops  171535 cycles  IPC 0.015
-    debugger: 159 halts, 96 steps, 2504 register accesses, 288 memory accesses, 81 EBREAKs, 14 triggers, 1 reset halts
-trig.elf                     PASS  exit 0  896 insns  910 uops  42217 cycles  IPC 0.021
-    debugger: 40 halts, 16 steps, 523 register accesses, 67 memory accesses, 0 EBREAKs, 3 triggers, 1 reset halts
-htif.elf                     PASS  exit 0  210 insns  210 uops  10502 cycles  IPC 0.020
+ebrk.elf                     PASS  exit 1  2672 insns  2835 uops  171612 cycles  IPC 0.016
+    debugger: 159 halts, 96 steps, 2500 register accesses, 288 memory accesses, 77 EBREAKs, 14 triggers, 1 reset halts
+trig.elf                     PASS  exit 0  896 insns  910 uops  43464 cycles  IPC 0.021
+    debugger: 34 halts, 20 steps, 518 register accesses, 73 memory accesses, 0 EBREAKs, 5 triggers, 1 reset halts
+htif.elf                     PASS  exit 0  210 insns  210 uops  10568 cycles  IPC 0.020
     debugger: 11 halts, 7 steps, 178 register accesses, 10 memory accesses, 0 EBREAKs, 2 triggers, 0 reset halts
 rv64uc-rvc.elf               PASS  exit 0  255 insns  255 uops  6701 cycles  IPC 0.038
     debugger: 6 halts, 4 steps, 81 register accesses, 10 memory accesses, 0 EBREAKs, 0 triggers, 1 reset halts
@@ -3974,7 +3974,7 @@ rv64mi-p-instret_overflow    PASS  exit 0  100 insns  102 uops  10184 cycles  IP
     debugger: 3 halts, 0 steps, 29 register accesses, 17 memory accesses, 0 EBREAKs, 0 triggers, 1 reset halts
 rv64mi-p-ma_addr             PASS  exit 0  720 insns  748 uops  22896 cycles  IPC 0.031
     debugger: 22 halts, 8 steps, 255 register accesses, 38 memory accesses, 0 EBREAKs, 3 triggers, 1 reset halts
-rv64mi-p-ma_fetch            PASS  exit 0  129 insns  131 uops  13747 cycles  IPC 0.009
+rv64mi-p-ma_fetch            PASS  exit 0  129 insns  131 uops  13739 cycles  IPC 0.009
     debugger: 7 halts, 7 steps, 134 register accesses, 17 memory accesses, 0 EBREAKs, 2 triggers, 0 reset halts
 rv64mi-p-mcsr                PASS  exit 0  104 insns  106 uops  10501 cycles  IPC 0.010
     debugger: 3 halts, 1 steps, 32 register accesses, 22 memory accesses, 0 EBREAKs, 0 triggers, 0 reset halts
@@ -3990,7 +3990,7 @@ rv64si-p-csr                 PASS  exit 0  196 insns  199 uops  4067 cycles  IPC
     debugger: 5 halts, 0 steps, 55 register accesses, 1 memory accesses, 0 EBREAKs, 1 triggers, 0 reset halts
 rv64si-p-dirty               PASS  exit 0  203 insns  208 uops  7552 cycles  IPC 0.027
     debugger: 8 halts, 7 steps, 165 register accesses, 6 memory accesses, 0 EBREAKs, 1 triggers, 1 reset halts
-rv64si-p-ma_fetch            PASS  exit 0  127 insns  129 uops  4017 cycles  IPC 0.032
+rv64si-p-ma_fetch            PASS  exit 0  127 insns  129 uops  4006 cycles  IPC 0.032
     debugger: 7 halts, 5 steps, 116 register accesses, 2 memory accesses, 0 EBREAKs, 1 triggers, 0 reset halts
 rv64si-p-sbreak              PASS  exit 0  105 insns  108 uops  5722 cycles  IPC 0.018
     debugger: 3 halts, 2 steps, 54 register accesses, 4 memory accesses, 0 EBREAKs, 1 triggers, 0 reset halts

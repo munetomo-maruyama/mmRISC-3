@@ -1706,3 +1706,45 @@ DRC warnings only. The 3 critical warnings are synthesis's `create_clock` on net
 1. Program, check the BIOS and Linux from the card as section 34.
 2. Start `stress.sh`, then from `LitexSystem/`: `ARMED=1 REARM=1 WATCH_S=7200 openocd -f openocd/nexys_jtag_raw.cfg -f scripts/hang_dpc.tcl 2>&1 | tee hang_rec.log`.
 3. At the first freeze, `python3 scripts/rec_decode.py hang_rec.log`.
+
+## 52. The recorder on the board: a walk's ask lost after a flush; the fix (2026-12-01)
+
+**The run** (the author, section 51's bitstream): Linux from the card, `stress.sh` for 120 minutes, `hang_dpc.tcl` watching with `ARMED=1 REARM=1 WATCH_S=7200` from 20:45 to 22:45 (`hang_rec.log`, 8 MB).
+- The recorder froze 87 times with fresh content, the first at 20:46:57, about one a minute, as in section 49. 38 of them ended by themselves (`jiffies` went on), 48 were ended by the snapshot's halt.
+- **At 22:07:54 the 87th never ended.** From 22:08:01 every halt request failed (`dmstatus` never `allhalted`, the abstract commands `cmderr4`), every 26 s until the watch ended at 22:45. The kernel's `jiffies` stood still, so `stress.sh` was not running any more, whatever the console showed last.
+- The snapshots' `dpc` (where the halts stopped the hart): `update_se` 20, `__fstate_restore` 14, `liteuart_interrupt` 7, four other places 1 to 3 each.
+
+**What the recorder showed** (`rec_decode.py`, new `-s`: a line a dump; `-d K`: dump K):
+- In every one of the 87, the oldest load at the ROB's head waits, its history says it asked for a walk (`walk` 1, `answered` 0), and both `OOO_PTW` and `OOO_DMISS2` are idle. Nothing is in flight that could wake it.
+- In the 86 with a fresh ring (dump 45 froze at once after a re-arm, the stall going on, with nothing in its ring), the ring holds the same sequence each time:
+  1. a `flush_all`, 3 cycles after a load that missed has completed (`answer Ln fill_done`, `W0[Ln ld try ok]`): that load's replay at its commit (the ring writes an entry for the memory side's events, so the commit itself is seldom in it);
+  2. 18 cycles later on average, at most 46, the stuck load (fetched again) asks for a walk (`W0[Ln ld try walk]`), once or a few times;
+  3. no walk's end (`tlb_done`) after that, ever, and the memory side goes quiet.
+- Dump 87 (22:07:54) is the same, but the stuck load is non-speculative (`ns 1`, `ns_busy 1`). `OOO_TRAP` takes an interrupt or a halt only when no non-speculative µop is out, so the halt waited for the load and the load for an event: a deadlock that only a reset ends.
+
+**The cause** (`OOO_PTW`, `OOO_LSU4`):
+- One walk at a time: an ask while the walker is busy is dropped, and the asker waits for an event (the comment: "the walk's end is an event"). But only an answer, `tlb_done`, was one.
+- A flush cancels a walk (`cancel`). If its entry's read is out, the walker waits in `S_DROP` for it and then goes back to idle **with no answer**, so with no event. On the board the read is a D$ miss to DDR3 behind the miss handler's other work, so `S_DROP` lasts tens of cycles.
+- The flush has also sent the load back to be fetched again; it asks for the same walk within those cycles, is dropped, and waits. If nothing else happens on the memory side (S mode, interrupts masked, the head waiting for this very load), it waits until an interrupt or a halt flushes it. That is every freeze since section 43: an interrupt ended the short ones (`jiffies` went on), a halt the others, and when the load was non-speculative nothing could.
+
+**The fix** (2 RTL lines of logic):
+- `OOO_PTW`: a new output `ended`, a flip-flop: the walker went back to idle with no answer (cancelled in `S_REQ`, `S_WAIT` with its read in, or `S_DONE`; `S_DROP`'s read in).
+- `OOO_CORE`: `OOO_LSU4`'s `tlb_done` input is `w_done || w_ended`. In `OOO_LSU4` that input is only an event (the DTLBs are written by `tlb_we`, the asker named by `done_v`), so every waiting µop is tried again a cycle after the walker is free.
+
+**The recorder and its tools**:
+- `OOO_REC`: MCYC now follows the head's moves while frozen too (`mlive`), so a freeze right after a re-arm gives the stall's true start (dump 45 said 12 s).
+- `hang_dpc.tcl`: a halt that fails says so (`NOT halted ...: the hart cannot be stopped (a reset is needed)`) and reads no register.
+- `rec_decode.py`: `-s` and `-d K` (above).
+
+**In simulation** (`SIM/STRESS` had run about 2.4 billion cycles without a stall):
+- `tb_STRESS` now checks the property itself: after an ask dropped, the walker back to idle with no answer must be an event for the LSU in that cycle or the next. **HEAD's RTL fails it in every seed tried, within 830k cycles** (`PROG=vm` seeds 41, 42, 71: 1 lost event each; `PROG=walk` below: 6 and 3 in 280k cycles). In the bench something else (another load's fill, a store's data) always came soon after and saved the load, so it never stalled; on the board nothing came.
+- `PROG=walk` (new, `walk.c`, `walk.S`): S mode, the walk's last-level entry taken out of the D$ and the L2, a flush timed by a chain of multiplies across the walk. With the fix: 4,568 and 4,571 walks ended with no answer after a drop in 2M cycles, none without an event.
+- `tb_ptw`: `ended` checked against the walker's state each cycle (1,036 ends, as many as the cancels, no mismatch).
+- The regression: all PASS:
+  - `verilator -Wall` of the whole design: the same 36 lines as HEAD;
+  - `run_core` 14 sets, 3,277 runs; every state at zero, **all 7 sets identical** to HEAD's; the CoreMark windows unchanged (1,212,298 / 1,275,571 cycles);
+  - Linux's boot to `poweroff`: 138,226,045 cycles;
+  - `SIM/STRESS`: `PROG=vm` 8 seeds (20M cycles each: 56,403 walk ends with no answer after a drop, every one an event), the M-mode program 8 seeds, `PROG=walk` 4 seeds with DMA (5M cycles: 55,171, every one an event), `REC_TH=8` as section 50;
+  - `tb_ptw`, `SIM/TOP`, OpenOCD on both tops (64 + 64), `SIM/L2` 6 of 6, the BIOS at cycle 3,391,542 as HEAD's.
+
+**Next**: a Vivado run (the seventh) with this fix, then the board's 120-minute stress test again, `hang_dpc.tcl` watching. If no freeze comes, it is gate S3's run.

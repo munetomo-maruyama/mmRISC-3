@@ -15635,3 +15635,137 @@ python3 scripts/rec_decode.py hang_rec.log
 ```text
 Vivado合成は完了した。まだボード接続はセットアップしていない。
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+6回目のVivado実行は、記録器を入れたままタイミングを満たしました。ボードに書き込める状態です。ビットストリームの md5 は `6b596648...` です。
+
+| | 5回目 | **6回目（記録器入り）** |
+| --- | --- | --- |
+| CPUクロック 50 MHz WNS | +0.193 ns | **+0.314 ns** |
+| sys 100 MHz WNS | +0.147 ns | +0.492 ns |
+| WHS（全体） | +0.012 ns | +0.006 ns |
+| LUT / スライス | 114,777 / 94.7 % | 115,666 / 95.5 % |
+| 全体の時間（うち配線） | 1時間30分（48分） | 2時間59分（2時間16分） |
+
+- **配置後の記録器**: LUT 289、FF 711、RAMB36 1つです。Yosys の見積もり（LUT 570）より小さくなりました。記録器の経路はタイミングの厳しい経路に入っていません。
+- **配線は2回目で満たしました**:
+  - 1回目は約2時間で −0.016 ns で終わりました。混雑はこれまでと同じです。
+  - その後、Vivado（`route_design -directive AggressiveExplore`）が自分でセルを配置し直し、9分の再配線で +0.314 ns になりました。
+  - スライスが 95.5 % まで来たので、今後ロジックを足すなら小さく抑える必要があります。
+- **最悪の経路**: 46節で落ちたのと同じ、フロントエンドの次PCのループです（`c_v` → `OOO_FBUF3` の `hj` のリセット、23段）。
+
+記録は BRINGUP 51節と Plan/OOC 29.129 に書き、push 済みです。Ref/ は push していません。
+
+ボードの準備ができたら、次の手順で進めてください。
+1. 書き込み、BIOS とカードからの Linux 起動を確認する。
+2. `stress.sh` を始め、`LitexSystem/` から見張る。
+
+```bash
+ARMED=1 REARM=1 WATCH_S=7200 openocd -f openocd/nexys_jtag_raw.cfg -f scripts/hang_dpc.tcl 2>&1 | tee hang_rec.log
+```
+
+3. 止まって記録器の内容が吐き出されたら、読み解く。
+
+```bash
+python3 scripts/rec_decode.py hang_rec.log
+```
+
+ログができたら、止まる直前にLQ・ミスハンドラ・バスで何が起きていたかを一緒に読みます。
+<!-- /answer -->
+
+## 369. 2026-12-01 20:40:21 JST
+
+```text
+SDカードからLinux起動した。stress.shの起動方法を教えて。
+```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+Linux が起動したのでしたら、minicom のシェルから次の順に打てば `stress.sh` を始められます。これまでのストレス試験（`scripts/stress_board.py`）が自動で送っていたのと同じコマンドです。
+
+**1. 予備のネットワークシェルを立てる**（コンソールが黙ったとき telnet で入れるように）
+```bash
+telnetd -l /bin/sh && echo telnetd started
+```
+
+**2. SDの第2パーティションをマウントする**（SD の負荷用）
+```bash
+mkdir -p /mnt/sd && mount -t ext4 /dev/mmcblk0p2 /mnt/sd && df /mnt/sd && rm -rf /mnt/sd/stress.d
+```
+`df` に `/dev/mmcblk0p2` の行が出ればマウントできています。
+
+**3. stress.sh を始める**（引数は TFTP サーバと分数。120分の例）
+```bash
+STRESS_SD=/mnt/sd/stress.d sh /root/stress.sh 192.168.0.42 120
+```
+- 3つの負荷が同時に走り、それぞれデータを確かめます。
+  - net: TFTP で `Image` を取ってきて md5 を確認
+  - sd: 2 MB を書いて読み戻す
+  - mem: `/tmp` に 64 MB を書いて確認
+- 最初に乱数の準備（`crng init done`）を最大10分待つことがあります。前回は約4分でした。
+- 10分ごとに1行出し、最後に件数と `=== PASS ===` か `=== FAILED ===` を出します。
+- TFTP サーバはこの VM（192.168.0.42）で動いていて、`Image` もあることを確認済みです。
+
+**4. VM 側で見張りを始める**（`LitexSystem/` から、stress.sh を始めたらすぐ）
+```bash
+ARMED=1 REARM=1 WATCH_S=7200 openocd -f openocd/nexys_jtag_raw.cfg -f scripts/hang_dpc.tcl 2>&1 | tee hang_rec.log
+```
+JTAG で見張るので、minicom はつないだままで構いません。記録器が凍結すると、ログに `REC ...` の行がまとめて出ます。
+
+**5. 止まったら読み解く**
+```bash
+python3 scripts/rec_decode.py hang_rec.log
+```
+
+終わったら `sync; umount /mnt/sd; sync` をしてから `reboot` してください。`hang_rec.log` ができた時点で知らせてもらえれば、中身を一緒に読みます。
+<!-- /answer -->
+
+## 370. 2026-12-01 22:48:43 JST
+
+```text
+openocdの出力は終わったようだ。python3の結果は以下。実機のstress.shはまだ動いている。
+
+<pasted_content id="6b8c">
+taka@ubuntu:~/RISCV/mmRISC-3/LitexSystem$ python3 scripts/rec_decode.py hang_rec.log
+dumps in the log: 173 (the last one)
+STATUS 0x5c900000: frozen 1, wrapped 0, TH 16, wp 0;  CYCLE 3790624930, FCYC 3739556933, MCYC 3930401502: the head still 4104122727 cycles at the freeze
+
+== the state at the freeze
+LQ head 5 tail 14 (9);  SQ head 10 committed 10 tail 0;  drain dp 10 dk 0
+tries: r_busy 0 r_qv 0 r_dv 0 p_v 0 p_id L0 r_q L0 r_id L5;  atomic IDLE;  uc_busy 0 uc_own 0;  d_wait 0 d1_v 0 d2_v 0;  resv_v 0
+LQ entry: v wait retry uc ucd sd kp1 | history W0 W1 miss walk other answered tries
+  L0  0 0 0 0 0 0 1 | 0 0 0 0 0 0 0
+  L1  0 0 0 0 0 0 1 | 0 0 0 0 0 0 0
+  L2  0 0 0 0 0 0 0 | 0 0 0 0 0 0 0
+  L3  0 0 0 0 0 0 1 | 0 0 0 0 0 0 0
+  L4  0 0 0 0 0 0 0 | 0 0 0 0 0 0 0
+  L5  1 1 0 0 0 0 0 | 1 0 0 1 0 0 3 <- the oldest load
+  L6  1 0 1 0 0 1 1 | 0 1 0 0 0 0 0
+  L7  1 0 1 0 0 0 0 | 1 0 0 0 0 0 0
+  L8  1 0 1 0 0 0 1 | 0 1 0 0 0 0 0
+  L9  1 0 1 0 0 0 1 | 0 1 0 0 0 0 0
+  L10 1 0 1 0 0 0 1 | 0 1 0 0 0 0 0
+  L11 1 0 1 0 0 1 1 | 0 1 0 0 0 0 0
+  L12 1 0 1 0 0 0 1 | 0 1 0 0 0 0 0
+  L13 1 0 1 0 0 0 0 | 1 0 0 0 0 0 0
+  L14 0 0 0 0 0 0 1 | 0 0 0 0 0 0 0
+  L15 0 0 0 0 0 0 0 | 0 0 0 0 0 0 0
+SQ entry: v translated wait retry data done atomic zero
+  S10 1 1 0 1 1 0 0 0
+  S11 1 1 0 1 1 0 0 0
+  S12 1 1 0 1 1 0 0 0
+  S13 1 1 0 1 1 0 0 0
+  S14 1 1 0 1 1 0 0 0
+  S15 1 1 0 1 1 0 0 0
+ROB head 1: valid 1, ld 1 st 0 done 0 exc 0 replay 0, ns 1;  irq_pend 1, dbg_mode 0, uc_hold 0, ns_busy 1, priv 1, tr_on 1
+PTW IDLE, asker 32 (the fetch), level 2
+DMISS2 IDLE, lines asked 0, write out 0, device 0 entry 0 debugger 0/0, beat 0, fill for a store / nobody
+buses: d_bready p_arready m_arready
+
+== the ring (0 entries, oldest first; cycle relative to the freeze, then to the head's last move; M head a load/store, D head done, I interrupt pending)
+taka@ubuntu:~/RISCV/mmRISC-3/LitexSystem$
+</pasted_content id="6b8c">
+```

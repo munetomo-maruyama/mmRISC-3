@@ -25,7 +25,8 @@
 # if jiffies then goes on for 10 seconds, the stall ended by itself and the
 # recorder is re-armed. The snapshot dumps it first too (frozen by the debugger
 # if it was not: what the memory side did until then), before the halt, and
-# re-arms it after the resume.
+# re-arms it after the resume. A halt that fails is said so (a non-speculative load stuck at the ROB's head
+# holds it off: BRINGUP.md 52), and no register is read.
 #---------------------------------------------------------------------------
 set TAP riscv.cpu
 # no polling: OpenOCD would examine the deferred target, and examining halts the hart
@@ -87,6 +88,15 @@ proc snapshot {{dumped 0}} {
     dmi_wr 0x10 0x80000001
     for {set i 0} {$i < 100} {incr i} { set st [dmi_rd 0x11]; if {($st >> 9) & 1} break }
     dmi_wr 0x10 0x00000001
+    if {!(($st >> 9) & 1)} {
+        # the halt is taken as an interrupt is, and waits for a non-speculative µop out at the ROB's head
+        # (ns_busy): a load of that kind stuck there holds it off for ever (BRINGUP.md 52); only a reset helps
+        echo [format "NOT halted after %d polls (%d ms): dmstatus 0x%08x; the hart cannot be stopped (a reset is needed)" \
+            $i [expr {[clock milliseconds] - $t0}] $st]
+        dmi_wr 0x70 1
+        echo "REC re-armed"
+        return
+    }
     echo [format "halted after %d polls (%d ms): dmstatus 0x%08x" $i [expr {[clock milliseconds] - $t0}] $st]
     foreach {name regno} {dpc 0x7b1 dcsr 0x7b0 mstatus 0x300 mip 0x344 mie 0x304 sepc 0x141 scause 0x142 stval 0x143 stimecmp 0x14d time 0xc01 satp 0x180} {
         echo "  $name [absreg $regno]"

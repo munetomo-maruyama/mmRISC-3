@@ -14,12 +14,15 @@ the board (`LitexSystem/docs/BRINGUP.md` 43 to 45).
 | `crt.S`, `trap.S` | M mode, the machine timer's interrupt every `TICKS` × 100 cycles (default 200: 20,000; the handler counts in word 4 with an uncached load and store). The handler enters as Linux's: every register and `mepc` saved into a frame (`pt_regs`), the next of 64 a page apart at the page offset 0xc10; the frame's address put in a slot (`irq_regs`), loaded back and `epc` loaded through it, checked (`add_interrupt_randomness`); everything restored from the frame |
 | `gen_code.py` | the code footprint above (`obj/code.c`, generated at each build) |
 | `vm.c`, `crt_vm.S` (`PROG=vm`) | the same in S mode with Sv39: 4 KB pages over 8 MB (the DTLB holds 64: page walks), and every other round region A read through an alias whose virtual index differs (synonyms in the D$) |
+| `walk.c`, `walk.S` (`PROG=walk`) | `vm.c`'s S mode with only this: a load of a page not in the DTLB whose last-level entry is taken out of the D$ and the L2 (26 loads 128 KB apart), and a flush (a load's replay at its commit, a store's data waited for) timed across its walk by a chain of 0 to 63 multiplies: walks cancelled in their reads, and the load fetched again asking while the walker waits in `S_DROP` (`LitexSystem/docs/BRINGUP.md` 52) |
 | the DMA (in `tb_STRESS.sv`) | blocks of 8 to 64 words (the SD card writes 512-byte blocks), a word every 0 to `dgap` cycles, a block every 0 to `bgap`: reads of region A (the core's lines), writes to region B (512 KB, kept in a shadow, some with partial strobes) and reads of it checked, writes to region C |
 
 A run ends with **PASS** after `+cycles`, or **FAIL**: the program found a wrong word (its address and value), a DMA read
 of B came back wrong, the interrupt count is impossible (an uncached load took another's answer), the progress stood
 still for `+hang` cycles (a hang), or the ROB's head stood still for `+stall` cycles (3,000; a miss takes a few hundred
-at most, and an interrupt would flush a stuck load, so a stall is seen before it is a hang). The device loads are
+at most, and an interrupt would flush a stuck load, so a stall is seen before it is a hang), or a walk's ask was lost:
+after an LSU ask dropped (the walker busy), the walker went back to idle with no answer and the LSU had no event in that
+cycle or the next (counted at the end: "walks ended with no answer after an ask was dropped"; BRINGUP 52). The device loads are
 followed: when a try takes the answer of an access that was not its own, the last 48 events (asks, answers, takes,
 flushes, interrupts) are printed.
 
@@ -27,6 +30,7 @@ flushes, interrupts) are printed.
 ./run_stress.sh +cycles=4000000 +dma=0                       # the core alone
 PROG=vm SEEDS="41 42 43 44 45 46 47 48" JOBS=8 ./run_stress.sh +cycles=20000000 +dgap=0 +bgap=50
 TICKS=40 PROG=vm SEEDS="41 42 43 44 45 46 47 48" JOBS=8 ./run_stress.sh +cycles=20000000 +dgap=0 +bgap=50   # an interrupt every 4,000 cycles
+PROG=walk SEEDS="1 2 3 4" JOBS=4 ./run_stress.sh +cycles=5000000                                              # walks cancelled, asks in S_DROP
 REC_TH=8 ./run_stress.sh +cycles=3000000                    # the stall recorder frozen at 256 cycles, its first freeze dumped
 python3 ../../LitexSystem/scripts/rec_decode.py obj/sim.log -n 40                                             # ... decoded
 ```
@@ -50,3 +54,9 @@ their frames): all PASS, no stall (the ROB head's longest stand 1,176 cycles). T
 `OOO_CPU`'s `REC_TH`; the bench counts the recorder's freezes and dumps the first one as the debugger reads it (the "REC"
 lines of `LitexSystem/scripts/hang_dpc.tcl`), so `rec_decode.py` reads the log. With `REC_TH=8` the M-mode program's
 seed 1 froze it once in 3M cycles, a load's misses standing 257 cycles at the head.
+
+**A walk's ask lost after a flush (2026-12-01, `LitexSystem/docs/BRINGUP.md` 52)**: the recorder on the board showed every
+freeze to be a load whose walk was asked while `OOO_PTW` waited for a cancelled walk's read (`S_DROP`), dropped, and never
+answered by an event. The bench never stalled on it, as another event (a fill, a store's data) always came soon after; it
+now checks the event itself. HEAD's RTL failed that check in every seed tried within 830k cycles (`PROG=vm` 41, 42, 71;
+`PROG=walk` 1, 2); with `OOO_PTW`'s `ended` (an event at a walk's end with no answer) none fails.

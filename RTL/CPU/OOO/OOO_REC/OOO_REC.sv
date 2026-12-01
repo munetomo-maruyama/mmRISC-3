@@ -29,7 +29,8 @@
 //   0x72 DATA    r: the word at INDEX; INDEX goes on by one
 //   0x73 CYCLE   r: the cycle counter, 32 bits
 //   0x74 FCYC    r: the cycle of the freeze
-//   0x75 MCYC    r: the cycle of the head's last move (stops at the freeze)
+//   0x75 MCYC    r: the cycle of the head's last move before the freeze (followed while frozen too, so
+//                that a freeze right after a re-arm, the stall going on, has its true start)
 //   0x76 CONF    r: {log2 DEPTH, EW, SW / 32, TB} (8 bits each)
 //
 // The ring's word comes from a register read a cycle after INDEX changes; the
@@ -68,7 +69,7 @@ module OOO_REC
     localparam int NS = SW / 32;
     localparam int RW = EW + TB;
 
-    logic [31:0]   cyc, fcyc, mcyc;
+    logic [31:0]   cyc, fcyc, mcyc, mlive;
     logic [TH:0]   scnt;
     logic [AW:0]   nsince;            // entries since the head's last move
     logic [AW-1:0] wp;
@@ -102,7 +103,7 @@ module OOO_REC
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            cyc <= '0; fcyc <= '0; mcyc <= '0; scnt <= '0; nsince <= '0;
+            cyc <= '0; fcyc <= '0; mcyc <= '0; mlive <= '0; scnt <= '0; nsince <= '0;
             wp <= '0; wrapped <= 1'b0; frozen <= 1'b0; idx <= '0;
         end else begin
             cyc <= cyc + 32'd1;
@@ -110,7 +111,9 @@ module OOO_REC
             else if (!scnt[TH])     scnt <= scnt + 1'b1;
             if (move_q)             nsince <= '0;
             else if (wen)           nsince <= nsince + 1'b1;
-            if (move_q && !frozen)  mcyc <= cyc;
+            if (move_q)             mlive <= cyc;
+            if (frz)                mcyc <= move_q ? cyc : mlive;
+            else if (move_q && !frozen) mcyc <= cyc;
             if (wen) begin
                 wp <= wp + 1'b1;
                 if (&wp) wrapped <= 1'b1;

@@ -14855,3 +14855,96 @@ One caveat: it adds a little to 94.7 % of the slices, so whether timing is met c
 ```text
 The Vivado synthesis has finished. I have not set up the board connection yet.
 ```
+
+<!-- answer -->**Claude Code's answer**
+
+The sixth Vivado run met timing with the recorder in, so the bitstream is ready for the board. Its md5 is `6b596648...`.
+
+| | Fifth | **Sixth (with the recorder)** |
+| --- | --- | --- |
+| CPU clock 50 MHz WNS | +0.193 ns | **+0.314 ns** |
+| sys 100 MHz WNS | +0.147 ns | +0.492 ns |
+| WHS (all) | +0.012 ns | +0.006 ns |
+| LUTs / slices | 114,777 / 94.7 % | 115,666 / 95.5 % |
+| Whole run (of which routing) | 1 h 30 min (48 min) | 2 h 59 min (2 h 16 min) |
+
+- **The recorder after placement**: 289 LUTs, 711 FFs, one RAMB36, smaller than Yosys's estimate (570 LUTs). None of its paths is among the tight ones.
+- **Routing met it on the second try**:
+  - The first pass ended after about 2 hours at −0.016 ns, with the same congestion as before.
+  - Then Vivado (`route_design -directive AggressiveExplore`) re-placed cells by itself, and a 9-minute re-route reached +0.314 ns.
+  - With the slices at 95.5 %, any logic added from now on must stay small.
+- **The worst path**: the same front-end next-PC loop that failed in section 46 (`c_v` → `OOO_FBUF3`'s `hj` reset, 23 levels).
+
+Recorded in BRINGUP section 51 and Plan/OOC 29.129, pushed; Ref/ not pushed.
+
+When the board is ready, proceed as follows.
+1. Program it, and check the BIOS and Linux booting from the card.
+2. Start `stress.sh`, and watch from `LitexSystem/`:
+
+```bash
+ARMED=1 REARM=1 WATCH_S=7200 openocd -f openocd/nexys_jtag_raw.cfg -f scripts/hang_dpc.tcl 2>&1 | tee hang_rec.log
+```
+
+3. When it freezes and the recorder has been dumped, decode it:
+
+```bash
+python3 scripts/rec_decode.py hang_rec.log
+```
+
+When the log is there, we will read together what the LQ, the miss handler and the buses did just before the stop.
+<!-- /answer -->
+
+## 369. 2026-12-01 20:40:21 JST
+
+```text
+Linux has booted from the SD card. Tell me how to start stress.sh.
+```
+
+<!-- answer -->**Claude Code's answer**
+
+Now that Linux is up, you can start `stress.sh` by typing the following in order at minicom's shell. They are the commands the earlier stress test (`scripts/stress_board.py`) sent automatically.
+
+**1. A spare network shell** (so you can telnet in if the console goes silent)
+```bash
+telnetd -l /bin/sh && echo telnetd started
+```
+
+**2. Mount the card's second partition** (for the SD load)
+```bash
+mkdir -p /mnt/sd && mount -t ext4 /dev/mmcblk0p2 /mnt/sd && df /mnt/sd && rm -rf /mnt/sd/stress.d
+```
+If `df` shows a `/dev/mmcblk0p2` line, it is mounted.
+
+**3. Start stress.sh** (the arguments are the TFTP server and the minutes; 120 minutes here)
+```bash
+STRESS_SD=/mnt/sd/stress.d sh /root/stress.sh 192.168.0.42 120
+```
+- Three loads run at once, each checking its data:
+  - net: fetches `Image` by TFTP and checks its md5
+  - sd: writes 2 MB and reads it back
+  - mem: writes 64 MB in `/tmp` and checks it
+- It may first wait up to 10 minutes for the random generator (`crng init done`); last time about 4 minutes.
+- It prints a line every 10 minutes, and at the end the counts and `=== PASS ===` or `=== FAILED ===`.
+- The TFTP server runs on this VM (192.168.0.42), and `Image` is there (checked).
+
+**4. Start the watch on the VM** (from `LitexSystem/`, right after starting stress.sh)
+```bash
+ARMED=1 REARM=1 WATCH_S=7200 openocd -f openocd/nexys_jtag_raw.cfg -f scripts/hang_dpc.tcl 2>&1 | tee hang_rec.log
+```
+It watches over JTAG, so minicom can stay connected. When the recorder freezes, a block of `REC ...` lines appears in the log.
+
+**5. When it freezes, decode it**
+```bash
+python3 scripts/rec_decode.py hang_rec.log
+```
+
+When it ends, run `sync; umount /mnt/sd; sync` before `reboot`. Tell me when `hang_rec.log` is there, and we will read it together.
+<!-- /answer -->
+
+## 370. 2026-12-01 22:48:43 JST
+
+```text
+The openocd output seems to have finished. The python3 result is below. stress.sh on the board is still running.
+
+(rec_decode.py's output on hang_rec.log, pasted: 173 dumps, the last one frozen with an empty ring; LQ head 5 tail 14, L5 the oldest load waiting with a walk in its history and 3 tries; L6-L13 waiting to retry; SQ S10-S15 valid with data; ROB head 1 a load, ns 1, irq_pend 1, ns_busy 1, priv 1, tr_on 1; PTW IDLE, asker 32 (the fetch), level 2; DMISS2 IDLE; buses d_bready p_arready m_arready)
+```

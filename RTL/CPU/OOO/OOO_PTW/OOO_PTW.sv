@@ -8,6 +8,10 @@
 //   in flight, speculative or not; the asker waits and is tried again at an
 //   event. One walk at a time: an ask while a walk is on is dropped (the walk's
 //   end is an event, and the asker asks again then, as a full miss queue does).
+//   A walk that ends with no answer is an event too (ended, a cycle later): one
+//   cancelled, and above all S_DROP's, whose read comes in long after the flush;
+//   the loads fetched again after it asked in that time, were dropped, and with
+//   only answers as events waited for ever (LitexSystem/docs/BRINGUP.md 52).
 //   Each level's entry is read through the D$'s miss handler (pt_*: OOO_DMISS2
 //   reads it from the D$, filling the line if it is not there), so the tables are
 //   cached and see every store the D$ has; SFENCE.VMA drains the SQ first.
@@ -54,6 +58,7 @@ module OOO_PTW
         input  logic [43:0]           satp_ppn,     // the root table
         input  logic                  cancel,
         output logic                  busy,
+        output logic                  ended,        // a walk ended with no answer (a cycle later): an event for the LSU
         output logic [IW+4:0]         dbg,          // the stall recorder's (OOO_REC): {level, asker, state}
 
         // ---- an entry read through the D$'s miss handler
@@ -153,6 +158,13 @@ module OOO_PTW
         r_u <= 1'b0; r_r <= 1'b0; r_w <= 1'b0; r_x <= 1'b0; r_af <= acc;
         r_ptag <= '0;
     endtask
+
+    // back to S_IDLE with no tlb_done: cancelled in S_REQ, S_WAIT (its read in) or S_DONE; S_DROP's read in
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) ended <= 1'b0;
+        else        ended <= (cancel && (st == S_REQ || st == S_DONE || (st == S_WAIT && pt_done))) ||
+                             (st == S_DROP && pt_done);
+    end
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) st <= S_IDLE;

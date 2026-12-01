@@ -11,6 +11,9 @@
 #                                         default 200: 20,000)
 #   PROG=vm ./run_stress.sh ...           the program in S mode with Sv39 (vm.c): page
 #                                         walks, 4 KB pages, region A read through an alias
+#   PROG=walk ./run_stress.sh ...         vm.c's S mode with walk.c instead: a walk cancelled
+#                                         by a flush, the load fetched again asking for it in
+#                                         S_DROP (LitexSystem/docs/BRINGUP.md 52)
 # PASS or FAIL at the end. The build is hashed (the shared folder's file times
 # are of one second, so make's are not trusted).
 #---------------------------------------------------------------------------
@@ -37,7 +40,9 @@ for f in OOO/OOO_UBTB2/OOO_UBTB2 OOO/OOO_FDEC2/OOO_FDEC2 OOO/OOO_TAGE2/OOO_TAGE2
 done
 TB="MEM_LAT.sv ../OCD/AXIL_RAM.sv tb_STRESS.sv"
 PROG=${PROG:-m}
-if [ "$PROG" = vm ]; then PSRC="crt_vm.S trap.S vm.c stress_prog.c"; PDEF=-DVM; else PSRC="crt.S trap.S stress_prog.c"; PDEF=; fi
+if [ "$PROG" = vm ]; then PSRC="crt_vm.S trap.S vm.c stress_prog.c"; PDEF=-DVM
+elif [ "$PROG" = walk ]; then PSRC="crt_vm.S trap.S vm.c walk.c walk.S"; PDEF=-DVM
+else PSRC="crt.S trap.S stress_prog.c"; PDEF=; fi
 PSRC="$PSRC obj/code.c"; python3 gen_code.py obj/code.c || exit 1   # the code footprint
 TICKS=${TICKS:-200}
 REC_TH=${REC_TH:-16}      # OOO_CPU's stall recorder: its freeze after 2^REC_TH cycles of the ROB's head still

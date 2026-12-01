@@ -250,7 +250,8 @@ module OOO_LSU4
         output logic                     tlb_miss,
         output logic [VA-1:12]           tlb_miss_vpn,
         output logic [$clog2(NLQ+NSQ)-1:0] walk_id,
-        input  logic                     tlb_done,   // an answer: written, or nothing (a fault: an entry without permission)
+        input  logic                     tlb_done,   // a walk's end: an answer (written, or nothing: a fault, an entry
+                                                     // without permission), or none (cancelled; an event only)
         input  logic                     tlb_we,
         input  logic [VA-1:12]           tlb_vpn,
         input  logic [PAW-1:12]          tlb_ptag,

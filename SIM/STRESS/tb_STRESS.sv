@@ -300,6 +300,31 @@ module tb_STRESS
             if (cyc >= longint'(cycles)) finish();
         end
     end
+    // ---- a walk's ask dropped (OOO_PTW busy: the LSU's ask is one cycle) waits for an event, and the walk's end was
+    // one only with an answer (tlb_done): a walk that ended with none (cancelled, S_DROP's read in) left the asker to
+    // whatever came next, and on the board nothing did (LitexSystem/docs/BRINGUP.md 52). Checked: after an ask
+    // dropped, the walker back to idle with no answer is an event for the LSU in that cycle or the next (OOO_PTW's
+    // ended); counted, a failure when not (whether or not something else came later to save it)
+    int n_wend = 0, n_wlost = 0;
+    logic w_drp = 1'b0, w_busy_q = 1'b0, w_done_q = 1'b0, w_ev_q = 1'b0;
+    always_ff @(posedge clk) begin
+        w_busy_q <= u_top.u_cpu.u_core.w_busy;
+        w_done_q <= u_top.u_cpu.u_core.w_done;
+        w_ev_q   <= u_top.u_cpu.u_core.u_lsu.ev;
+        if (u_top.u_cpu.u_core.w_req && u_top.u_cpu.u_core.w_busy) w_drp <= 1'b1;
+        if (w_busy_q && !u_top.u_cpu.u_core.w_busy && cyc > 100) begin        // the first idle cycle
+            if (w_drp && !w_done_q) begin
+                n_wend <= n_wend + 1;
+                if (!w_ev_q && !u_top.u_cpu.u_core.u_lsu.ev) begin
+                    n_wlost <= n_wlost + 1;
+                    if (n_wlost < 4) $display("[tb_STRESS] cycle %0d: a walk ended with no answer after an ask was dropped, and no event", cyc);
+                    fails++;
+                end
+            end
+            w_drp <= 1'b0;
+        end
+    end
+
     // ---- the stall recorder (OOO_REC, LitexSystem/docs/BRINGUP.md 50): its freezes counted; the first one dumped as
     // the debugger reads it (hang_dpc.tcl's lines, for LitexSystem/scripts/rec_decode.py), from its registers
     int n_frz = 0;
@@ -334,6 +359,7 @@ module tb_STRESS
         $display("[tb_STRESS] %0d cycles: rounds %0d, progress %0d, interrupts %0d, the head's longest stand %0d; DMA: %0d writes, %0d reads of A, %0d reads of B (%0d checked)",
                  cyc, u_pram.mem[3], last_prog, u_pram.mem[4], worst, n_wr, n_rd_a, n_rd_b, n_chk);
         $display("[tb_STRESS] the recorder froze %0d times (REC_TH %0d)", n_frz, REC_TH);
+        $display("[tb_STRESS] walks ended with no answer after an ask was dropped: %0d, with no event for the LSU: %0d", n_wend, n_wlost);
         $display("[tb_STRESS] %s (%0d failures)", fails == 0 ? "PASS" : "FAIL", fails);
         $finish;
     endtask

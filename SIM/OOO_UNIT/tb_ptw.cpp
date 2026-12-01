@@ -18,7 +18,8 @@
 // Checks: each entry's address is the reference walk's next; no second read while one
 // is out; the answer (tlb_done with tlb_we) for a walk taken and not aborted only, never
 // with hold, with its id, its page, its physical page, U R W X AF as the reference says;
-// none after a cancel; every walk taken ends. Since step 1.8 P1 (Plan/OOC.md 29.89) a PMP denies
+// none after a cancel; every walk taken ends; ended (LitexSystem/docs/BRINGUP.md 52) a cycle after the walker went
+// back to idle with no answer (a cancel; S_DROP's read in), and only then. Since step 1.8 P1 (Plan/OOC.md 29.89) a PMP denies
 // the entries of one table page (TPOOL + 7): pmp_fail answers in the cycle of pt_chk, and the walk
 // ends with an access fault there.
 //---------------------------------------------------------------------------
@@ -131,7 +132,7 @@ int main(int argc, char** argv)
     Res ex; int ex_id = 0; uint64_t ex_vpn = 0; size_t nread = 0;
     bool out = false; long out_at = 0; uint64_t out_a = 0;    // an entry asked for, not answered
     long n_walk = 0, n_kind[3] = {0, 0, 0}, n_lvl[3] = {0, 0, 0}, n_abort = 0, n_abw = 0, n_abd = 0, n_hold = 0, n_drop = 0, n_root = 0;
-    long last_end = 0, n_pmp = 0;
+    long last_end = 0, n_pmp = 0, n_ended = 0;
     const long N = 400000;
     for (cyc = 0; cyc < N + 200; cyc++) {
         bool tail = cyc >= N;
@@ -202,15 +203,19 @@ int main(int argc, char** argv)
         if (d.pt_done) out = false;
         if (d.pt_req) { out = true; out_a = (uint64_t)d.pt_addr << 3; out_at = cyc + 1 + (long)(rng() % 20); }
 
+        bool busy_b = d.busy, done_b = d.tlb_done;
         d.clk = 1; d.eval(); d.clk = 0; d.eval();
+        // ended: busy before the edge, idle after it, no answer at it
+        if ((bool)d.ended != (busy_b && !d.busy && !done_b)) err(d.ended ? "ended without a walk's end with no answer" : "a walk's end with no answer, not ended");
+        if (d.ended) n_ended++;
         if (on && cyc - last_end > 2000) { err("a walk does not end"); on = false; }
     }
     if (on) err("the last walk not ended");
     printf("tb_ptw: %ld walks (%ld asks dropped, busy): leaves %ld (4 KB %ld, 2 MB %ld, 1 GB %ld), page faults %ld, access faults %ld; aborts %ld (an entry out %ld, at the answer %ld), "
-           "roots changed %ld, answers held %ld cycles, PMP denials %ld; entries drawn: pointers %ld, leaves %ld, not valid %ld, reserved %ld, W without R %ld; %ld mismatches: ",
-           n_walk, n_drop, n_kind[0], n_lvl[0], n_lvl[1], n_lvl[2], n_kind[1], n_kind[2], n_abort, n_abw, n_abd, n_root, n_hold, n_pmp,
+           "roots changed %ld, answers held %ld cycles, PMP denials %ld, ended %ld; entries drawn: pointers %ld, leaves %ld, not valid %ld, reserved %ld, W without R %ld; %ld mismatches: ",
+           n_walk, n_drop, n_kind[0], n_lvl[0], n_lvl[1], n_lvl[2], n_kind[1], n_kind[2], n_abort, n_abw, n_abd, n_root, n_hold, n_pmp, n_ended,
            n_draw[0], n_draw[1], n_draw[2], n_draw[3], n_draw[4], bad);
-    bool ok = bad == 0 && n_lvl[0] > 500 && n_lvl[1] > 200 && n_lvl[2] > 100 && n_kind[1] > 1000 && n_kind[2] > 200 && n_abw > 50 && n_abd > 20 && n_hold > 500 && n_root > 30 && n_pmp > 200;
+    bool ok = bad == 0 && n_lvl[0] > 500 && n_lvl[1] > 200 && n_lvl[2] > 100 && n_kind[1] > 1000 && n_kind[2] > 200 && n_abw > 50 && n_abd > 20 && n_hold > 500 && n_root > 30 && n_pmp > 200 && n_ended > 50;
     printf("%s\n", ok ? "PASS" : "FAIL");
     return ok ? 0 : 1;
 }

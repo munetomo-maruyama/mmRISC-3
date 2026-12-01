@@ -2,12 +2,15 @@
 #---------------------------------------------------------------------------
 # rec_decode.py : the stall recorder's dump, readable (OOO_REC, BRINGUP.md 50)
 #
-#   python3 scripts/rec_decode.py <log> [-n N]
+#   python3 scripts/rec_decode.py <log> [-n N] [-d K] [-s]
 #
-# <log>: what hang_dpc.tcl (or SIM/STRESS's bench) printed; the last dump in it
-# is taken: lines "REC <name> <value>" for STATUS, CYCLE, FCYC, MCYC, CONF and
-# "REC W <index> <value>" for the words read through INDEX / DATA. -n: the last
-# N entries of the ring only (default all).
+# <log>: what hang_dpc.tcl (or SIM/STRESS's bench) printed: lines "REC <name>
+# <value>" for STATUS, CYCLE, FCYC, MCYC, CONF and "REC W <index> <value>" for
+# the words read through INDEX / DATA. The last dump is taken, or -d K the K-th
+# (from 1). -n: the last N entries of the ring only (default all). -s: a line
+# for each dump instead (the time of hang_dpc.tcl's line before it, the ring's
+# entries, the stall, the oldest load and its history, the ROB's head, the
+# walker and the miss handler).
 #
 # The layout is OOO_CPU's (RTL/CPU/OOO/OOO_CPU, OOO_CORE, OOO_LSU4): an entry is
 # {the cycle's low 16 bits, 56 event bits}; the state 512 bits, latched at the
@@ -61,31 +64,77 @@ def ev_text(e):
     return ' '.join(out), flags
 
 
-def main():
-    args = sys.argv[1:]
-    last_n = None
-    if '-n' in args:
-        i = args.index('-n'); last_n = int(args[i + 1]); del args[i:i + 2]
-    if len(args) != 1:
-        print(__doc__ if __doc__ else 'usage: rec_decode.py <log> [-n N]'); sys.exit(1)
-    regs, words, dumps = {}, {}, 0
-    for line in open(args[0], errors='replace'):
+def read_dumps(path):
+    dumps, when = [], '?'
+    for line in open(path, errors='replace'):
+        m = re.match(r'(\d\d:\d\d:\d\d) ', line)
+        if m:
+            when = m.group(1)
         m = re.search(r'REC (STATUS|CYCLE|FCYC|MCYC|CONF) (0x[0-9a-fA-F]+)', line)
         if m:
             if m.group(1) == 'STATUS':
-                regs, words, dumps = {}, {}, dumps + 1      # a new dump
-            regs[m.group(1)] = int(m.group(2), 16)
+                dumps.append(({}, {}, when))                # a new dump
+            if dumps:
+                dumps[-1][0][m.group(1)] = int(m.group(2), 16)
             continue
         m = re.search(r'REC W (\d+) (0x[0-9a-fA-F]+)', line)
-        if m:
-            words[int(m.group(1))] = int(m.group(2), 16)
-    if 'STATUS' not in regs:
+        if m and dumps:
+            dumps[-1][1][int(m.group(1))] = int(m.group(2), 16)
+    return dumps
+
+
+def state_of(regs, words):
+    conf = regs.get('CONF', 0x09381010)
+    depth, ns = 1 << f(conf, 24, 8), f(conf, 8, 8)
+    s = 0
+    for i in range(ns):
+        s |= words.get(depth * 4 + i, 0) << (32 * i)
+    return s
+
+
+def summary(dumps):
+    print('  #  time     ring  stall      oldest load: v wait retry uc | W0 W1 miss walk other answered tries   '
+          'ROB head          PTW   DMISS2')
+    for k, (regs, words, when) in enumerate(dumps, 1):
+        st = regs.get('STATUS', 0)
+        s = state_of(regs, words)
+        lqh = f(s, 240, 5) & 15
+        h = f(s, 301 + 8 * lqh, 8)
+        ol = ('L%-2d %d %d %d %d | %d %d %d %d %d %d %d' % (lqh, f(s, lqh), f(s, 16 + lqh), f(s, 32 + lqh), f(s, 48 + lqh),
+              f(h, 0), f(h, 1), f(h, 2), f(h, 3), f(h, 4), f(h, 5), f(h, 6, 2))) if f(s, lqh) else 'none'
+        hd = f(s, 438, 5)
+        head = '%s%s ns %d nsb %d p%d' % ('ld' if f(hd, 4) else 'st' if f(hd, 3) else '--', ' done' if f(hd, 2) else '',
+                                          f(s, 444), f(s, 448), f(s, 449, 2))
+        pst, dst = f(s, 451, 3), f(s, 464, 5)
+        n = 512 if f(st, 22) else f(st, 0, 16)
+        print('%3d  %s %4d %10d  %-46s %-17s %-5s %s' % (
+            k, when, n, (regs.get('FCYC', 0) - regs.get('MCYC', 0)) & 0xffffffff, ol, head,
+            PTW_ST[pst] if pst < 5 else pst, DM_ST[dst] if dst < len(DM_ST) else dst))
+
+
+def main():
+    args = sys.argv[1:]
+    last_n, pick, summ = None, None, False
+    if '-n' in args:
+        i = args.index('-n'); last_n = int(args[i + 1]); del args[i:i + 2]
+    if '-d' in args:
+        i = args.index('-d'); pick = int(args[i + 1]); del args[i:i + 2]
+    if '-s' in args:
+        args.remove('-s'); summ = True
+    if len(args) != 1:
+        print('usage: rec_decode.py <log> [-n N] [-d K] [-s]'); sys.exit(1)
+    dumps = read_dumps(args[0])
+    if not dumps:
         print('no recorder dump in', args[0]); sys.exit(1)
+    if summ:
+        summary(dumps); return
+    k = len(dumps) if pick is None else pick
+    regs, words, when = dumps[k - 1]
     st, conf = regs['STATUS'], regs.get('CONF', 0x09381010)
     depth, ns = 1 << f(conf, 24, 8), f(conf, 8, 8)
     frozen, wrapped, wp = f(st, 23), f(st, 22), f(st, 0, 16)
     fcyc, mcyc = regs.get('FCYC', 0), regs.get('MCYC', 0)
-    print('dumps in the log: %d (the last one)' % dumps)
+    print('dumps in the log: %d; this is #%d (after %s)' % (len(dumps), k, when))
     print('STATUS 0x%08x: frozen %d, wrapped %d, TH %d, wp %d;  CYCLE %d, FCYC %d, MCYC %d: the head still %d cycles '
           'at the freeze' % (st, frozen, wrapped, f(st, 16, 6), wp, regs.get('CYCLE', 0), fcyc, mcyc, (fcyc - mcyc) & 0xffffffff))
 

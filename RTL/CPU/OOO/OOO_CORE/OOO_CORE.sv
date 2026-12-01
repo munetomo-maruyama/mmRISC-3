@@ -1515,14 +1515,16 @@ module OOO_CORE
     assign it_as = priv == 2'd1;
     // the walker (its signals declared above, with the fetch's)
     logic            w_busy;                            // (the PMU's events 9, 10, 27, 28)
+    logic            w_ended;                           // a walk ended with no answer: an event for the LSU
     logic [10:0]     w_dbg;                             // (the stall recorder's)
     // one walker for both sides (step 1.8 V2): the LSU's ask (one cycle, dropped if the walker is busy) first, else the
-    // fetch's (held until its entry is in); bit 5 of the id says the fetch's. Every walk's end is an event for the LSU;
-    // the DTLBs are written by the LSU's walks, the ITLB by the fetch's
+    // fetch's (held until its entry is in); bit 5 of the id says the fetch's. Every walk's end is an event for the LSU,
+    // with an answer or not (ended: a walk cancelled, S_DROP's; LitexSystem/docs/BRINGUP.md 52); the DTLBs are
+    // written by the LSU's walks, the ITLB by the fetch's
     OOO_PTW #(.PAW(PAW), .VA(VA), .IW(6)) u_ptw
         (.clk(clk), .rst_n(rst_n), .req(w_req || iw_req), .req_vpn(w_req ? w_vpn : iw_vpn),
          .req_id(w_req ? {1'b0, w_rid} : 6'b100000), .satp_ppn(satp[43:0]),
-         .cancel(tlb_flush_all || flush_all), .busy(w_busy), .dbg(w_dbg),
+         .cancel(tlb_flush_all || flush_all), .busy(w_busy), .ended(w_ended), .dbg(w_dbg),
          .pt_req(dc_pt_req), .pt_addr(dc_pt_addr), .pt_chk(pw_chk), .pmp_fail(pw_fail),
          .pt_done(dc_pt_done), .pt_data(dc_pt_data),
          .hold(dc_fill_done), .tlb_done(w_done), .done_id(w_did), .tlb_we(w_we), .tlb_vpn(w_tvpn), .tlb_ptag(w_ptag),
@@ -1560,7 +1562,7 @@ module OOO_CORE
          .tw_tag(dc_tw_tag), .rf_en(dc_rf_en), .rf_way(dc_rf_way), .rf_addr(dc_rf_addr), .rf_data(dc_rf_data), .rf_strb(dc_rf_strb),
          .trig_ld(t_ld), .trig_st(t_st), .trig_a(t_a),
          .dirty_set(dc_dirty_set), .dirty_way(dc_dirty_way), .dirty_idx(dc_dirty_idx),
-         .tlb_miss(w_req), .tlb_miss_vpn(w_vpn), .walk_id(w_rid), .tlb_done(w_done), .tlb_we(w_we && !w_did[5]), .tlb_vpn(w_tvpn),
+         .tlb_miss(w_req), .tlb_miss_vpn(w_vpn), .walk_id(w_rid), .tlb_done(w_done || w_ended), .tlb_we(w_we && !w_did[5]), .tlb_vpn(w_tvpn),
          .tlb_ptag(w_ptag), .tlb_u(w_u), .tlb_r(w_r), .tlb_w(w_w), .tlb_x(w_x), .tlb_af(w_af), .tlb_flush(tlb_flush_all),
          .uc_line_v(dc_uc_line_v), .uc_line(dc_uc_line), .head_rob(head_rob),
          .uc_hold(uc_hold),
