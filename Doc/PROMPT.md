@@ -14804,3 +14804,54 @@ stress.sh reproduced the hang, and I confirmed that the debugger's halt-resume r
 
 Please build the recorder.
 ```
+
+<!-- answer -->**Claude Code's answer**
+
+I built the stall recorder (`OOO_REC`) and the regression all passed. It is pushed to dev, with Ref/ not included. `LitexSystem/build3` is regenerated for the sixth Vivado run. Neither the Vivado synthesis nor the board has been tried yet.
+
+#### How the recorder works
+- **What it records**: the memory side's events: loads and stores (both ports), the tries, the miss handler's and the page walk's answers, the stores' drain, device accesses, the recoveries, commits, traps, the pending interrupt, `uc_hold` and so on.
+- **The ring**: 512 entries in one block RAM. After the ROB's head last moved it writes at most 256 entries, so the stall's own events do not push its start out.
+- **When it freezes**: when the head has a load or a store, the hart is not in debug mode, and the head has not moved for 2^16 cycles (1.3 ms at 50 MHz). The debugger can also freeze it by request.
+- **The state kept at the freeze**: 512 bits:
+  - every LQ / SQ entry's state;
+  - each load's history from its allocation (8 bits an LQ entry);
+  - the ROB's head, the page walker, `OOO_DMISS2`, each bus's valid / ready.
+- **How it is read**: through the Debug Module's custom registers 0x70 to 0x76, with the hart running; not MMIO as proposed before. So LiteX needs no change, and it can be read even with the buses stuck.
+- **Size** (Yosys estimate): 570 LUTs, 719 FFs, one RAMB36, 128 FFs more in the LSU. About +0.5 % against the fifth run; `REC=0` removes it.
+
+#### Checked in simulation
+- **OpenOCD**: 14 checks of the recorder's read, freeze and re-arm added; 64/64 on both tops, with and without authentication.
+- **SIM/STRESS** (the freeze's threshold lowered to 256 cycles): one natural freeze, and its log decoded: the head's load kept missing for 257 cycles, with `OOO_DMISS2` reading that load's line.
+- **Regression**:
+  - lint as HEAD;
+  - `run_core` 3,277 runs all PASS, and the seven every-state-at-zero sets all identical to HEAD;
+  - CoreMark's timed windows unchanged;
+  - Linux's boot, `SIM/TOP`, `SIM/L2` PASS; the BIOS at the same cycle as HEAD;
+  - 16 stress seeds PASS, never a freeze at the normal threshold.
+
+#### On the board after the sixth Vivado run
+1. Program the bitstream, boot Linux from the card and start `stress.sh` as before.
+2. Watch from `LitexSystem/`:
+
+```bash
+ARMED=1 REARM=1 WATCH_S=7200 openocd -f openocd/nexys_jtag_raw.cfg -f scripts/hang_dpc.tcl 2>&1 | tee hang_rec.log
+```
+
+   - It checks the recorder every second, and when it is frozen dumps it (2,064 words) with the hart running.
+   - If the stall goes on, it halts, reads the registers and resumes as before, and re-arms the recorder each time.
+   - The dump took about 9 seconds in simulation; the board's JTAG may differ.
+3. Decode it; it shows what the LQ, the miss handler, the walker and the buses did in the few hundred cycles before the stop:
+
+```bash
+python3 scripts/rec_decode.py hang_rec.log
+```
+
+One caveat: it adds a little to 94.7 % of the slices, so whether timing is met can only be seen in Vivado's result. Details in BRINGUP section 50 and Plan/OOC 29.128.
+<!-- /answer -->
+
+## 368. 2026-12-01 15:02:42 JST
+
+```text
+The Vivado synthesis has finished. I have not set up the board connection yet.
+```

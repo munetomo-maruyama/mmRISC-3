@@ -1674,3 +1674,35 @@ DMISS2 AR, lines asked 3, write out 1, device 0 entry 0 debugger 1/0, beat 0, fi
 1. Program, boot Linux from the card, start the stress as before (`stress.sh`).
 2. Watch from `LitexSystem/`: `ARMED=1 REARM=1 WATCH_S=7200 openocd -f openocd/nexys_jtag_raw.cfg -f scripts/hang_dpc.tcl 2>&1 | tee hang_rec.log`.
 3. Decode: `python3 scripts/rec_decode.py hang_rec.log`.
+
+## 51. The sixth run, with the stall recorder: timing met (2026-12-01)
+
+The author ran section 50's `build3` (the recorder in; Vivado 2025.1, everything else as section 48). It **routed with every timing constraint met**, in 2 h 59 min (section 48's 1 h 30 min). Bitstream md5 `6b596648...`. Not on the board yet.
+
+| | Section 48 (fifth run) | **This run (sixth)** |
+| --- | --- | --- |
+| CPU clock (50 MHz) WNS / TNS | +0.193 / 0 | **+0.314 / 0** |
+| sys 100 MHz WNS | +0.147 | +0.492 |
+| WHS (all) | +0.012 | +0.006 |
+| After placement / after its `phys_opt_design` | −0.160 / — | −0.467 / +0.075 |
+| Router | 48 min | **2 h 16 min** |
+| LUTs / slices | 114,777 / 94.7 % | 115,666 / 95.5 % |
+| MUXF7 / MUXF8 / CARRY4 | 96 / 24 / 2,382 | 96 / 24 / 2,391 |
+
+**The recorder in the placed design**: `g_rec.u_rec` 289 LUTs, 711 flip-flops, one RAMB36 (Yosys's estimate 570 LUTs: Vivado packs the read multiplexer tighter). With `OOO_LSU4`'s histories and the wiring the whole design is 889 LUTs above the fifth run, and the slices went from 94.7 % to 95.5 %. None of the recorder's paths is among the worst setup paths; its input registers to the ring's data inputs are a hold path only (met).
+
+**How it routed.** The router's first pass ended at −0.016 ns after 2 h 07 min with the congestion of the earlier runs (level 4 south, east and west, Route 35-447). `route_design -directive AggressiveExplore` then re-placed the critical cells by itself (an incremental placement, +0.453 ns) and routed again in 9 min to +0.314 ns. So it met timing, but by the router's second try; with the slices at 95.5 %, the next additions should stay small.
+
+**The worst paths now** (CPU clock):
+- +0.314 ns: section 46's family again, `OOO_FDEC2`'s `c_v` → `OOO_FBUF3`'s `hj` reset, 23 levels, 83 % route.
+- +0.484 ns: an issue queue entry's valid → `OOO_CTRL`'s `ns_busy` (the non-speculative µop in flight), 14 levels, 88 % route.
+- +0.497 ns: `c_v` → `OOO_UBTB2`'s `pc_q`, 21 levels.
+- +0.504 ns: the debugger's state → the CSRs' PMP masks, 28 levels with 15 CARRY4.
+- sys clock +0.492 ns: the CPU's AXI decoder → a LiteX FIFO's LUTRAM.
+
+DRC warnings only. The 3 critical warnings are synthesis's `create_clock` on nets that exist only after it, as before. Reports in `LitexSystem/build3/gateware` (outside the repository).
+
+**Next**: the board (section 50's procedure):
+1. Program, check the BIOS and Linux from the card as section 34.
+2. Start `stress.sh`, then from `LitexSystem/`: `ARMED=1 REARM=1 WATCH_S=7200 openocd -f openocd/nexys_jtag_raw.cfg -f scripts/hang_dpc.tcl 2>&1 | tee hang_rec.log`.
+3. At the first freeze, `python3 scripts/rec_decode.py hang_rec.log`.

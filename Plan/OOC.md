@@ -7009,3 +7009,14 @@ for 257 cycles) and decoded. Regression all PASS: lint as HEAD, `run_core` 14 se
 7 sets identical, CoreMark windows unchanged, Linux's boot, `SIM/STRESS` 16 seeds with no freeze at `REC_TH` 16,
 `SIM/TOP`, `SIM/L2`, the BIOS's cycle as HEAD's. `build3` regenerated (the Vivado script differs in `OOO_REC.sv`'s two
 lines). Next: the author's sixth Vivado run, then the board with `ARMED=1 REARM=1 hang_dpc.tcl`.
+
+### 29.129 The sixth run, with the stall recorder: timing met (2026-12-01)
+
+`LitexSystem/docs/BRINGUP.md` 51. 29.128's `build3`: routed, every constraint met, 2 h 59 min (29.126's 1 h 30). CPU
+clock WNS **+0.314 ns** (29.126: +0.193), sys +0.492, WHS +0.006; after placement −0.467, after its `phys_opt_design`
++0.075; the router 2 h 16 min: its first pass ended at −0.016 ns (congestion level 4, Route 35-447), then
+`AggressiveExplore`'s incremental placement and a second pass reached +0.314. LUTs 115,666 (+889), slices 95.5 % (94.7),
+MUXF7 / MUXF8 / CARRY4 96 / 24 / 2,391. `OOO_REC` placed: 289 LUTs, 711 FFs, 1 RAMB36 (Yosys 570 LUTs); none of its
+paths among the worst. Worst: `OOO_FDEC2`'s `c_v` → `OOO_FBUF3`'s `hj` reset (+0.314, 29.124's family), an IQ valid →
+`OOO_CTRL`'s `ns_busy` (+0.484), `c_v` → `OOO_UBTB2`'s `pc_q` (+0.497). Bitstream md5 `6b596648...`. Next: the board with
+`ARMED=1 REARM=1 hang_dpc.tcl` and `rec_decode.py`.

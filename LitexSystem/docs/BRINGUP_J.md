@@ -1250,3 +1250,35 @@ DMISS2 AR, lines asked 3, write out 1, device 0 entry 0 debugger 1/0, beat 0, fi
 1. 書き込み、カードからLinuxを起動し、これまでどおりストレスを始める(`stress.sh`)。
 2. `LitexSystem/`から見張る: `ARMED=1 REARM=1 WATCH_S=7200 openocd -f openocd/nexys_jtag_raw.cfg -f scripts/hang_dpc.tcl 2>&1 | tee hang_rec.log`。
 3. 読み解く: `python3 scripts/rec_decode.py hang_rec.log`。
+
+## 51. 記録器を入れた6回目の実行: タイミングを満たした(2026-12-01)
+
+作者が50節の`build3`(記録器入り。Vivado 2025.1、その他は48節と同じ)を実行しました。**すべてのタイミング制約を満たして配線**でき、2時間59分でした(48節は1時間30分)。ビットストリームのmd5は`6b596648...`。ボードにはまだ載せていません。
+
+| | 48節(5回目) | **今回(6回目)** |
+| --- | --- | --- |
+| CPUクロック(50 MHz)WNS / TNS | +0.193 / 0 | **+0.314 / 0** |
+| sys 100 MHz WNS | +0.147 | +0.492 |
+| WHS(全体) | +0.012 | +0.006 |
+| 配置後 / その`phys_opt_design`後 | −0.160 / — | −0.467 / +0.075 |
+| 配線 | 48分 | **2時間16分** |
+| LUT / スライス | 114,777 / 94.7 % | 115,666 / 95.5 % |
+| MUXF7 / MUXF8 / CARRY4 | 96 / 24 / 2,382 | 96 / 24 / 2,391 |
+
+**配置後の記録器**: `g_rec.u_rec`はLUT 289、フリップフロップ711、RAMB36 1つ(Yosysの見積もりはLUT 570。Vivadoは読み出しのマルチプレクサをより詰めて組みます)。`OOO_LSU4`の履歴と配線を含め、設計全体で5回目よりLUTが889多く、スライスは94.7 %から95.5 %になりました。記録器の経路はセットアップの最悪経路に入っていません。入力レジスタからリングのデータ入力へはホールドの経路だけです(満たしている)。
+
+**配線の経過。** 配線の1回目は2時間07分後に−0.016 nsで終わり、これまでと同じ混雑でした(南・東・西でレベル4、Route 35-447)。そこで`route_design -directive AggressiveExplore`が自分でクリティカルなセルを配置し直し(インクリメンタル配置、+0.453 ns)、9分でもう一度配線して+0.314 nsになりました。タイミングは満たしましたが、配線の2回目の試行によるものです。スライスが95.5 %なので、今後の追加は小さく保つべきです。
+
+**今の最悪経路**(CPUクロック):
+- +0.314 ns: 46節と同じ系統。`OOO_FDEC2`の`c_v` → `OOO_FBUF3`の`hj`のリセット、23段、配線83 %。
+- +0.484 ns: 発行キューのエントリの有効 → `OOO_CTRL`の`ns_busy`(実行中の非投機µop)、14段、配線88 %。
+- +0.497 ns: `c_v` → `OOO_UBTB2`の`pc_q`、21段。
+- +0.504 ns: デバッガの状態 → CSRのPMPマスク、28段(CARRY4が15)。
+- sysクロック +0.492 ns: CPUのAXIデコーダ → LiteXのFIFOのLUTRAM。
+
+DRCは警告のみ。3つのクリティカル警告は、これまでどおり合成後にしか存在しないネットへの合成時の`create_clock`です。レポートは`LitexSystem/build3/gateware`(リポジトリの外)にあります。
+
+**次**: ボード(50節の手順):
+1. 書き込み、34節のとおりBIOSとカードからのLinuxを確かめる。
+2. `stress.sh`を始め、`LitexSystem/`から: `ARMED=1 REARM=1 WATCH_S=7200 openocd -f openocd/nexys_jtag_raw.cfg -f scripts/hang_dpc.tcl 2>&1 | tee hang_rec.log`。
+3. 最初の止まりで`python3 scripts/rec_decode.py hang_rec.log`。
