@@ -15427,3 +15427,39 @@ The results with chrony stopped are below.
 
 (the board's console, pasted, in ~/coremark: ./coremark_o2: Total ticks 14836, Iterations/Sec 404.421677, validated; ./coremark_sflto: Total ticks 13658, Iterations/Sec 439.302973, validated; ./coremark_o2_zbsc: Total ticks 14828, Iterations/Sec 404.639871, validated; all crcfinal 0xa14c)
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The chrony hypothesis was only half right. The large drop of the `-O3` + optimization build looks explained by chrony, but `-O2` stays 1.2 % low with chrony stopped. And it does so with the very same binary, so the cause is not the binary but Debian's environment.
+
+| Binary (under Debian) | chrony running | **chrony stopped** | BusyBox (official) |
+| --- | --- | --- | --- |
+| board-built `-O2` | 8.090 | **8.088** | |
+| the measured `-O2` (`46b62c2f…`) | | **8.093** | 8.188 |
+| board-built `-O3 ... -flto` | 8.499 | **8.786** | 8.815 |
+
+## What was learned
+1. **The glibc difference does not slow it down.** Under Debian the board-built `-O2` and the binary of the official figure read the same (8.088 and 8.093). The board's gcc makes a CoreMark as fast as the official one.
+2. **chrony explains only the `-O3 ... -flto` drop.**
+   - With chrony stopped it went from 8.499 to 8.786, and the gap to the official figure shrank to 0.33 %.
+   - The first run (about 10 minutes after boot) was likely in the middle of chrony adjusting the clock.
+   - But `chronyc tracking`'s numbers were not taken, so it is not proven.
+3. **`-O2` is 1.2 % slower under Debian, even with the same binary.**
+   - Three runs read the same, so it is not spread.
+   - The loss is not uniform (1.2 % for `-O2`, 0.33 % for the `-O3` build). If other processes took CPU time, both would slow by about the same. So it looks like an effect of the addresses data sits at.
+   - Two candidates: the start of the stack and the heap, which change with the environment variables and how the program is started; and where the program lands in physical memory (from the SD card's ext4 under Debian, from `/tmp` in RAM under BusyBox).
+   - Neither is checked.
+
+The official figures stay BusyBox's 8.188 / 8.815. Under Debian, with chrony stopped, 8.09 / 8.79. Benchmarks under Debian are best run with chrony stopped, or well after boot.
+
+It is written in BRINGUP 61 and Plan/OOC 29.139, in English and Japanese, and pushed to dev (Ref/ not included).
+
+To check the remaining 1.2 % of `-O2`, two things would be tried on the board: running it with an empty environment (`env -i ./coremark_o2_zbsc`), and copying it to `/tmp` and running it there. Shall I do this check ("Run the check" or "Not now")?
+<!-- /answer -->
+
+## 381. 2026-12-02 21:04:48 JST
+
+```text
+Run the check
+```
