@@ -15129,3 +15129,30 @@ When the card is unmounted and minicom is closed, tell me "Done".
 ```text
 Done
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+CoreMark on gate S3's bitstream (`669a9246...`) was measured again: **8.187 CoreMark/MHz** at `-O2`. All three builds print `Correct operation validated`, and `COREMARK BOARD RESULT : PASS`. With this, both of the gate's conditions (CoreMark ≥ 7.8, the stress test PASS) hold on the same bitstream.
+
+| Build | **This time** | Section 42 (section 32's bitstream) |
+| --- | --- | --- |
+| `-O2` Zba/Zbb/Zbs/Zicond (the gate's figure) | **8.187** | 8.189 |
+| `-O3 ... -flto` | **8.818** | 8.824 |
+| mmRISC-2's binary (rv64gc `-O2`) | **6.720** | 6.736 |
+
+- All three are 0.02 to 0.23 % below section 42.
+- In simulation CoreMark runs in the same cycles before and after the fixes of sections 45 and 52, so the core has not become slower.
+- I take the difference to be the run's own conditions: for example the timer interrupts during the run, where the pages land in the caches, and the millisecond clock's granularity.
+- But the spread over many runs on the same bitstream has not been measured.
+
+The board went back to the BIOS (`litex>`) at the end. Its log is `LitexSystem/coremark_board_run7.log` (not in git). It is written in BRINGUP 55, Plan/OOC 29.133, STRATEGY 3.4 and the summary's item 7, in English and Japanese, and pushed to dev (Ref/ not included).
+
+What remains of STRATEGY's steps is only step 3.3 (Debian 13 on the card's second partition, and CoreMark built with gcc on the board).
+<!-- /answer -->
+
+## 375. 2026-12-02 19:15:25 JST
+
+```text
+I want to run CoreMark and Dhrystone on the board myself and see what they print, at -O2 and -O3. Please show me how.
+```

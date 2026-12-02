@@ -7067,3 +7067,11 @@ unchanged: `-O2` Zba/Zbb/Zbs/Zicond 8.187 CoreMark/MHz (BRINGUP 42 on section 32
 8.818 (8.824), mmRISC-2's binary 6.720 (6.736), all validated, `COREMARK BOARD RESULT : PASS`. 0.02 to 0.23 % below:
 the simulation's cycles are the same, so the run's own conditions (timer ticks, page placement, the ms clock); the
 spread between runs not measured. Gate S3's two conditions now on one bitstream: closed.
+
+### 29.134 CoreMark and Dhrystone at -O2 / -O3 for the board, by hand: prepared (2026-12-02)
+
+`LitexSystem/docs/BRINGUP.md` 56. `software/bench/build_bench.sh` (new): `coremark_o2/o3`, `dhrystone_o2/o3` with
+section 42's gcc 14 and march, plain `-O2` / `-O3`; Dhrystone 2.2 of riscv-tests as mmRISC-2 builds it
+(`dhry_shim.c` copied: `CLOCK_MONOTONIC`, 2 s at the least, no `-flto`); each checked once under qemu-user;
+`coremark_o2` identical to `coremark_o2_zbsc`. `software/bench/bench3.sh` (new): fetches them from `mm3/`, runs them
+with their output shown, sums up CoreMark/MHz and DMIPS/MHz. Not on the board yet (the TFTP copy needs the author's sudo).

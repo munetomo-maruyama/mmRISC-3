@@ -1428,3 +1428,34 @@ DRCは警告のみ。3つのクリティカル警告は、これまでどおり�
   - 差は実行ごとの条件によるものです: 実行中のカーネルのタイマー割り込み、ページがキャッシュのどこに載るか、POSIX版のミリ秒の時計(13.6〜17.9秒のうち4〜41 ms)。
   - 同じビットストリームで実行を重ねたときのばらつきは測っていません。
 - シミュレーションの8.249に対しては−0.75 %です。
+
+## 56. -O2と-O3のCoreMarkとDhrystoneを、ボードで手で走らせる: 準備(2026-12-02)
+
+作者は、ボードでCoreMarkとDhrystoneを`-O2`と`-O3`で走らせ、その表示を自分で見たいとのことです。
+
+**ビルド**: **`software/bench/build_bench.sh`**(新規)が4つのバイナリを`build3/bench/`に作ります:
+- `coremark_o2`、`coremark_o3`: EEMBCのCoreMark。POSIX版をそのまま使います(`ITERATIONS=0`)。
+- `dhrystone_o2`、`dhrystone_o3`: riscv-testsのDhrystone 2.2。mmRISC-2の`software/bench/Makefile`と同じ作り方です:
+  - タイマーはマイクロ秒単位の`CLOCK_MONOTONIC`で、表示はLinuxの関数を使います(**`software/bench/dhry_shim.c`**、mmRISC-2のものをそのまま)。最初に出る「Using rdcycle()」はソースに書かれた文字列です。
+  - 2秒未満の実行は、回数を10倍にしてやり直します。
+  - 規則どおり2つのファイルを別々にコンパイルし、`-flto`は使いません。
+- 4つとも42節と同じコンパイラとmarchです: qemu-user上のDebian 13のgcc 14.2、静的リンク、`-march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond`。`-O2`と`-O3`はそれだけで、ほかの最適化オプションは付けていません。
+- `coremark_o2`は、42節の`coremark_o2_zbsc`とバイト単位で同じものになります(md5 `46b62c2f...`)。
+- スクリプトは各バイナリをqemu-userで1回ずつ走らせて確認します: CoreMarkは検証を通ること、Dhrystoneは結果と検査値を出すこと。4つとも通りました。
+
+**ボードで**: **`software/bench/bench3.sh`**(新規、BusyBoxの`ash`):
+- TFTPサーバーの`mm3/`から4つを`/tmp/bench3`(RAM)に取ってきます。
+- 順に実行し、それぞれの出力をすべてコンソールに表示します(`/tmp/bench3.log`にも残します)。
+- 最後に、50 MHzでのCoreMark/MHzとDMIPS/MHz(1 DMIPS = 毎秒1,757 Dhrystone)をまとめて表示します。
+- 全部で約2分です。
+
+まだボードでは走らせていません。TFTPサーバーへはsudoで置きます(作者):
+```bash
+sudo cp LitexSystem/build3/bench/{coremark_o2,coremark_o3,dhrystone_o2,dhrystone_o3} LitexSystem/software/bench/bench3.sh /srv/tftp/mm3/
+sudo chmod 644 /srv/tftp/mm3/{coremark_o2,coremark_o3,dhrystone_o2,dhrystone_o3,bench3.sh}
+```
+その後、ボードのLinuxのシェルで:
+```
+cd /tmp && tftp -g -r mm3/bench3.sh 192.168.0.42 && sh bench3.sh 192.168.0.42
+```
+1つずつ手で走らせることもできます。例: `tftp -g -r mm3/dhrystone_o3 192.168.0.42 && chmod 755 dhrystone_o3 && ./dhrystone_o3`。

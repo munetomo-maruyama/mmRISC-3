@@ -1852,3 +1852,34 @@ All three print `Correct operation validated` (seedcrc 0xe9f5, crcfinal 0xa14c),
   - The difference is the run itself: the kernel's timer ticks over the run, where its pages land in the caches, and the POSIX port's millisecond clock (4 to 41 ms in 13.6 to 17.9 s).
   - The spread between runs on one bitstream has not been measured.
 - Against the simulation's 8.249: −0.75 %.
+
+## 56. CoreMark and Dhrystone at -O2 and -O3, to be run by hand on the board: prepared (2026-12-02)
+
+The author wants to run CoreMark and Dhrystone on the board and watch their output, at `-O2` and at `-O3`.
+
+**The builds**: **`software/bench/build_bench.sh`** (new) makes four binaries into `build3/bench/`:
+- `coremark_o2` and `coremark_o3`: EEMBC's CoreMark, the POSIX port as it is (`ITERATIONS=0`).
+- `dhrystone_o2` and `dhrystone_o3`: Dhrystone 2.2 of riscv-tests, made as mmRISC-2's `software/bench/Makefile` makes it:
+  - the timer is `CLOCK_MONOTONIC` in microseconds, with the printing from Linux (**`software/bench/dhry_shim.c`**, mmRISC-2's as it is). The banner's "Using rdcycle()" is the source's own text.
+  - a run under 2 s is repeated with ten times the count;
+  - the two files are compiled apart, with no `-flto`, as its rules ask.
+- All four use the same compiler and march as section 42: gcc 14.2 of Debian 13 under qemu-user, static, `-march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond`. `-O2` and `-O3` are plain, with no other optimization flags.
+- `coremark_o2` comes out byte for byte the same as section 42's `coremark_o2_zbsc` (md5 `46b62c2f...`).
+- The script runs each binary once under qemu-user: CoreMark must validate, and Dhrystone must print its result and its checked values. All four do.
+
+**On the board**: **`software/bench/bench3.sh`** (new, BusyBox `ash`):
+- It fetches the four from the TFTP server's `mm3/` into `/tmp/bench3`, in RAM.
+- It runs them in turn with their whole output on the console, also kept in `/tmp/bench3.log`.
+- At the end it prints CoreMark/MHz and DMIPS/MHz (1 DMIPS = 1,757 Dhrystones per second) at 50 MHz.
+- About 2 minutes in all.
+
+It has not run on the board yet. The files go to the TFTP server with sudo (the author):
+```bash
+sudo cp LitexSystem/build3/bench/{coremark_o2,coremark_o3,dhrystone_o2,dhrystone_o3} LitexSystem/software/bench/bench3.sh /srv/tftp/mm3/
+sudo chmod 644 /srv/tftp/mm3/{coremark_o2,coremark_o3,dhrystone_o2,dhrystone_o3,bench3.sh}
+```
+Then, on the board, from Linux's shell:
+```
+cd /tmp && tftp -g -r mm3/bench3.sh 192.168.0.42 && sh bench3.sh 192.168.0.42
+```
+Or each by hand, for example `tftp -g -r mm3/dhrystone_o3 192.168.0.42 && chmod 755 dhrystone_o3 && ./dhrystone_o3`.

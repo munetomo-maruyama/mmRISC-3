@@ -5980,3 +5980,7 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 ### 29.133 ゲートS3のビットストリームでCoreMarkを再測定: 8.187(2026-12-02)
 
 `LitexSystem/docs/BRINGUP_J.md` 55。29.131のビットストリーム(`669a9246...`)、42節の`coremark_board.py`とバイナリをそのまま: `-O2` Zba/Zbb/Zbs/Zicondで8.187 CoreMark/MHz(BRINGUP 42、32節のビットストリームで8.189)、`-O3 ... -flto` 8.818(8.824)、mmRISC-2のバイナリ6.720(6.736)、すべて検証済み、`COREMARK BOARD RESULT : PASS`。0.02〜0.23 %低いが、シミュレーションのサイクル数は同じなので、実行ごとの条件(タイマー割り込み、ページの配置、ミリ秒の時計)。実行ごとのばらつきは未測定。ゲートS3の2つの条件が1つのビットストリームで揃い、閉じた。
+
+### 29.134 ボードで手で走らせる-O2 / -O3のCoreMarkとDhrystone: 準備(2026-12-02)
+
+`LitexSystem/docs/BRINGUP_J.md` 56。`software/bench/build_bench.sh`(新規): 42節のgcc 14とmarchで、`-O2` / `-O3`だけの`coremark_o2/o3`、`dhrystone_o2/o3`。riscv-testsのDhrystone 2.2をmmRISC-2と同じ作り方で(`dhry_shim.c`を写す: `CLOCK_MONOTONIC`、2秒以上、`-flto`なし)。それぞれqemu-userで1回確認。`coremark_o2`は`coremark_o2_zbsc`と同一。`software/bench/bench3.sh`(新規): `mm3/`から取り、出力を表示しながら走らせ、CoreMark/MHzとDMIPS/MHzをまとめる。まだボードでは走らせていない(TFTPへの写しは作者のsudoが必要)。
