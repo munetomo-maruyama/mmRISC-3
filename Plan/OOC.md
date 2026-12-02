@@ -7138,3 +7138,12 @@ system. Next suspect: the kernel's `adjtimex` tick / freq left by chrony (`busyb
 8.093. Timer about 100 a second as under BusyBox, 60 tasks against 54. Nine Debian runs 8.088 to 8.103 against
 BusyBox's 8.187 to 8.189. Left: time taken by other work, or slower user code (colder caches / predictors). Next:
 `perf stat -e cycles:u,instructions:u,cycles:k,instructions:k` under Debian and under BusyBox (`netboot mm3linux.json`).
+
+### 29.142 perf under Debian and BusyBox: the same; the power cycle in between (2026-12-02)
+
+`LitexSystem/docs/BRINGUP.md` 64. `perf stat` with the measured `-O2` binary: Debian 7.957, BusyBox (netboot) 7.949;
+cycles 883.9 M / 885.0 M, instructions 2,226.5 M / 2,233.8 M, IPC 2.519 / 2.524 (simulation 2.50). The `:u` / `:k`
+filter does not work (each counted every mode half the time); the sums are good. With perf both run the same, so the
+gap of 60-63 does not show in one session after the power cycle (section 59). `program_nexys_video.tcl` writes the
+FPGA by JTAG only: after a power cycle the flash's bitstream runs unless programmed again. To check: was it
+programmed again, and BusyBox without perf in this session.

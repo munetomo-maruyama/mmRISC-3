@@ -6012,3 +6012,7 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 ### 29.141 Debianでの-O2の差: 時計でもない。次はperf(2026-12-02)
 
 `LitexSystem/docs/BRINGUP_J.md` 63。`busybox adjtimex`: tick 10000、freq 2.4 ppm(chronyのもの)。0に戻しても`-O2`は8.093。タイマーはBusyBoxと同じく毎秒約100回、タスク60個対54個。Debianの9回は8.088〜8.103、BusyBoxは8.187〜8.189。残るのは、ほかの処理に取られた時間か、ユーザーのコードが遅く走っているか(キャッシュ / 予測器が冷える)。次: DebianとBusyBox(`netboot mm3linux.json`)で`perf stat -e cycles:u,instructions:u,cycles:k,instructions:k`。
+
+### 29.142 DebianとBusyBoxでのperf: 同じ。その間の電源の入れ直し(2026-12-02)
+
+`LitexSystem/docs/BRINGUP_J.md` 64。測った`-O2`のバイナリで`perf stat`: Debian 7.957、BusyBox(netboot)7.949。サイクル883.9 M / 885.0 M、命令2,226.5 M / 2,233.8 M、IPC 2.519 / 2.524(シミュレーション2.50)。`:u` / `:k`のフィルタは効かない(各イベントが全モードを時間の半分ずつ数えた)が、合計は正しい。perfありでは両方同じ速さなので、60〜63節の差は、電源を入れ直したあと(59節)の同じセッションでは現れない。`program_nexys_video.tcl`はJTAGでFPGAに書くだけで、電源を入れ直すと書き直さない限りフラッシュのビットストリームが動く。確認: 書き直したか、このセッションのBusyBoxでperfなしの値。

@@ -15606,3 +15606,40 @@ Booting BusyBox gave the error below.
 
 (the BIOS console, pasted: litex> netboot mm3linux.json; Booting from network...; Local IP: 192.168.1.50; Remote IP: 192.168.0.42; Booting from mm3linux.json (JSON)...; Network boot failed.)
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+My steps were missing `eth_dhcp`. Without typing `eth_dhcp` first, the BIOS uses its fixed IP address 192.168.1.50. That is on a different network from the TFTP server (192.168.0.42), so `netboot` fails.
+
+Type these at `litex>`, in order:
+```
+eth_dhcp
+netboot mm3linux.json
+```
+- Line 1 gets an address by DHCP; it worked if `Local IP` becomes 192.168.0.x.
+- Line 2 boots BusyBox over TFTP; the card is not touched.
+
+When BusyBox's shell comes, measure with these two lines:
+```
+cd /tmp && tftp -g -r perf 192.168.0.42 && tftp -g -r mm3/coremark_o2_zbsc -l coremark_o2_zbsc 192.168.0.42 && chmod 755 perf coremark_o2_zbsc
+./perf stat -e cycles:u,instructions:u,cycles:k,instructions:k ./coremark_o2_zbsc
+```
+
+If the Debian measurement is not done yet, boot Debian from the card and type:
+```
+cd /tmp && busybox tftp -g -r perf 192.168.0.42 && chmod 755 perf
+./perf stat -e cycles:u,instructions:u,cycles:k,instructions:k ./coremark_o2_zbsc
+```
+`coremark_o2_zbsc` should be in `/tmp`, but Debian's `/tmp` is in RAM and is gone after a reboot. If so, fetch it again with `busybox tftp -g -r mm3/coremark_o2_zbsc -l coremark_o2_zbsc 192.168.0.42 && chmod 755 coremark_o2_zbsc`.
+
+`eth_dhcp` is added to BRINGUP 63's steps too, and pushed to dev (Ref/ not included).
+
+Will you type it again from `eth_dhcp` and run perf stat under both? Tell me with "Pasting results" when pasting the results, or "Not now" to pass for now.
+<!-- /answer -->
+
+## 385. 2026-12-02 21:29:03 JST
+
+```text
+(the board's console, pasted: under Debian, perf stat ./coremark_o2_zbsc: Total ticks 15082, Iterations/Sec 397.825222, validated; cycles:u 440588544, instructions:u 1113196711, cycles:k 443295302, instructions:k 1113346816; 17.920051278 s elapsed, 17.878804 user, 0.029981 sys. Under BusyBox: Total ticks 15097, Iterations/Sec 397.429953, validated; cycles:u 441893122, instructions:u 1115127811, cycles:k 443066688, instructions:k 1118627181; 17.938072 s elapsed, 17.887633 user, 0.039950 sys)
+```

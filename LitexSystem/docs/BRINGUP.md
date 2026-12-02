@@ -2128,3 +2128,32 @@ cd /tmp && busybox tftp -g -r perf 192.168.0.42 && chmod 755 perf    # BusyBox: 
 - Reading:
   - if `cycles:u` is the same in both and Debian has more `cycles:k`, other work took the time;
   - if `cycles:u` itself is larger under Debian, with the same `instructions:u`, the user code runs slower there.
+
+## 64. perf under Debian and under BusyBox: the same; the power cycle in between (2026-12-02)
+
+The author ran section 63's `perf stat` under Debian, then under BusyBox booted by `eth_dhcp` + `netboot mm3linux.json` (the initramfs by TFTP, the card untouched). Both runs used the measured `coremark_o2_zbsc`, and both validate.
+
+| | Debian | BusyBox (netboot) |
+| --- | --- | --- |
+| Iterations/s (CoreMark/MHz) | 397.825 (7.957) | 397.430 (7.949) |
+| Total ticks | 15,082 | 15,097 |
+| `cycles:u` + `cycles:k` | 440.6 M + 443.3 M = 883.9 M | 441.9 M + 443.1 M = 885.0 M |
+| `instructions:u` + `instructions:k` | 1,113.2 M + 1,113.3 M = 2,226.5 M | 1,115.1 M + 1,118.6 M = 2,233.8 M |
+| Instructions per cycle | 2.519 | 2.524 |
+| Elapsed / user / sys | 17.920 / 17.879 / 0.030 s | 17.938 / 17.888 / 0.040 s |
+
+**The mode filter does not work.**
+- `cycles:u` and `cycles:k` are nearly equal, and together they make the run's cycles (17.9 s × 50 MHz = 896 M).
+- `instructions:u` + `instructions:k` is the whole program: about 7,111 iterations, CoreMark's calibration runs included, × 311,890 = 2,218 M.
+- So each event counted every mode for half of the time (the two `cycles` events share the cycle counter and were multiplexed), not user or kernel apart. The kernel's own share (`sys` 0.03 s) is far below half.
+- Why the `:u` / `:k` filter is not applied (the SBI PMU path, Smcntrpmf) is not looked into here.
+- The sums are still good counts of the whole run. The IPC of 2.52 matches the simulation's 2.50 for the whole program.
+
+**With perf running, Debian and BusyBox run the same**: within 0.1 % in iterations, cycles and instructions per cycle. perf itself costs about 2.8 % in both (its multiplexing timer), against the runs without it.
+
+**What this changes.** The gap of sections 60 to 63 (Debian 8.09 against BusyBox 8.19) does not show here, where both run in the same session after a power cycle. Between the BusyBox runs of sections 55 to 58 and the Debian runs, the board was powered off to move the card (section 59, step 1).
+- `scripts/program_nexys_video.tcl` programs the FPGA over JTAG only, not the flash. After a power cycle the FPGA loads what the flash holds, unless the bitstream is programmed again.
+- If the Debian and netboot runs were on a different bitstream from the earlier ones, that alone could be the gap (the core and its caches the same in simulation, but this is not known for every older bitstream).
+- To be checked:
+  - was the bitstream programmed again by JTAG after that power cycle?
+  - BusyBox without perf in this session: `cat /proc/uptime; ./coremark_o2_zbsc | grep Iterations/Sec`. 8.19 here would put the gap in Debian, 8.09 in the board's state since the power cycle.

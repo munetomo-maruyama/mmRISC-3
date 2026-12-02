@@ -16808,3 +16808,104 @@ Network boot failed.
 litex>
 </pasted_content id="6b8c">
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+私の手順に `eth_dhcp` が抜けていました。`eth_dhcp` を先に打たないと、BIOS は固定の IP アドレス 192.168.1.50 を使います。TFTP サーバー（192.168.0.42）とはネットワークが違うので、`netboot` が失敗します。
+
+`litex>` で次の順に打ってください。
+```
+eth_dhcp
+netboot mm3linux.json
+```
+- 1行目で DHCP からアドレスをもらいます。`Local IP` が 192.168.0.x になれば成功です。
+- 2行目で BusyBox が TFTP 経由で起動します。カードには触れません。
+
+BusyBox のシェルが出たら、次の2行で計測します。
+```
+cd /tmp && tftp -g -r perf 192.168.0.42 && tftp -g -r mm3/coremark_o2_zbsc -l coremark_o2_zbsc 192.168.0.42 && chmod 755 perf coremark_o2_zbsc
+./perf stat -e cycles:u,instructions:u,cycles:k,instructions:k ./coremark_o2_zbsc
+```
+
+Debian 側の計測がまだなら、カードから Debian を起動して次を打ちます。
+```
+cd /tmp && busybox tftp -g -r perf 192.168.0.42 && chmod 755 perf
+./perf stat -e cycles:u,instructions:u,cycles:k,instructions:k ./coremark_o2_zbsc
+```
+`coremark_o2_zbsc` は `/tmp` にあるはずですが、Debian の `/tmp` は RAM 上なので、再起動すると消えます。その場合は `busybox tftp -g -r mm3/coremark_o2_zbsc -l coremark_o2_zbsc 192.168.0.42 && chmod 755 coremark_o2_zbsc` で取り直してください。
+
+BRINGUP 63 の手順にも `eth_dhcp` を書き足し、dev に push しました（Ref/ は含めていません）。
+
+`eth_dhcp` から打ち直して、両方で perf stat を走らせてもらえますか。結果を貼るときは「Pasting results」、今は見送るなら「Not now」で知らせてください。
+<!-- /answer -->
+
+## 385. 2026-12-02 21:29:03 JST
+
+```text
+
+
+<pasted_content id="6b8c">
+●Debianで
+2K performance run parameters for coremark.                                     
+CoreMark Size    : 666                                                          
+Total ticks      : 15082                                                        
+Total time (secs): 15.082000                                                    
+Iterations/Sec   : 397.825222                                                   
+Iterations       : 6000                                                         
+Compiler version : GCC14.2.0                                                    
+Compiler flags   : -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond -mabi=lpc
+Memory location  : Please put data memory location here                         
+                        (e.g. code in flash, data on heap etc)                  
+seedcrc          : 0xe9f5                                                       
+[0]crclist       : 0xe714                                                       
+[0]crcmatrix     : 0x1fd7                                                       
+[0]crcstate      : 0x8e3a                                                       
+[0]crcfinal      : 0xa14c                                                       
+Correct operation validated. See README.md for run and reporting rules.         
+CoreMark 1.0 : 397.825222 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+                                                                                
+ Performance counter stats for './coremark_o2_zbsc':                            
+                                                                                
+         440588544      cycles:u                                               )
+        1113196711      instructions:u                                         )
+         443295302      cycles:k                                               )
+        1113346816      instructions:k                                         )
+                                                                                
+      17.920051278 seconds time elapsed                                         
+                                                                                
+      17.878804000 seconds user                                                 
+       0.029981000 seconds sys                                                  
+                                                                                
+●Busyboxで
+2K performance run parameters for coremark.                                     
+CoreMark Size    : 666                                                          
+Total ticks      : 15097                                                        
+Total time (secs): 15.097000                                                    
+Iterations/Sec   : 397.429953                                                   
+Iterations       : 6000                                                         
+Compiler version : GCC14.2.0                                                    
+Compiler flags   : -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond -mabi=lpc
+Memory location  : Please put data memory location here                         
+                        (e.g. code in flash, data on heap etc)                  
+seedcrc          : 0xe9f5                                                       
+[0]crclist       : 0xe714                                                       
+[0]crcmatrix     : 0x1fd7                                                       
+[0]crcstate      : 0x8e3a                                                       
+[0]crcfinal      : 0xa14c                                                       
+Correct operation validated. See README.md for run and reporting rules.         
+CoreMark 1.0 : 397.429953 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+                                                                                
+ Performance counter stats for './coremark_o2_zbsc':                            
+                                                                                
+         441893122      cycles:u                                               )
+        1115127811      instructions:u                                         )
+         443066688      cycles:k                                               )
+        1118627181      instructions:k                                         )
+                                                                                
+      17.938072000 seconds time elapsed                                         
+                                                                                
+      17.887633000 seconds user                                                 
+       0.039950000 seconds sys
+</pasted_content id="6b8c">
+```
