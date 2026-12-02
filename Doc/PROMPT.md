@@ -14948,3 +14948,58 @@ The openocd output seems to have finished. The python3 result is below. stress.s
 
 (rec_decode.py's output on hang_rec.log, pasted: 173 dumps, the last one frozen with an empty ring; LQ head 5 tail 14, L5 the oldest load waiting with a walk in its history and 3 tries; L6-L13 waiting to retry; SQ S10-S15 valid with data; ROB head 1 a load, ns 1, irq_pend 1, ns_busy 1, priv 1, tr_on 1; PTW IDLE, asker 32 (the fetch), level 2; DMISS2 IDLE; buses d_bready p_arready m_arready)
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+Thanks to the recorder, the cause of the board's freezes so far is found and fixed. The whole regression passes, and it is pushed to dev (Ref/ not included). No bitstream with the fix yet.
+
+## The board has already stopped
+- From 22:07:54 the hart never moved again. `jiffies` stays still, so whatever the console showed last, `stress.sh` is no longer running.
+- From 22:08:01 every halt request from the debugger failed too (that is why `cmderr4` repeated).
+- A reset (power cycle or reprogramming) is needed.
+
+## What the log showed
+- **Freezes**: 87 in 2 hours, about one a minute. 38 ended by themselves, 48 by a halt request. Only the last one could not be ended by anything.
+- **All 87 have the same shape**:
+  - the load at the ROB's head waits after asking for a page walk;
+  - the walker (`OOO_PTW`) and the miss handler (`OOO_DMISS2`) are both idle, and nothing can wake the load.
+- **The sequence just before is the same each time**:
+  1. a `flush_all` (a missed load's replay at its commit);
+  2. 18 cycles later on average (at most 46), the load fetched again asks for a walk;
+  3. no walk's end ever follows.
+
+## The cause
+- The walker handles one walk at a time and drops an ask that comes while it is busy. The asker waits for an event and retries, but only the walk's answer (`tlb_done`) was an event.
+- When a flush cancels a walk whose page-table read is out, the walker waits for the read in `S_DROP`, then goes idle with no answer, so with no event.
+- In those tens of cycles the reloaded load asks and is dropped. If nothing follows, it waits forever.
+- If the load is non-speculative (`ns`), the halt request waits for it too: a deadlock only a reset ends. That was the 22:07:54 freeze.
+
+## The fix
+- **The core of it** (2 lines of logic): when the walker goes idle with no answer, it gives the LSU an event a cycle later. `OOO_PTW`'s new output `ended` is ORed into the LSU's `tlb_done` input in `OOO_CORE`.
+- **Fixed along the way**:
+  - the recorder: the stall's length is right for a freeze right after a re-arm;
+  - `hang_dpc.tcl`: says so when a halt request fails;
+  - `rec_decode.py`: `-s` (a line a dump) and `-d K` (read dump K).
+
+## Checked in simulation
+- **Why it was not found before**: in the bench another event (another load's fill, say) always came soon after and rescued the load, so about 2.4 billion cycles never stalled. A directed stimulus (the new `PROG=walk`) did not reproduce the stall either.
+- **The new check**: instead of waiting for a stall, the bench now checks directly that "after an ask is dropped, when the walker goes idle with no answer, an event reaches the LSU at once".
+  - HEAD's RTL fails it in every seed tried, within 830k cycles.
+  - With the fix, the event comes in every one of over 110,000 such cases.
+- **Regression**: all PASS.
+  - The 7 every-state-at-zero sets are cycle-identical to HEAD, and the CoreMark windows are unchanged.
+  - Linux's boot, the stress test, OpenOCD, L2 and the BIOS pass too.
+
+## Next
+1. The seventh Vivado run: `build3` reads the RTL by path, so it runs as it is with no regeneration. The sixth run's bitstream and reports are saved in `build3/gateware/run6/`.
+2. On the board, the 120-minute `stress.sh` again, `hang_dpc.tcl` watching. If no freeze comes, that is gate S3's run.
+
+May I go on to the seventh Vivado run with this fix ("Run Vivado")?
+<!-- /answer -->
+
+## 371. 2026-12-02 13:36:20 JST
+
+```text
+The Vivado run has finished. The board is not set up yet.
+```

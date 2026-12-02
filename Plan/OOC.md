@@ -7037,3 +7037,16 @@ seed tried within 830k cycles, `PROG=vm` and the new `PROG=walk`: other events a
 checks `ended`. Regression all PASS: lint as HEAD, `run_core` 14 sets 3,277 runs, every state at zero 7 of 7 sets
 identical, CoreMark windows unchanged, Linux's boot, `SIM/STRESS` vm / m / walk (111,574 walk ends after a drop, none
 without an event), `SIM/TOP`, OpenOCD, `SIM/L2`, the BIOS's cycle as HEAD's. Next: the seventh Vivado run (`build3` reads the RTL by path), then the board.
+
+### 29.131 The seventh Vivado run, with 29.130's fix: timing met at the last step (2026-12-02)
+
+`LitexSystem/docs/BRINGUP.md` 53. Routed, every constraint met, but only by the post-route `phys_opt_design`: CPU clock
+WNS +0.016 ns (the sixth +0.314), sys +0.048 (+0.492), WHS +0.016. After placement −0.793, after its `phys_opt_design`
++0.084. The router 8 h 00 min (the sixth 2 h 16): its first pass 5 h 39 min to −0.553 ns (congestion level 4,
+Route 35-447), the incremental placement and a second pass to −0.398 (Route 35-39); then the post-route
+`phys_opt_design` re-placed `OOO_FBUF3`'s `hj` and rewired `sn` / `rem` / `n1` and `OOO_BUSY`'s `busy[21]` to +0.016.
+Start to bitstream 11 h 51 min (the commands 8 h 41). LUTs 115,670 (+4), slices 94.9 %, FFs 36,253; `OOO_PTW` 572 LUTs
+124 FFs, `OOO_REC` 332 LUTs 743 FFs. Worst: the I$'s response data → `OOO_FBUF3`'s `hj` reset (+0.016), an IQ entry's
+`rq` → `OOO_BUSY` (+0.024), `OOO_LSU4`'s port 1 destination → an `OOO_FPRF` LUTRAM's write address (+0.053). Bitstream
+md5 `669a9246...`. At 95 % of the slices the run-to-run spread is larger than a small change's effect; further RTL
+additions risk long or failing runs. Next: the board, the 120-minute stress test with `hang_dpc.tcl` (gate S3).

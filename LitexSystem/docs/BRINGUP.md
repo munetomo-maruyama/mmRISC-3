@@ -1748,3 +1748,47 @@ DRC warnings only. The 3 critical warnings are synthesis's `create_clock` on net
   - `tb_ptw`, `SIM/TOP`, OpenOCD on both tops (64 + 64), `SIM/L2` 6 of 6, the BIOS at cycle 3,391,542 as HEAD's.
 
 **Next**: a Vivado run (the seventh) with this fix, then the board's 120-minute stress test again, `hang_dpc.tcl` watching. If no freeze comes, it is gate S3's run.
+
+## 53. The seventh run, with the fix: timing met at the last step (2026-12-02)
+
+The author ran `build3` with section 52's fix (Vivado 2025.1, everything else as section 51). It **routed with every timing constraint met**, but only after the post-route `phys_opt_design`. Bitstream md5 `669a9246...`. Not on the board yet.
+
+| | Section 51 (sixth run) | **This run (seventh)** |
+| --- | --- | --- |
+| CPU clock (50 MHz) WNS / TNS | +0.314 / 0 | **+0.016 / 0** |
+| sys 100 MHz WNS | +0.492 | +0.048 |
+| WHS (all) | +0.006 | +0.016 |
+| After placement / after its `phys_opt_design` | −0.467 / +0.075 | −0.793 / +0.084 |
+| Router (`route_design`) | 2 h 16 min | **8 h 00 min** |
+| After the router / after the post-route `phys_opt_design` | +0.314 / +0.314 | **−0.398 / +0.016** |
+| Start to bitstream | 2 h 59 min | 11 h 51 min (the commands' own times 8 h 41 min) |
+| LUTs / slices | 115,666 / 95.5 % | 115,670 / 94.9 % |
+| Flip-flops | 36,143 | 36,253 |
+| MUXF7 / MUXF8 | 96 / 24 | 96 / 24 |
+
+**The fix in the placed design**: 4 LUTs more than the sixth run. `OOO_PTW` 572 LUTs and 124 flip-flops; `OOO_REC` 332 LUTs and 743 flip-flops (`mlive` +32).
+
+**How it routed.**
+1. The router's first pass took 5 h 39 min with the congestion of the earlier runs (level 4, Route 35-447) and ended at −0.553 ns.
+2. `AggressiveExplore`'s incremental placement and a second pass (2 h 19 min, the congestion again) ended at −0.398 ns. The router reported a critical warning (Route 35-39: timing not met).
+3. The post-route `phys_opt_design -directive AggressiveExplore` then closed it in 3 min, with 4 changes: it re-placed `OOO_FBUF3`'s `hj` register and rewired `OOO_FBUF3`'s `sn` / `rem` / `n1` and `OOO_BUSY`'s `busy[21]`. The result was +0.016 ns.
+
+The timing analysis says the bitstream meets every constraint, so it is fine for the board. But the margin is the thinnest so far, and the run took four times as long for a 4-LUT change. At 95 % of the slices, the router's result now varies from run to run more than the RTL changes do. Every further RTL addition risks a run of many hours or a failing one.
+
+**The worst paths now** (CPU clock):
+- +0.016 ns: the I$'s response data → `OOO_FBUF3`'s `hj` reset, 20 levels, 85 % route. This is section 46's family, as in section 51.
+- +0.024 ns: an issue queue entry's `rq` → `OOO_BUSY`'s busy bits.
+- +0.053 ns: `OOO_LSU4`'s port 1 destination → an `OOO_FPRF` bank's LUTRAM write address.
+- +0.056 ns: LiteX's AXI clock crossing (write address) → its FIFO's LUTRAM.
+- sys clock +0.048 ns: LiteX's bus handler counter → a FIFO's LUTRAM data.
+
+Besides the router's critical warning, which phys_opt cleared, there are synthesis's 3 `create_clock` critical warnings, as before. Reports in `LitexSystem/build3/gateware`, outside the repository. This run's bitstream and reports are copied to `run7/`, the sixth run's to `run6/`.
+
+**Next**: the board, as in section 50, with this bitstream:
+1. Program it. Check the BIOS and Linux from the card, as in section 34.
+2. Start `stress.sh`. Then, from `LitexSystem/`: `ARMED=1 REARM=1 WATCH_S=7200 openocd -f openocd/nexys_jtag_raw.cfg -f scripts/hang_dpc.tcl 2>&1 | tee hang_rec.log`.
+3. The fix works if:
+   - the recorder never freezes (no `REC FROZEN` line; a load or store at the ROB's head 2^16 cycles is not expected in normal running);
+   - `jiffies` moves every second;
+   - `stress.sh` ends with `=== PASS ===`.
+   That is gate S3's stress test. If it freezes, run `python3 scripts/rec_decode.py -s hang_rec.log` for the list and `-d K` for dump K.
