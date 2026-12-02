@@ -15059,3 +15059,73 @@ The run has finished. REC FROZEN did not appear.
 
 (the board's console, pasted: telnetd started, /dev/mmcblk0p2 mounted on /mnt/sd, stress.d removed, "STRESS_SD=/mnt/sd/stress.d sh /root/stress.sh 192.168.0.42 120"; crng init done at 244.9 s; a line every 10 minutes from 65 OK, 0 NG to 801 OK, 0 NG at 02:04:10; the result: mem 268 268 0, net 56 56 0, sd 479 479 0; new kernel messages that look like trouble: none; === PASS ===)
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+Gate S3 is passed. On the seventh bitstream the 120-minute stress test passed with no freeze, which confirms on the board that section 52's fix works. CoreMark has not been re-measured on this bitstream yet (the figure is section 42's).
+
+## The stress test's result (`=== PASS ===`)
+| Worker | Fifth run (34 freezes) | **This run** |
+| --- | --- | --- |
+| mem | 184 / 184 | **268 / 268** |
+| sd | 314 / 314 | **479 / 479** |
+| net | 38 / 40 | **56 / 56** |
+| Kernel messages that look like trouble | none | **none** |
+
+With no time lost in freezes, the counts are about half again the fifth run's.
+
+## The watch's log (checked as a whole)
+- 7,076 samples in 2 hours, about one a second, with no gap.
+- `jiffies` moved at every sample: 100.0 Hz overall, exactly `HZ`.
+- The recorder never froze. The previous run froze 87 times in 81 minutes.
+- The `authdata_write is not implemented` error at the start comes from OpenOCD's raw JTAG configuration and does not affect the watch.
+
+## Gate S3 (`-O2` ≥ 7.8, stress test PASS)
+- **CoreMark**: 8.189 CoreMark/MHz under Linux on the board (section 42), measured with section 32's bitstream.
+  - The later fixes (sections 45 and 52) have not changed the simulation's CoreMark windows (1,212,298 / 1,275,571 cycles).
+- **The stress test**: PASS, as above.
+- With this, step 3.4 is done. Step 3.3 (Debian 13 and gcc on the board) remains.
+
+It is written in BRINGUP 54, Plan/OOC 29.132, STRATEGY 3.4 and the summary's item 7, in English and Japanese, and pushed to dev (Ref/ not included). The bitstream that passed is kept with its reports in `build3/gateware/run7/`.
+
+Shall I re-measure CoreMark on this bitstream, to close gate S3 on one bitstream ("Measure CoreMark" or "Not needed")?
+<!-- /answer -->
+
+## 373. 2026-12-02 17:45:43 JST
+
+```text
+Measure CoreMark
+```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The CoreMark measurement is ready and waiting for minicom to close. Nothing is measured yet. It uses section 42's script, `scripts/coremark_board.py`, run from this VM over the board's UART (J13).
+
+**What I ask you to do** (in order):
+1. On the board's console, unmount the card (the current Linux still has `/mnt/sd` mounted, so this is needed before the reboot):
+   ```
+   sync; umount /mnt/sd; sync
+   ```
+2. Close minicom (Ctrl-A, X). minicom holds `/dev/ttyUSB2` now, so the script cannot use the UART.
+
+**After that it goes by itself**:
+- When minicom closes, the script starts.
+- It reboots the board to the BIOS with `reboot` and starts Linux with `sdcardboot`.
+- It fetches the three builds by TFTP, runs them in turn, and goes back to the BIOS (about 10 minutes in all):
+  - `coremark_o2_zbsc` (the gate's figure; last time 8.189)
+  - `coremark_sflto_zbsc` (last time 8.824)
+  - `coremark_mm2_o2` (last time 6.736)
+- All three on the TFTP server are checked to be the same files as in section 42.
+
+When the results are in, I record and push them and close gate S3 on one bitstream.
+
+When the card is unmounted and minicom is closed, tell me "Done".
+<!-- /answer -->
+
+## 374. 2026-12-02 17:47:21 JST
+
+```text
+Done
+```

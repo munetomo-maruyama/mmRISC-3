@@ -1826,3 +1826,29 @@ Besides the router's critical warning, which phys_opt cleared, there are synthes
 - Step 3.3 (Debian 13 on the second partition, gcc on the board) stays open: CoreMark was built under qemu-user with Debian's gcc instead (section 42).
 
 **The bitstream that passed**: `669a9246...`, kept in `LitexSystem/build3/gateware/run7/` (outside the repository) with its reports.
+
+## 55. CoreMark again on gate S3's bitstream: 8.187 CoreMark/MHz (2026-12-02)
+
+Section 54 took gate S3's CoreMark from section 42, which was measured on section 32's bitstream. To have both of the gate's conditions on one bitstream, CoreMark was measured again on section 53's (`669a9246...`), right after section 54's stress test.
+
+**The run**: section 42's `scripts/coremark_board.py`, unchanged, from this VM over J13 (`coremark_board_run7.log`):
+- the board rebooted to `litex>`, then `sdcardboot`, Linux from the card;
+- each binary fetched by TFTP into `/tmp` and run on a quiet system;
+- then `reboot` to the BIOS.
+The binaries are section 42's: the TFTP server's copies were checked against `build3/bench` by md5.
+
+| Build | Iterations/s | **CoreMark/MHz** (50 MHz) | Ticks (ms) | Section 42 (section 32's bitstream) |
+| --- | --- | --- | --- | --- |
+| `coremark_o2_zbsc` (gcc 14, `-O2`, Zba/Zbb/Zbs/Zicond) | 409.333 | **8.187** | 14,658 | 8.189 (14,654) |
+| `coremark_sflto_zbsc` (gcc 14, `-O3 ... -flto`) | 440.885 | **8.818** | 13,609 | 8.824 (13,600) |
+| `coremark_mm2_o2` (mmRISC-2's binary, gcc 13, rv64gc `-O2`) | 336.003 | **6.720** | 17,857 | 6.736 (17,816) |
+
+All three print `Correct operation validated` (seedcrc 0xe9f5, crcfinal 0xa14c), 6,000 iterations each. `COREMARK BOARD RESULT : PASS`.
+
+**What it says**:
+- **Gate S3 on one bitstream**: on `669a9246...` CoreMark is 8.187 against 7.8, and the stress test passed (section 54). The gate is closed on this bitstream.
+- The three are 0.02 %, 0.07 % and 0.23 % below section 42.
+  - The simulation runs CoreMark in the same cycles before and after sections 45 and 52's fixes, so the core is not slower.
+  - The difference is the run itself: the kernel's timer ticks over the run, where its pages land in the caches, and the POSIX port's millisecond clock (4 to 41 ms in 13.6 to 17.9 s).
+  - The spread between runs on one bitstream has not been measured.
+- Against the simulation's 8.249: −0.75 %.

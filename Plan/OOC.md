@@ -7059,3 +7059,11 @@ message of trouble. `hang_dpc.tcl` (`ARMED=1 REARM=1`) watched 2 hours: 7,076 sa
 (100.0 Hz), the recorder never froze (29.130's run: 87 freezes in 81 minutes). 29.130's fix confirmed on the board.
 Gate S3 (`-O2` ≥ 7.8, stress test PASS): CoreMark 8.189 (BRINGUP 42, section 32's bitstream; the simulation's windows
 unchanged since), the stress test PASS: passed; step 3.4 done. Step 3.3 (Debian on the card, gcc on the board) open.
+
+### 29.133 CoreMark again on gate S3's bitstream: 8.187 (2026-12-02)
+
+`LitexSystem/docs/BRINGUP.md` 55. 29.131's bitstream (`669a9246...`), section 42's `coremark_board.py` and binaries
+unchanged: `-O2` Zba/Zbb/Zbs/Zicond 8.187 CoreMark/MHz (BRINGUP 42 on section 32's bitstream 8.189), `-O3 ... -flto`
+8.818 (8.824), mmRISC-2's binary 6.720 (6.736), all validated, `COREMARK BOARD RESULT : PASS`. 0.02 to 0.23 % below:
+the simulation's cycles are the same, so the run's own conditions (timer ticks, page placement, the ms clock); the
+spread between runs not measured. Gate S3's two conditions now on one bitstream: closed.
