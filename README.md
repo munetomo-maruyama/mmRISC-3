@@ -40,7 +40,7 @@ its caches; its specification is [`Doc/UARCH.md`](Doc/UARCH.md) section A:
 **Step 2.6 done, gate S2 passed (2026-11-29)**: mmRISC-3 in the LiteX SoC on the Nexys Video (`RTL/CPU/TOP`, `LitexSystem/cpu/mmrisc3`)
 meets timing in Vivado (WNS +0.218 ns at 50 MHz, 113k LUTs) and runs the BIOS on the board (DDR3-800 512 MiB, Memtest OK, `litex>`).
 The SD card, Ethernet and the debug port work on the board, and **Linux boots on it to BusyBox's shell** (step 3.1 A, 2026-11-29: an
-initramfs loaded by TFTP); and **from the SD card in J3** (step 3.1's gate, 2026-11-29); and runs **CoreMark under Linux at 8.189 CoreMark/MHz** (2026-11-29). **Gate S3 passed (2026-12-02)**: the 120-minute stress test with no freeze, CoreMark 8.188 (`-O2`) and 8.815 (`-O3` + optimization) on the same bitstream. Next Debian 13 (step 3.3). Step 1.8 (interrupts,
+initramfs loaded by TFTP); and **from the SD card in J3** (step 3.1's gate, 2026-11-29); and runs **CoreMark under Linux at 8.189 CoreMark/MHz** (2026-11-29). **Gate S3 passed (2026-12-02)**: the 120-minute stress test with no freeze, CoreMark 8.188 (`-O2`) and 8.815 (`-O3` + optimization) on the same bitstream. **Debian 13 runs on the board (2026-12-02)**, and CoreMark is built there with its gcc (step 3.3): every step of the work order is done. Step 1.8 (interrupts,
 Sv39, the FPU, debug, the PMU, Linux in simulation: gate S1-C) is done. The work order is [`Doc/STRATEGY.md`](Doc/STRATEGY.md) section 5; the steps so far
 are in [`Plan/OOC.md`](Plan/OOC.md) 29.
 

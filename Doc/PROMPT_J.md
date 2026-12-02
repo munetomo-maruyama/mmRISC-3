@@ -16275,21 +16275,176 @@ CoreMark 1.0 : 440.755161 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
 <!-- answer -->
 **Claude Codeの回答**
 
-8.815 CoreMark/MHz を、このコアの `-O3`（+ 最適化）の公式値として記録しました。今は Debian 13 のツリーをバックグラウンドで作っています。終わったら（10〜20 分ほど）中身を確かめ、カードへの書き込み手順をまとめてお知らせします。
+公式値を記録し、Debian 13 の準備もできました。ただ、カードにはまだ何も書いていません。sudo とカードリーダーが要るので、ここから先の書き込みはお願いします。
 
-**公式値**
-- README（英・日）の表を2行にしました: `-O2` 8.188、`-O3` + 最適化 8.815。どちらも関門 S3 のビットストリームでの値です。
-- 測った条件は BRINGUP 58 と Plan/OOC 29.136 に書きました。
+#### 公式値（README の表、BRINGUP 58）
+| ビルド | CoreMark/MHz（50 MHz） |
+| --- | --- |
+| `-O2` | **8.188** |
+| `-O3 -funroll-all-loops ... -flto` | **8.815**（今回の 440.755 回/秒） |
 
-**Debian 13 の進め方**（mmRISC-2 で動いた手順をそのまま使います）
-- カーネル（`Image`）は mmRISC-2 と同じものなので、mmRISC-2 の Debian の手順がそのまま使えます。
-- mmRISC-2 の `build_debian.sh` と `sd_debian.sh` を mmRISC-3 に移しました。違いはホスト名が `mmrisc3` になったことと、出力のファイル名だけです。
-- 中身は Debian 13（trixie）の riscv64 で、gcc / make / gdb / git、sysvinit、`ttyLXU0` でのログイン、DHCP、chrony、512 MB のスワップです。
-- カードの今の状態:
-  - 第2パーティションには、以前の別のディストリビューションの残り（`usr`、`var`）が 3.7 GB あります。`sd_debian.sh` はそれを消してから Debian を書き込みます。
-  - 第1パーティションには、今の BusyBox（RAM 上の root）の起動ファイルが入っています。これはそのまま残し、`boot.json` を差し替えるだけで切り替えます。
-  - 元の `boot.json` は `boot_initrd.json` として残すので、それを `boot.json` に書き戻せば BusyBox に戻れます。
-  - そのための3ファイルは `build3/linux/sdcard_debian/` に用意しました。
+どちらも関門 S3 のビットストリームでの値です。3回測った値のばらつきは、`-O2` が 0.02 %、`-O3` 版が 0.10 % でした。
 
-ツリーができたら、カードへの書き込み手順（VM で第2パーティション、Mac で第1パーティション）をまとめます。
+#### Debian 13 の準備（BRINGUP 59）
+- mmRISC-2 で動いた手順を、そのまま mmRISC-3 に移しました。カーネルと OpenSBI が同じなので、そのまま使えます。
+  - `scripts/build_debian.sh`、`scripts/sd_debian.sh`: ホスト名を `mmrisc3` にしたものです。
+  - Debian 13.8 のツリーは、ここで6分で作れました（`~/mmlitex_build/debian-riscv64-mm3.tar`、約 1 GB）。gcc 14.2 / make / gdb / git が入っていて、ツリーの中で gcc が動くことも確かめました。
+- 第1パーティションの切り替え用に、`build3/linux/sdcard_debian/` に3ファイルを用意しました。
+  - BusyBox の起動ファイルはカードに残したまま、`boot.json` だけを差し替えます。
+  - `boot_initrd.json` を `boot.json` に上書きすれば、BusyBox に戻せます。
+- ボードで CoreMark をビルドするスクリプト `software/bench/coremark_onboard.sh` も用意しました。
+  - Debian と同じ gcc（14.2.0-19）で試すと、測ったバイナリとバイト単位で同じものができました。
+  - つまり、ボード上でビルドした結果の md5 が `46b62c2f...` / `2e69b5cc...` と一致すれば、測ったものと同じ CoreMark をボードの gcc で作れたことになります。
+
+#### お願いする手順
+1. ボードの電源を切り、カードを抜きます。
+2. **VM で**: カードを USB リーダーに入れ、リーダーを VM につなぎます。
+   - 第2パーティション（ext4、約 4.7 GB）のマウント先を `lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT` で確かめます。
+   - 次を実行し、`y` と答えます。数分かかります。
+     ```bash
+     sudo ./LitexSystem/scripts/sd_debian.sh <マウント先>
+     ```
+   - これで第2パーティションの古い残り（`usr`、`var` の 3.7 GB）は消えます。
+   - 終わったら `sync` し、両方のパーティションを `sudo umount` して、リーダーを VM から外します。
+3. **Mac で**: 第1パーティション（`/Volumes/<名前>`）に、次をコピーしてから取り出します。
+   ```
+   cp ~/Documents/CQ/RISCV/mmRISC/mmRISC-3/LitexSystem/build3/linux/sdcard_debian/* /Volumes/<名前>/ && sync
+   ```
+4. **VM で**: 手順6で使うスクリプトを TFTP サーバーに置きます。
+   ```bash
+   sudo cp LitexSystem/software/bench/coremark_onboard.sh /srv/tftp/mm3/ && sudo chmod 644 /srv/tftp/mm3/coremark_onboard.sh
+   ```
+5. **ボードで**: カードを入れ、Ethernet をつないで電源を入れ、`litex>` で `sdcardboot` を打ちます。
+   - ログインが出るまで約3分かかります。乱数の準備を待つためです。
+   - `root` でログインします（パスワードはありません）。
+   - `cat /etc/debian_version`、`free -m`、`gcc --version`、`date` で様子を確かめます。
+6. **ボードで CoreMark**（`git clone` のためにインターネットが要ります）:
+   ```
+   busybox tftp -g -r mm3/coremark_onboard.sh 192.168.0.42 && sh coremark_onboard.sh
+   ```
+
+すべて dev に push 済みです（Ref/ は含めていません）。
+
+この手順でカードを書き、Debian を起動してもらえますか。書き終わったら「Writing the card」で知らせてください。
 <!-- /answer -->
+
+## 379. 2026-12-02 20:47:54 JST
+
+```text
+●Debian13を起動できた。
+Debian GNU/Linux 13 mmrisc3 ttyLXU0                                             
+                                                                                
+mmrisc3 login: root                                                             
+Linux mmrisc3 7.2.0-rc2-g4929f78c004e-dirty #1 SMP PREEMPT Sun Oct  4 23:10:42 4
+                                                                                
+The programs included with the Debian GNU/Linux system are free software;       
+the exact distribution terms for each program are described in the              
+individual files in /usr/share/doc/*/copyright.                                 
+                                                                                
+Debian GNU/Linux comes with ABSOLUTELY NO WARRANTY, to the extent               
+permitted by applicable law.                                                    
+root@mmrisc3:~#                                                                 
+root@mmrisc3:~#                                                                 
+root@mmrisc3:~#                                                                 
+root@mmrisc3:~# ls                                                              
+root@mmrisc3:~# cat /etc/os-release                                             
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"                                      
+NAME="Debian GNU/Linux"                                                         
+VERSION_ID="13"                                                                 
+VERSION="13 (trixie)"                                                           
+VERSION_CODENAME=trixie                                                         
+DEBIAN_VERSION_FULL=13.8                                                        
+ID=debian                                                                       
+HOME_URL="https://www.debian.org/"                                              
+SUPPORT_URL="https://www.debian.org/support"                                    
+BUG_REPORT_URL="https://bugs.debian.org/"                                       
+root@mmrisc3:~# cat /proc/cpuinfo                                               
+processor       : 0                                                             
+hart            : 0                                                             
+isa             : rv64imafdc_zicboz_zicntr_zicond_zicsr_zifencei_zihintntl_zihic
+mmu             : sv39                                                          
+uarch           : mmrisc,mmrisc-3                                               
+mvendorid       : 0x0                                                           
+marchid         : 0x0                                                           
+mimpid          : 0x0                                                           
+hart isa        : rv64imafdc_zicboz_zicntr_zicond_zicsr_zifencei_zihintntl_zihic
+                                                                                
+root@mmrisc3:~# cat /etc/debian_version                                         
+13.8                                                                            
+root@mmrisc3:~# free -m                                                         
+               total        used        free      shared  buff/cache   available
+Mem:             488          23         445           0          28         465
+Swap:            511           0         511                                    
+root@mmrisc3:~# gcc -v                                                          
+Using built-in specs.                                                           
+COLLECT_GCC=gcc                                                                 
+COLLECT_LTO_WRAPPER=/usr/libexec/gcc/riscv64-linux-gnu/14/lto-wrapper           
+Target: riscv64-linux-gnu                                                       
+Configured with: ../src/configure -v --with-pkgversion='Debian 14.2.0-19' --wit2
+Thread model: posix                                                             
+Supported LTO compression algorithms: zlib zstd                                 
+gcc version 14.2.0 (Debian 14.2.0-19)                                           
+root@mmrisc3:~# date                                                            
+Wed Dec  2 11:32:16 UTC 2026  
+
+●Coremarkの実行結果を下記に示す。
+
+<pasted_content id="6b8c">
+root@mmrisc3:~# busybox tftp -g -r mm3/coremark_onboard.sh 192.168.0.42         
+mm3/coremark_onboard 100% |********************************|  2044  0:00:00 ETA 
+root@mmrisc3:~# ls                                                              
+coremark_onboard.sh                                                             
+root@mmrisc3:~# sh coremark_onboard.sh                                          
+Cloning into '/root/coremark'...                                                
+remote: Enumerating objects: 551, done.                                         
+remote: Counting objects: 100% (293/293), done.                                 
+remote: Compressing objects: 100% (117/117), done.                              
+remote: Total 551 (delta 233), reused 180 (delta 176), pack-reused 258 (from 2) 
+Receiving objects: 100% (551/551), 572.70 KiB | 195.00 KiB/s, done.             
+Resolving deltas: 100% (321/321), done.                                         
+== coremark_o2: gcc -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond -mabi=lc
+   built in 202 s                                                               
+== coremark_sflto: gcc -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond -mabc
+   built in 283 s                                                               
+== md5 (the host's: coremark_o2 46b62c2f5eb471492a2239ec089b1014, coremark_sflt)
+b7365cd48fc1044e9f02e66376dded0b  coremark_o2                                   
+198a2caef2ede2a617ec95740a641c70  coremark_sflto                                
+== ./coremark_o2 (10 s or more)                                                 
+2K performance run parameters for coremark.                                     
+CoreMark Size    : 666                                                          
+Total ticks      : 14834                                                        
+Total time (secs): 14.834000                                                    
+Iterations/Sec   : 404.476203                                                   
+Iterations       : 6000                                                         
+Compiler version : GCC14.2.0                                                    
+Compiler flags   : -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond -mabi=lpc
+Memory location  : Please put data memory location here                         
+                        (e.g. code in flash, data on heap etc)                  
+seedcrc          : 0xe9f5                                                       
+[0]crclist       : 0xe714                                                       
+[0]crcmatrix     : 0x1fd7                                                       
+[0]crcstate      : 0x8e3a                                                       
+[0]crcfinal      : 0xa14c                                                       
+Correct operation validated. See README.md for run and reporting rules.         
+CoreMark 1.0 : 404.476203 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+== ./coremark_sflto (10 s or more)                                              
+2K performance run parameters for coremark.                                     
+CoreMark Size    : 666                                                          
+Total ticks      : 14120                                                        
+Total time (secs): 14.120000                                                    
+Iterations/Sec   : 424.929178                                                   
+Iterations       : 6000                                                         
+Compiler version : GCC14.2.0                                                    
+Compiler flags   : -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond -mabi=lpc
+Memory location  : Please put data memory location here                         
+                        (e.g. code in flash, data on heap etc)                  
+seedcrc          : 0xe9f5                                                       
+[0]crclist       : 0xe714                                                       
+[0]crcmatrix     : 0x1fd7                                                       
+[0]crcstate      : 0x8e3a                                                       
+[0]crcfinal      : 0xa14c                                                       
+Correct operation validated. See README.md for run and reporting rules.         
+CoreMark 1.0 : 424.929178 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+root@mmrisc3:~#
+</pasted_content id="6b8c">
+```

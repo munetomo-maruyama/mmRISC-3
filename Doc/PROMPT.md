@@ -15313,3 +15313,71 @@ It came out as below. I make this value the official -O3 (+ optimization) value 
 
 Let's set the alignment effect aside for now. I want to move on to Debian 13.
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The official figures are recorded and Debian 13 is ready. But nothing is written to the card yet: from here, the writing needs sudo and a card reader, so I ask you to do it.
+
+## The official figures (README's table, BRINGUP 58)
+| Build | CoreMark/MHz (50 MHz) |
+| --- | --- |
+| `-O2` | **8.188** |
+| `-O3 -funroll-all-loops ... -flto` | **8.815** (this run's 440.755 iterations/s) |
+
+Both are on gate S3's bitstream. Over three runs each the spread was 0.02 % for `-O2` and 0.10 % for the `-O3` build.
+
+## Debian 13 prepared (BRINGUP 59)
+- mmRISC-2's working procedure moved to mmRISC-3 as it is; the kernel and OpenSBI are the same, so it applies as it is.
+  - `scripts/build_debian.sh`, `scripts/sd_debian.sh`: with the host name `mmrisc3`.
+  - The Debian 13.8 tree was made here in 6 minutes (`~/mmlitex_build/debian-riscv64-mm3.tar`, about 1 GB). It has gcc 14.2 / make / gdb / git, and gcc was checked to work inside the tree.
+- For switching the first partition, three files are ready in `build3/linux/sdcard_debian/`.
+  - The BusyBox boot files stay on the card; only `boot.json` is replaced.
+  - Copying `boot_initrd.json` over `boot.json` goes back to BusyBox.
+- The script to build CoreMark on the board, `software/bench/coremark_onboard.sh`, is ready too.
+  - Tried with Debian's same gcc (14.2.0-19), it made the measured binaries byte for byte.
+  - So if the md5s of the board's build equal `46b62c2f...` / `2e69b5cc...`, the board's gcc made the same CoreMark as was measured.
+
+## The steps I ask you to do
+1. Power the board off and take the card out.
+2. **On the VM**: put the card in a USB reader and connect the reader to the VM.
+   - Find the mount point of partition 2 (ext4, about 4.7 GB) with `lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT`.
+   - Run this and answer `y`; it takes several minutes:
+     ```bash
+     sudo ./LitexSystem/scripts/sd_debian.sh <mount point>
+     ```
+   - This removes partition 2's old leftovers (`usr`, `var`, 3.7 GB).
+   - When done, `sync`, `sudo umount` both partitions, and disconnect the reader from the VM.
+3. **On the Mac**: copy these to partition 1 (`/Volumes/<name>`), then eject it:
+   ```
+   cp ~/Documents/CQ/RISCV/mmRISC/mmRISC-3/LitexSystem/build3/linux/sdcard_debian/* /Volumes/<name>/ && sync
+   ```
+4. **On the VM**: put the script for step 6 on the TFTP server:
+   ```bash
+   sudo cp LitexSystem/software/bench/coremark_onboard.sh /srv/tftp/mm3/ && sudo chmod 644 /srv/tftp/mm3/coremark_onboard.sh
+   ```
+5. **On the board**: put the card in, connect Ethernet, power on, and type `sdcardboot` at `litex>`.
+   - The login takes about 3 minutes to come, waiting for the random generator.
+   - Log in as `root` (no password).
+   - Look around with `cat /etc/debian_version`, `free -m`, `gcc --version`, `date`.
+6. **CoreMark on the board** (`git clone` needs the Internet):
+   ```
+   busybox tftp -g -r mm3/coremark_onboard.sh 192.168.0.42 && sh coremark_onboard.sh
+   ```
+
+Everything is pushed to dev (Ref/ not included).
+
+Will you write the card with these steps and boot Debian? When it is written, tell me with "Writing the card".
+<!-- /answer -->
+
+## 379. 2026-12-02 20:47:54 JST
+
+```text
+- Debian 13 booted.
+
+(the board's console, pasted: "Debian GNU/Linux 13 mmrisc3 ttyLXU0", login root, Linux mmrisc3 7.2.0-rc2; /etc/os-release Debian GNU/Linux 13 (trixie), DEBIAN_VERSION_FULL=13.8; /proc/cpuinfo isa rv64imafdc_zicboz_zicntr_zicond_zicsr_zifencei_zihintntl_..., mmu sv39, uarch mmrisc,mmrisc-3; free -m: Mem 488 total, Swap 511; gcc version 14.2.0 (Debian 14.2.0-19); date Wed Dec 2 11:32:16 UTC 2026)
+
+- The CoreMark results are below.
+
+(the board's console, pasted: busybox tftp of mm3/coremark_onboard.sh; sh coremark_onboard.sh: git clone of CoreMark (551 objects); coremark_o2 built in 202 s, coremark_sflto built in 283 s; md5 b7365cd48fc1044e9f02e66376dded0b coremark_o2, 198a2caef2ede2a617ec95740a641c70 coremark_sflto; ./coremark_o2: Total ticks 14834, Iterations/Sec 404.476203, 6000 iterations, crcfinal 0xa14c, Correct operation validated; ./coremark_sflto: Total ticks 14120, Iterations/Sec 424.929178, 6000 iterations, crcfinal 0xa14c, Correct operation validated)
+```

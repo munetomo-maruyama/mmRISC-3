@@ -7106,3 +7106,13 @@ checked); the kernel and OpenSBI as mmRISC-2's Debian used them. `build_linux.sh
 the board with the host's flags; in the Debian root fs it gives the measured binaries byte for byte (`46b62c2f...`,
 `2e69b5cc...`, gcc-14 14.2.0-19 as the board's tree). Card not written yet (sudo with a reader on the VM; partition 1
 from the Mac).
+
+### 29.138 Step 3.3 done: Debian 13 on the board, CoreMark built there (2026-12-02)
+
+`LitexSystem/docs/BRINGUP.md` 60. Debian 13.8 from the card (`mmrisc3`, 488 MB + 511 MB swap, gcc 14.2.0-19, chrony);
+`coremark_onboard.sh` cloned CoreMark over Ethernet and built `-O2` in 202 s, `-O3 ... -flto` in 283 s on the board,
+both validated: step 3.3 done, every step of STRATEGY section 5 done. md5 `b7365cd4...` / `198a2cae...` against the
+measured `46b62c2f...` / `2e69b5cc...`: glibc 2.41-12+deb13u5 in the board's tree against deb13u4 (gcc, binutils the
+same); reproduced byte for byte on the host in the board's tree. CoreMark's code and data at the same addresses in
+both; only glibc's code moved. Scores 8.090 / 8.499 against 8.188 / 8.815: suspected chrony slewing `CLOCK_REALTIME`,
+which CoreMark's POSIX port times with (BusyBox runs no NTP); to be checked with chrony stopped.

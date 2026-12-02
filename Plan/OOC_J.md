@@ -5996,3 +5996,7 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 ### 29.137 ステップ3.3、カードにDebian 13: 準備(2026-12-02)
 
 `LitexSystem/docs/BRINGUP_J.md` 59。`scripts/build_debian.sh`と`scripts/sd_debian.sh`(新規: mmRISC-2のもの、ホスト名`mmrisc3`、tarball `~/mmlitex_build/debian-riscv64-mm3.tar`、1.03 GB、Debian 13.8、6分で作成、ツリーのgccを確認)。カーネルとOpenSBIはmmRISC-2のDebianが使ったとおり。`build_linux.sh`に`sdcard_debian/`(`fw_jump.bin`、`boot.json`、戻すための`boot_initrd.json`)。`software/bench/coremark_onboard.sh`(新規): CoreMark `d5fad6b`をホストと同じオプションでボード上でビルド。Debianのルートファイルシステムでは測ったバイナリとバイト単位で同じ(`46b62c2f...`、`2e69b5cc...`、ボードのツリーと同じgcc-14 14.2.0-19)。カードはまだ書いていない(VMのリーダーでsudo、第1パーティションはMacから)。
+
+### 29.138 ステップ3.3完了: ボードでDebian 13、そこでCoreMarkをビルド(2026-12-02)
+
+`LitexSystem/docs/BRINGUP_J.md` 60。カードからDebian 13.8(`mmrisc3`、488 MB + スワップ511 MB、gcc 14.2.0-19、chrony)。`coremark_onboard.sh`がEthernetでCoreMarkをcloneし、ボード上で`-O2`を202秒、`-O3 ... -flto`を283秒でビルド、どちらも検証済み: ステップ3.3完了、STRATEGY 5章のすべてのステップが完了。md5は`b7365cd4...` / `198a2cae...`で、測った`46b62c2f...` / `2e69b5cc...`と違う: ボードのツリーのglibcが2.41-12+deb13u5、測ったものはdeb13u4(gcc、binutilsは同じ)。ボードのツリーを使ってホストでバイト単位で再現。CoreMarkのコードとデータはどちらも同じアドレスで、動いたのはglibcのコードだけ。スコアは8.090 / 8.499で8.188 / 8.815より低い: CoreMarkのPOSIX版が使う`CLOCK_REALTIME`をchronyが調整しているのが疑わしい(BusyBoxはNTPなし)。chronyを止めて確認する。

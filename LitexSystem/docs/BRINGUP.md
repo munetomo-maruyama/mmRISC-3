@@ -2003,3 +2003,48 @@ mmRISC-2 ran Debian 13 from its card's second partition with this same kernel (`
    It needs the Internet for `git clone`.
 
 Not done yet: nothing is written to the card.
+
+## 60. Step 3.3 done: Debian 13 on the board, CoreMark built there; its lower scores (2026-12-02)
+
+**Debian 13 runs on mmRISC-3** (the author, section 59's steps, gate S3's bitstream):
+- `Debian GNU/Linux 13 mmrisc3 ttyLXU0`, login as `root`. `DEBIAN_VERSION_FULL=13.8`.
+- `/proc/cpuinfo`: `uarch mmrisc,mmrisc-3`, `mmu sv39`.
+- `free -m`: 488 MB of memory, 511 MB of swap. `gcc version 14.2.0 (Debian 14.2.0-19)`.
+- chrony set the clock (`Wed Dec 2 11:32:16 UTC 2026`).
+
+**CoreMark built on the board** (`coremark_onboard.sh`):
+- `git clone` from GitHub over the board's Ethernet.
+- `-O2` built in 202 s and `-O3 ... -flto` in 283 s, with the board's gcc at 50 MHz.
+- Both validate (crcfinal 0xa14c).
+- **Step 3.3's "done when" is met: step 3.3 done.** With it, every step of `Doc/STRATEGY.md` section 5 is done.
+
+| Build | md5 | Iterations/s | CoreMark/MHz | The measured build (BusyBox root, section 58) |
+| --- | --- | --- | --- | --- |
+| `-O2` | `b7365cd4...` | 404.476 | 8.090 | 8.188 (`46b62c2f...`) |
+| `-O3 ... -flto` | `198a2cae...` | 424.929 | 8.499 | 8.815 (`2e69b5cc...`) |
+
+**Why the md5s differ.**
+- The binaries are static, so the C library goes in with them.
+- The board's tree has glibc 2.41-12+deb13u5. The older Debian root fs on this VM, which built the measured binaries, has +deb13u4. gcc (14.2.0-19) and binutils (2.44-3) are the same in both.
+- Built here inside the board's tree (`~/mmlitex_build/debian-mm3-root`, unpacked from the tarball), the script gives `b7365cd4...` and `198a2cae...`, the board's bytes exactly. So the board's gcc did what this VM's does.
+- `coremark_onboard.sh` now names these md5s.
+
+**Why the scores are lower: not the code.**
+- In the board-built and the measured binaries, every function of CoreMark has the same address and size. `.data`, `.bss` and `_end` (where the heap starts) are the same too.
+- Only glibc's own code moved: `memset`, `malloc` and `clock_gettime` by about 30 bytes at `-O2`, and nothing at `-O3 ... -flto`.
+- So section 57's code placement does not explain it. Yet the `-O3 ... -flto` build is 3.6 % slower.
+
+**What differs is the system.**
+- CoreMark's POSIX port times itself with `clock_gettime(CLOCK_REALTIME)` (`posix/core_portme.c`).
+- Under Debian, chrony keeps that clock on NTP. After its first step at boot it slews any remaining offset by changing the clock's rate, by up to 8.3 % in chrony's default.
+- The BusyBox root runs no NTP client.
+- A clock running fast while chrony catches it up makes CoreMark's 14 s look longer: the ticks are 14,834 against 14,654 (+1.2 %) and 14,120 against 13,609 (+3.8 %).
+- **This is a hypothesis, not checked yet.** The check, on the board:
+  ```
+  chronyc tracking                       # how far off the clock is, and how fast it is being corrected
+  /etc/init.d/chrony stop
+  cd ~/coremark && ./coremark_o2 && ./coremark_sflto
+  busybox tftp -g -r mm3/coremark_o2_zbsc 192.168.0.42 && chmod 755 coremark_o2_zbsc && ./coremark_o2_zbsc
+  /etc/init.d/chrony start
+  ```
+  With chrony stopped, the board-built and the measured binaries should give 8.19 and 8.81 again. If they do not, the next suspects are Debian's own processes and where the pages land in memory.

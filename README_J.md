@@ -39,7 +39,7 @@ Pmod JA の JTAG / cJTAG も使う。周辺回路は LiteX から持ってきて
 **手順 2.6 完了、関門 S2 通過(2026-11-29)**: Nexys Video の LiteX の SoC の mmRISC-3(`RTL/CPU/TOP`、`LitexSystem/cpu/mmrisc3`)は
 Vivado でタイミングを満足し(50 MHz で WNS +0.218 ns、LUT 113k)、ボードで BIOS が動く(DDR3-800 512 MiB、Memtest OK、`litex>`)。
 ボードで SD カード、Ethernet、デバッグポートが動き、**Linux が BusyBox のシェルまで起動する**(手順 3.1 の A、2026-11-29: TFTP で読み込んだ
-initramfs)。**J3 の SD カードからも起動する**(手順 3.1 の関門、2026-11-29)。**Linux 上の CoreMark は 8.189 CoreMark/MHz**(2026-11-29)。**関門 S3 通過(2026-12-02)**: 120 分のストレステストが止まりなく通り、同じビットストリームで CoreMark は 8.188(`-O2`)と 8.815(`-O3` + 最適化)。次は Debian 13(手順 3.3)。手順 1.8(割り込み、Sv39、FPU、
+initramfs)。**J3 の SD カードからも起動する**(手順 3.1 の関門、2026-11-29)。**Linux 上の CoreMark は 8.189 CoreMark/MHz**(2026-11-29)。**関門 S3 通過(2026-12-02)**: 120 分のストレステストが止まりなく通り、同じビットストリームで CoreMark は 8.188(`-O2`)と 8.815(`-O3` + 最適化)。**ボードで Debian 13 が動き(2026-12-02)**、その gcc で CoreMark をビルドした(手順 3.3): 作業順序の手順はすべて完了。手順 1.8(割り込み、Sv39、FPU、
 デバッグ、PMU、シミュレーションで Linux: 関門 S1-C)は完了。作業の順序は [`Doc/STRATEGY_J.md`](Doc/STRATEGY_J.md) 5 章、ここまでの手順は
 [`Plan/OOC_J.md`](Plan/OOC_J.md) 29 にある。
 

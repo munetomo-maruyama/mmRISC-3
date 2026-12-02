@@ -1579,3 +1579,48 @@ mmRISC-2は、この同じカーネル(`Image`、7.2.0-rc2)とOpenSBIで、カ�
    `git clone`のためにインターネットが必要です。
 
 まだ実施していません。カードには何も書いていません。
+
+## 60. ステップ3.3完了: ボードでDebian 13、そこでCoreMarkをビルド。スコアが低い理由(2026-12-02)
+
+**mmRISC-3でDebian 13が動きました**(作者、59節の手順、ゲートS3のビットストリーム):
+- `Debian GNU/Linux 13 mmrisc3 ttyLXU0`、`root`でログイン。`DEBIAN_VERSION_FULL=13.8`。
+- `/proc/cpuinfo`: `uarch mmrisc,mmrisc-3`、`mmu sv39`。
+- `free -m`: メモリ488 MB、スワップ511 MB。`gcc version 14.2.0 (Debian 14.2.0-19)`。
+- chronyが時計を合わせました(`Wed Dec 2 11:32:16 UTC 2026`)。
+
+**ボードでCoreMarkをビルド**(`coremark_onboard.sh`):
+- ボードのEthernetでGitHubから`git clone`。
+- ボードのgccで、50 MHzで`-O2`は202秒、`-O3 ... -flto`は283秒でビルドできました。
+- どちらも検証を通りました(crcfinal 0xa14c)。
+- **ステップ3.3の完了条件を満たしたので、ステップ3.3は完了です。** これで`Doc/STRATEGY_J.md` 5章のすべてのステップが完了しました。
+
+| ビルド | md5 | Iterations/s | CoreMark/MHz | 測ったビルド(BusyBoxのroot、58節) |
+| --- | --- | --- | --- | --- |
+| `-O2` | `b7365cd4...` | 404.476 | 8.090 | 8.188(`46b62c2f...`) |
+| `-O3 ... -flto` | `198a2cae...` | 424.929 | 8.499 | 8.815(`2e69b5cc...`) |
+
+**md5が違う理由**
+- バイナリは静的リンクなので、Cライブラリも一緒に入ります。
+- ボードのツリーのglibcは2.41-12+deb13u5です。測ったバイナリを作った、このVMの古いDebianのルートファイルシステムは+deb13u4です。gcc(14.2.0-19)とbinutils(2.44-3)はどちらも同じです。
+- tarballから展開したボードのツリー(`~/mmlitex_build/debian-mm3-root`)の中で、ここでスクリプトのビルドを走らせると`b7365cd4...`と`198a2cae...`になり、ボードのバイトと完全に一致しました。つまりボードのgccは、このVMのgccと同じ仕事をしています。
+- `coremark_onboard.sh`には、このmd5を書くようにしました。
+
+**スコアが低い理由: コードではありません**
+- ボードでビルドしたバイナリと測ったバイナリでは、CoreMarkの関数はすべて同じアドレス、同じサイズです。`.data`、`.bss`、`_end`(ヒープの始まり)も同じです。
+- 動いたのはglibc自身のコードだけです: `-O2`では`memset`、`malloc`、`clock_gettime`が約30バイト、`-O3 ... -flto`では何も動いていません。
+- したがって57節のコードの配置では説明できません。それなのに`-O3 ... -flto`のビルドは3.6 %遅くなっています。
+
+**違うのはシステムです**
+- CoreMarkのPOSIX版は`clock_gettime(CLOCK_REALTIME)`で時間を測ります(`posix/core_portme.c`)。
+- Debianでは、chronyがこの時計をNTPに合わせ続けます。起動時に一度時刻を飛ばしたあと、残りのずれは時計の進む速さを変えて少しずつ詰めます。chronyの既定では最大8.3 %です。
+- BusyBoxのrootはNTPのクライアントを動かしていません。
+- chronyが追いつかせている間に時計が速く進むと、CoreMarkの14秒が長く見えます: ticksは14,834対14,654(+1.2 %)、14,120対13,609(+3.8 %)でした。
+- **これは仮説で、まだ確かめていません。** ボードでの確認:
+  ```
+  chronyc tracking                       # 時計のずれと、詰めている速さ
+  /etc/init.d/chrony stop
+  cd ~/coremark && ./coremark_o2 && ./coremark_sflto
+  busybox tftp -g -r mm3/coremark_o2_zbsc 192.168.0.42 && chmod 755 coremark_o2_zbsc && ./coremark_o2_zbsc
+  /etc/init.d/chrony start
+  ```
+  chronyを止めれば、ボードでビルドしたものも測ったものも、8.19と8.81に戻るはずです。戻らなければ、次に疑うのはDebian自身のプロセスと、ページがメモリのどこに載るかです。

@@ -9,11 +9,15 @@
 # (the commit build_coremark.sh compiles on the host), builds the two
 # official builds (BRINGUP 58) with the board's gcc 14.2 and the host's
 # exact flags, prints their md5 and runs each:
-#   coremark_o2     -O2                       host build 46b62c2f..., 8.188
-#   coremark_sflto  -O3 ... -flto             host build 2e69b5cc..., 8.815
+#   coremark_o2     -O2                       measured build 46b62c2f..., 8.188
+#   coremark_sflto  -O3 ... -flto             measured build 2e69b5cc..., 8.815
 # The same compiler (Debian's gcc-14 14.2.0-19), the same source and flags
-# make the same bytes: an md5 equal to the host's says so. Building takes
-# a few minutes at 50 MHz (-flto the longer); each run 10 s or more.
+# make the same bytes, but the binaries are static and the C library goes in
+# with them: build_debian.sh's tree (glibc 2.41-12+deb13u5) gives b7365cd4...
+# and 198a2cae... (BRINGUP.md 60; reproduced on the host in that tree), the
+# measured ones came from an older root fs (deb13u4). CoreMark's own code and
+# data sit at the same addresses in both; only glibc's code moves. Building
+# takes about 3 and 5 minutes at 50 MHz; each run 10 s or more.
 #---------------------------------------------------------------------------
 set -e
 DIR=${1:-$HOME/coremark}
@@ -33,7 +37,7 @@ build() {   # build <name> <optimization>
 }
 build coremark_o2 "-O2"
 build coremark_sflto "$SF"
-echo "== md5 (the host's: coremark_o2 46b62c2f5eb471492a2239ec089b1014, coremark_sflto 2e69b5cc2b56cfe5ecd2e7e11b8f9057)"
+echo "== md5 (build_debian.sh's tree: coremark_o2 b7365cd48fc1044e9f02e66376dded0b, coremark_sflto 198a2caef2ede2a617ec95740a641c70)"
 md5sum coremark_o2 coremark_sflto
 for b in coremark_o2 coremark_sflto; do
     echo "== ./$b (10 s or more)"
