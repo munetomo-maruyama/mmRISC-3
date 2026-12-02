@@ -317,7 +317,12 @@ module OOO_CPU
                   rec_dm, rec_cst}),
              .req(rec_req), .wr(rec_wr), .addr(rec_addr), .wdata(rec_wdata), .rdata(rec_rdata));
     end else begin : g_norec
+        // no recorder (CPU_TOP's default since LitexSystem/docs/BRINGUP.md 66): its registers read 0, and what it
+        // would have read is left to synthesis to remove (OOO_LSU4's and OOO_CORE's debug outputs with it)
         assign rec_rdata = 32'd0;
+        /* verilator lint_off UNUSEDSIGNAL */
+        wire unused_rec = ^{rec_ev, rec_ewr, rec_move, rec_stall, rec_cst, rec_dm, rec_req, rec_wr, rec_addr, rec_wdata};
+        /* verilator lint_on UNUSEDSIGNAL */
     end
 
     // the peripheral bus: the CLINT and the PLIC inside, the rest out (step 1.8 I1)

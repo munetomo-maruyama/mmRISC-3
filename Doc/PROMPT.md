@@ -15698,3 +15698,50 @@ $ ./LitexSystem/scripts/program_nexys_video.sh LitexSystem/build3/gateware/digil
 391.40 365.10
 Iterations/Sec   : 404.858300
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The cause is found. It was not Debian: the core's **load wait table** is never cleared and had filled with what ran before. With the FPGA written again over JTAG, the same BusyBox gives **8.197 / 8.828**.
+
+#### The order of the checks
+1. **BusyBox was slow too**: after the power cycle, BusyBox without perf gave 8.097, the same as Debian.
+2. **Not the time since boot**: the script was changed to boot BusyBox over TFTP, and runs at 31 s and 664 s after boot both gave 8.09.
+3. **Not the boot files**: the TFTP server's and the card's `Image` / OpenSBI / initrd have the same md5s. The DRAM leveling and memory speed are as before.
+4. **Writing the FPGA again restores it**: the same bitstream written again over JTAG from this VM, the BIOS stopped before the card's Debian booted by itself, measured with BusyBox over TFTP.
+
+| Build | Right after writing | After Debian | Official (sections 55-58) |
+| --- | --- | --- | --- |
+| `-O2` | **8.197** | 8.087 to 8.103 | 8.188 |
+| `-O3 ... -flto` | **8.828** | 8.785 to 8.789 | 8.815 |
+| mmRISC-2's binary | **6.743** | 6.672 / 6.714 | 6.720 |
+
+#### The cause (`OOO_CORE.sv:476`)
+- The load wait table is a 256-bit table looked up by part of the instruction's address (`pc[8:1]`), with no tag telling which instruction an entry belongs to.
+- A load that had to wait for a store's data sets its bit. A load at a set bit then waits for the data of every older store.
+- As its RTL comment says, it is "never cleared": only writing the FPGA again empties it, not Linux's `reboot`.
+- One program in simulation is no problem. But Debian's boot, `git` and gcc (a large compiler) on the board set many bits, and CoreMark's loads that fall on them wait without need.
+- The loss differs by build (1.1 %, 0.3 %, 0.4 %), by how many hot loads fall on set bits.
+- The 2-hour stress test before the official figures ran only a few BusyBox programs and hardly filled it.
+- **A full table in simulation**: CoreMark +3.41 % slower at `-O2`, +3.45 % at `-O3 ... -flto`. The board was partly filled.
+
+#### What it means
+- Debian, chrony, glibc, the environment and the clock, suspected in sections 60 to 64, are none of them the cause.
+- The official 8.188 / 8.815 agree within 0.15 % with the values right after writing (8.197 / 8.828).
+- For board measurements from now on, writing the bitstream again first is the sure way. `coremark_board.py` gains `BOOT=net` (BusyBox over TFTP, the card untouched) and `LATE=<s>` (the runs again later).
+- **A fix in the RTL**:
+  - In a cycle with no write to the table, write 0 to one entry every 256 cycles: the whole table in 65,536 cycles (about 1.3 ms).
+  - The logic is a counter and a switch of the write address and data.
+  - A load that really has to wait learns it again after one replay.
+  - It needs the regression, a check of CoreMark in simulation, and a Vivado run at 95 % of the slices (8 hours last time).
+
+It is written in BRINGUP 65 and Plan/OOC 29.143, in English and Japanese, and pushed to dev (Ref/ not included). The board is at the BIOS (`litex>`) of the freshly written bitstream.
+
+Shall I put a fix that clears this table now and then into the RTL and verify it, or leave it as is ("Fix the RTL" or "Leave it as is")?
+<!-- /answer -->
+
+## 387. 2026-12-02 22:11:25 JST
+
+```text
+How about removing the recorder logic added to debug the earlier deadlock, and adding the table-clearing logic instead?
+```

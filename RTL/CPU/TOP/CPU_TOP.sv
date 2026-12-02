@@ -38,7 +38,8 @@ module CPU_TOP
         parameter logic [63:0]    RESET_VECTOR = 64'h0000_0000_1000_0000,
         parameter logic [PAW-1:0] CBASE = 40'h00_8000_0000,
         parameter logic [PAW-1:0] CTOP  = 40'h01_0000_0000,
-        parameter bit     REC    = 1'b1,      // OOO_CPU's stall recorder (LitexSystem/docs/BRINGUP.md 50)
+        parameter bit     REC    = 1'b0,      // OOO_CPU's stall recorder (LitexSystem/docs/BRINGUP.md 50); off since
+                                              // BRINGUP 66 (its deadlock found and fixed; the LUTs for the board)
         parameter int     REC_TH = 16         // ... its freeze after 2^REC_TH cycles of the ROB's head still
     )
     (

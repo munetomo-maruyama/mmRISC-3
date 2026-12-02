@@ -71,7 +71,7 @@ module tb_STRESS
     logic [1:0]     d_bresp, d_rresp;
 
     /* verilator lint_off PINCONNECTEMPTY */
-    CPU_TOP #(.RESET_VECTOR(64'h8000_0000), .CLINT_TICK_DIV(100), .REC_TH(REC_TH)) u_top
+    CPU_TOP #(.RESET_VECTOR(64'h8000_0000), .CLINT_TICK_DIV(100), .REC(1'b1), .REC_TH(REC_TH)) u_top
         (.clk(clk), .rst_dbg_n(rst_n), .rst_n(rst_n), .ndmreset(), .irq_src('0),
          .jtag_tck(1'b0), .jtag_tms_i(1'b1), .jtag_tms_o(), .jtag_tms_oe(), .jtag_tdi(1'b0), .jtag_tdo(), .jtag_tdo_oe(),
          .jtag_trst_n(1'b1), .cjtag_en(1'b0), .cjtag_online(), .dbg_auth_en(1'b0), .dbg_auth_key(32'h0),

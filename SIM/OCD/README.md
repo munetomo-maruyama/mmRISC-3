@@ -39,6 +39,13 @@ at each DATA, the last entry a W of port 0 written within 200 cycles before the 
 frozen, the LQ's valid entries in the latched state equal to the ring from its head to its tail, re-armed and
 running again: **64 of 64** with and without authentication, both tops (2026-11-30).
 
+Since `LitexSystem/docs/BRINGUP.md` 66 the board's `CPU_TOP` has no recorder (its parameter `REC` 0 by default; its
+deadlock found and fixed, the LUTs back for the board), and 0x70 to 0x76 read 0. `tb_OCD` takes `REC` (1 by default)
+and gives it to both tops; `run_ocd.sh` passes the environment's `REC` (1 when unset) to Verilator and to
+`test_ocd.tcl`, which with `REC=0` checks instead that the seven registers read 0: `REC=0 ./run_ocd.sh top` gives
+**51 of 51** with and without authentication (2026-12-03). The benches that use the recorder (`run_ocd.sh` itself,
+`SIM/STRESS`) keep it on.
+
 Changed from mmRISC-2's: misa (0x800000000014112f), IDCODE (0x36d6d001), an FPR read back, and the reset: the
 write-back caches lose what memory does not have yet (`RTL/CPU/DBG/README.md`), so memory is written and read after
 `reset halt` instead of kept over it. The `Unable to insert program into progbuf` lines are OpenOCD probing CSRs

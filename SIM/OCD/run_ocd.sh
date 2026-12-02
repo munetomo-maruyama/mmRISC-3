@@ -9,6 +9,8 @@
 #                         memory accesses and the DMA port, its start of the hart); "top build" builds only
 #   OPENOCD=<path>        OpenOCD (riscv-openocd; default: openocd)
 #   PORT=<n>              remote_bitbang's port (44853)
+#   REC=0                 without the stall recorder (CPU_TOP's default since BRINGUP.md 66): its
+#                         registers read 0; default 1, the recorder checked
 #
 # Verilator from scratch every time (the shared folder keeps file times to one second).
 # Logs: obj/build.log, sim.log / openocd.log, sim_auth.log / openocd_auth.log.
@@ -19,10 +21,11 @@ R=$(cd ../../RTL/CPU/OOO && pwd); C=$(cd ../../RTL/CPU/CORE && pwd); CA=$(cd ../
 MM=$(cd ../../RTL/CPU/MMIO && pwd); FP=$(cd ../../RTL/CPU/FPU && pwd); D=$(cd ../../RTL/CPU/DBG && pwd)
 OPENOCD=${OPENOCD:-openocd}
 PORT=${PORT:-44853}
+REC=${REC:-1}
 VIA=""
 if [ "$1" = top ]; then VIA="+define+VIA_CPU_TOP $(cd ../../RTL/CPU/TOP && pwd)/CPU_TOP.sv"; shift; fi
 rm -rf obj; mkdir -p obj
-verilator --binary --timing -j 0 -O2 --top-module tb_OCD --Mdir obj -Wno-fatal -Wno-WIDTH -Wno-UNOPTFLAT $VIA \
+verilator --binary --timing -j 0 -O2 --top-module tb_OCD -GREC=$REC --Mdir obj -Wno-fatal -Wno-WIDTH -Wno-UNOPTFLAT $VIA \
     $D/DBG_CDC/DBG_CDC.sv $D/DBG_CJTAG/DBG_CJTAG.sv $D/DBG_DTM/DBG_DTM.sv $D/DBG_DM/DBG_DM.sv $D/DBG_TOP/DBG_TOP.sv \
     $R/OOO_UBTB2/OOO_UBTB2.sv $R/OOO_FDEC2/OOO_FDEC2.sv $R/OOO_TAGE2/OOO_TAGE2.sv $R/OOO_BTB/OOO_BTB.sv $R/OOO_RAS/OOO_RAS.sv \
     $R/OOO_FETCH2/OOO_FETCH2.sv $R/OOO_FTQ/OOO_FTQ.sv $R/OOO_FERS/OOO_FERS.sv $R/OOO_FBUF3/OOO_FBUF3.sv \
@@ -45,7 +48,7 @@ for a in 0 1; do
     ./obj/Vtb_OCD +port=$PORT +auth=$a > sim$sfx.log 2>&1 &
     sim=$!
     sleep 2
-    AUTH=$a $OPENOCD -f openocd_sim.cfg -c "remote_bitbang port $PORT" -f test_ocd.tcl > openocd$sfx.log 2>&1
+    REC=$REC AUTH=$a $OPENOCD -f openocd_sim.cfg -c "remote_bitbang port $PORT" -f test_ocd.tcl > openocd$sfx.log 2>&1
     kill $sim 2>/dev/null; wait $sim 2>/dev/null
     if grep -q "OPENOCD TEST RESULT : PASS" openocd$sfx.log; then
         echo "run_ocd: authentication $([ $a = 1 ] && echo on || echo off): PASS ($(grep -c '\[ OK \]' openocd$sfx.log) checks)"

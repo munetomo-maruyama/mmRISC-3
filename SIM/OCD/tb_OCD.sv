@@ -24,7 +24,7 @@
 
 `timescale 1ns/1ps
 
-module tb_OCD;
+module tb_OCD #(parameter bit REC = 1'b1);   // the stall recorder (run_ocd.sh's REC)
 
     import "DPI-C" function int rbb_init(input int port);
     import "DPI-C" function int rbb_tick(inout int tck, inout int tms, inout int tdi,
@@ -104,7 +104,7 @@ module tb_OCD;
     logic [7:0]     l_wstrb;
     logic [1:0]     l_bresp, l_rresp;
 `ifndef VIA_CPU_TOP
-    OOO_CPU #(.VA(VA), .PAW(PAW)) u_cpu
+    OOO_CPU #(.VA(VA), .PAW(PAW), .REC(REC)) u_cpu
         (.clk(clk), .rst_n(rst_bus_n), .boot(boot), .boot_pc((VA-1)'(64'h8000_0000 >> 1)), .irq_src('0),
          .hart_haltreq(haltreq), .hart_resumereq(resumereq), .hart_resethaltreq(resethaltreq),
          .hart_halted(halted), .hart_running(running), .hart_resumed(resumed),
@@ -131,7 +131,7 @@ module tb_OCD;
     // arbiter with the DMA port (idle here)
     assign rst_bus_n = rst_sys_n;           // (only for the start above, not used here)
     /* verilator lint_off PINCONNECTEMPTY */
-    CPU_TOP #(.VA(VA), .PAW(PAW), .RESET_VECTOR(64'h8000_0000)) u_top
+    CPU_TOP #(.VA(VA), .PAW(PAW), .RESET_VECTOR(64'h8000_0000), .REC(REC)) u_top
         (.clk(clk), .rst_dbg_n(rst_dbg_n), .rst_n(rst_sys_n), .ndmreset(ndmreset), .irq_src('0),
          .jtag_tck(jtag_tck), .jtag_tms_i(jtag_tms), .jtag_tms_o(), .jtag_tms_oe(), .jtag_tdi(jtag_tdi),
          .jtag_tdo(tdo), .jtag_tdo_oe(tdo_oe), .jtag_trst_n(jtag_trst_n), .cjtag_en(1'b0), .cjtag_online(),

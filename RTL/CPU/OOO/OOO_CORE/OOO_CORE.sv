@@ -122,7 +122,9 @@ module OOO_CORE
     #(
         parameter int VA  = 39,
         parameter int PAW = 40,         // physical address bits (Phase 1: the address as it is)
-        parameter int DWAYS = 8         // the D$'s ways (256 sets: 8 since step 1.7c C5, Plan/OOC.md 29.72)
+        parameter int DWAYS = 8,        // the D$'s ways (256 sets: 8 since step 1.7c C5, Plan/OOC.md 29.72)
+        parameter int WT_SWEEP = 10     // the wait table: an entry cleared every 2^WT_SWEEP cycles, 0 never
+                                        // (LitexSystem/docs/BRINGUP.md 66)
     )
     (
         input  logic                        clk,
@@ -475,15 +477,36 @@ module OOO_CORE
 
     // ---- the wait table (step 1.5b G3, Plan/OOC.md 29.50, 29.53): a bit by pc[8:1], set at the commit of a load
     // that waited for a store's data (OOO_LSU4's cmp_ld_sd, replayed); a load with its bit waits in OOO_IQ3 for
-    // the older stores' data too, so that it is not replayed again. Never cleared (there are a few such loads
-    // in a program). A copy of 256 x 1 in LUT RAM for each slot of the group register, written alike
+    // the older stores' data too, so that it is not replayed again. A copy of 256 x 1 in LUT RAM for each slot of
+    // the group register, written alike.
+    // The sweep (LitexSystem/docs/BRINGUP.md 66): untagged, the table gathers the bits of every program run (the
+    // kernel's, a compiler's), and a load of another program with the same pc[8:1] then waits for nothing (on the
+    // board CoreMark lost 0.3 to 1.1 % after Debian and gcc had run, 3.4 % with the table full in simulation).
+    // So one entry is cleared every 2^WT_SWEEP cycles, in turn, in a cycle the table is not written (else that
+    // entry waits for the next round): the whole table every 2^(WT_SWEEP + 8) cycles, 262,144 at 10 (5.2 ms at
+    // 50 MHz). A load that needs its bit sets it again at its next replay (CoreMark within 0.15 % of a table never
+    // cleared; at 8 its -O3 build lost 0.54 % relearning). WT_SWEEP 0: never cleared
     logic [3:0]      wt_g;                      // the group's slots' bits
     logic            wt_we;
     logic [7:0]      wt_wa;
+    logic            wt_clr;                    // the sweep clears entry wt_ca this cycle
+    logic [7:0]      wt_ca;
+    if (WT_SWEEP > 0) begin : g_wt_sweep
+        logic [WT_SWEEP+7:0] wt_sw;             // [WT_SWEEP+7:WT_SWEEP] the entry, below it the cycles between
+        always_ff @(posedge clk or negedge rst_n) begin
+            if (!rst_n) wt_sw <= '0;
+            else        wt_sw <= wt_sw + 1'b1;
+        end
+        assign wt_clr = &wt_sw[WT_SWEEP-1:0] && !wt_we;
+        assign wt_ca  = wt_sw[WT_SWEEP+7:WT_SWEEP];
+    end else begin : g_wt_keep
+        assign wt_clr = 1'b0;
+        assign wt_ca  = '0;
+    end
     for (genvar k = 0; k < 4; k++) begin : g_wt
         (* ram_style = "distributed" *) logic wt_ram [256];
         initial for (int i = 0; i < 256; i++) wt_ram[i] = 1'b0;
-        always_ff @(posedge clk) if (wt_we) wt_ram[wt_wa] <= 1'b1;
+        always_ff @(posedge clk) if (wt_we || wt_clr) wt_ram[wt_we ? wt_wa : wt_ca] <= wt_we;
         assign wt_g[k] = wt_ram[g_pc[k][8:1]];
     end
 

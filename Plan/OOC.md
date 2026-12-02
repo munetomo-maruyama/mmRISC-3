@@ -7159,3 +7159,15 @@ and CoreMark's aliasing loads then wait for older stores needlessly. In simulati
 (`-O2` timed), +3.45 % (`-O3 ... -flto`). Sections 60-64's Debian gap is this, not Debian. Fix proposed, not done: a
 slow sweep clearing one entry every 256 cycles (a full sweep every 65,536 cycles); needs regression, CoreMark in
 simulation and a Vivado run. `coremark_board.py`: `BOOT=net`, `LATE=<s>`.
+
+### 29.144 The wait table swept clean (WT_SWEEP 10), the recorder off on the board (REC 0) (2026-12-03)
+
+`LitexSystem/docs/BRINGUP.md` 66, the author's proposal. `OOO_CORE` parameter `WT_SWEEP` (default 10): one entry of
+the load wait table written 0 every 2^`WT_SWEEP` cycles, in a cycle the table is not written; the whole table every
+262,144 cycles (5.2 ms at 50 MHz); a counter and a multiplexer on the LUT RAM's write port (about 20 LUTs).
+Simulated CoreMark (board latency), `-O2` timed / `-O3 ... -flto` whole: never 1,212,298 / 1,189,635; 8: 1,211,622 /
+1,196,006 (+0.54 %, relearned too often); **10: 1,210,515 / 1,190,740**; 12: 1,212,729 / 1,189,975. From a full
+table: `-O2` timed 1,216,147 (+0.32 %), `-O3 ... -flto` 1,197,442 (+0.56 %), against 1,253,579 / 1,230,652 without the sweep; the rest is the first 262,144 cycles, invisible in the board's 14 s run. `CPU_TOP`'s `REC` defaults to 0 (`OOO_REC`: 332 LUTs, 743 FFs, 1 BRAM in the seventh run's
+placement); 0x70-0x76 read 0; `OOO_CPU`, `SIM/OCD` and `SIM/STRESS` keep it. Regression: run_core 14 sets 3,277 runs
+0 failures, Linux, TOP, L2, BIOS, STRESS vm/m/walk and REC_TH=8 PASS; zero state against HEAD: sets 2, 3 identical,
+1, 4, 5, 6, 7 cycles only; OCD 64/64 (both tops), `REC=0` 51/51; lint unchanged. Next: the eighth Vivado run.

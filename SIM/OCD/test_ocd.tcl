@@ -186,6 +186,11 @@ reg pc 0x80001100
 reg a2 0x80003000
 resume
 sleep 50
+if {[info exists ::env(REC)] && $::env(REC) == 0} {
+# a build without the recorder (CPU_TOP's REC 0, the board's since BRINGUP.md 66): its registers read 0
+set z 0; foreach a {0x70 0x71 0x72 0x73 0x74 0x75 0x76} { set z [expr {$z | [rrd $a]}] }
+chk "recorder: none (REC 0): 0x70 .. 0x76 read 0" "0" $z
+} else {
 chk "recorder: CONF (512 entries, 56 event bits, 16 state words, 16 time bits)" "0x09381010" [format 0x%08x [rrd 0x76]]
 set s [rrd 0x70]
 chk "recorder: STATUS's mark" "0x5c" [format 0x%02x [expr {($s >> 24) & 0xff}]]
@@ -222,6 +227,7 @@ riscv dmi_write 0x70 1
 set s [rrd 0x70]
 chk "recorder: re-armed" "0" [expr {($s >> 23) & 1}]
 if {($s & 0xffff) != $wp || ($s >> 22) & 1} { echo "\[ OK \] recorder: the ring runs again" } else { echo "\[FAIL\] recorder: the ring stands"; incr errors }
+}
 halt
 reg pc 0x80001000
 

@@ -2206,3 +2206,41 @@ A full table costs CoreMark about 3.4 %. A partly filled one, as on the board, c
   - A load that needs to wait is relearned after one replay.
   - That needs the regression, a measurement of CoreMark in simulation (the table cleared under it), and a Vivado run at 95 % of the slices.
   - Not done; the author's decision.
+
+## 66. The wait table swept clean, the recorder off on the board (2026-12-03)
+
+The author's proposal after section 65: remove the stall recorder added to find section 50's deadlock, and add logic that clears the load wait table.
+
+**The recorder off** (`RTL/CPU/TOP/CPU_TOP.sv`):
+- `CPU_TOP`'s parameter `REC` now defaults to 0. The code stays, so the recorder can come back with one parameter.
+- `build3` gives `CPU_TOP` only `CLINT_TICK_DIV`, `L2_SIZE` and `RESET_VECTOR`, and reads the RTL by path, so the next Vivado run leaves the recorder out without regenerating anything.
+- The seventh run's placement had `OOO_REC` at **332 LUTs, 743 flip-flops and 1 block RAM**. They come back to the board.
+- Without the recorder, the DM's registers 0x70 to 0x76 read 0. `hang_dpc.tcl` reads that as "no recorder" (section 50).
+- `OOO_CPU`'s own default stays 1, and the benches that check the recorder keep it on: `SIM/OCD` (`tb_OCD` takes `REC`, `REC=0 ./run_ocd.sh top` checks the seven registers read 0) and `SIM/STRESS` (`REC_TH`).
+
+**The wait table swept** (`RTL/CPU/OOO/OOO_CORE/OOO_CORE.sv`, parameter `WT_SWEEP`, default 10):
+- A counter of `WT_SWEEP` + 8 bits. Every 2^`WT_SWEEP` cycles it points at the next of the 256 entries, and that entry is written 0, in a cycle the table is not written (else it waits for the next round).
+- At 10, one entry every 1,024 cycles, the whole table every **262,144 cycles (5.2 ms at 50 MHz)**. The LUT RAM's write port gets a multiplexer on its address and data (about 20 LUTs with the counter). `WT_SWEEP` 0 keeps the old table, never cleared.
+- A load that really has to wait for a store sets its bit again at its next replay.
+
+**How fast to sweep** (simulation, `OOO_CPU` with the board's memory latency, `-mlat 16 -mspread 5`, cycles):
+
+| `WT_SWEEP` (full sweep) | `-O2`, timed window | `-O3 ... -flto`, whole run |
+| --- | --- | --- |
+| never (section 65's RTL) | 1,212,298 | 1,189,635 |
+| 8 (1.3 ms) | 1,211,622 (−0.06 %) | 1,196,006 (**+0.54 %**) |
+| **10 (5.2 ms)** | **1,210,515 (−0.15 %)** | **1,190,740 (+0.09 %)** |
+| 12 (21 ms) | 1,212,729 (+0.04 %) | 1,189,975 (+0.03 %) |
+
+- At 8 the `-O3 ... -flto` build relearns its waiting loads too often: each replay costs more than an empty entry saves. 10 and 12 cost nothing measurable.
+- 10 was chosen: the table is clean after 5.2 ms of anything else, so a benchmark started from a shell no longer sees what ran before.
+- **From a full table** (the `initial` value 1, as after Debian and gcc on the board): `-O2` timed 1,216,147 cycles (+0.32 % to an empty table with the sweep), `-O3 ... -flto` whole 1,197,442 (+0.56 %); without the sweep they were 1,253,579 and 1,230,652 (+3.4 %). What is left is the first sweep, 262,144 cycles of a 1.26 M-cycle run. On the board CoreMark runs about 700 M cycles (14 s), so the first 5.2 ms do not show.
+
+**The regression** (all with the recorder on in `OOO_CPU`, and `CPU_TOP` with and without it):
+- `run_core`: 14 sets, 3,277 runs, 0 failures. Linux boots in `tb_core`. `SIM/TOP` PASS, `SIM/L2` PASS, the BIOS reaches `litex>` and PASS.
+- Every state at zero against section 65's RTL: sets 2 and 3 identical; sets 1, 4, 5, 6 and 7 differ only in cycle counts (every run PASS in both). For example `fp-16` 19,024 → 19,071, `rv64ui-p-ld_st` 7,641 → 7,661, CoreMark `-O2` timed 1,212,298 → 1,210,515.
+- `SIM/STRESS`: vm seeds 41 to 48, m seeds 71 to 78, walk seeds 1 to 4 (5 M cycles) PASS. `REC_TH=8`: the recorder froze once and the run PASS, as before.
+- `SIM/OCD`: `OOO_CPU` and `CPU_TOP` with the recorder, 64 of 64 with and without authentication; `CPU_TOP` with `REC=0`, **51 of 51**.
+- Lint: `REC=0` gives the same 36 lines as section 65's RTL; `REC=1` the same as before.
+
+**Next**: the eighth Vivado run (`build3` as it is). Then the board, freshly configured, should give the official CoreMark figures, and again after Debian and gcc have run.
