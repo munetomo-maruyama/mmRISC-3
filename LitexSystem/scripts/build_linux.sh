@@ -29,6 +29,11 @@
 #                        boot.json (the Mac alone can write it: FAT only)
 #   sdcard_ext4/         the card's first partition with the root on its
 #                        second partition: Image, fw_jump.bin, boot.json
+#   sdcard_debian/       what turns a card of sdcard_initrd/ into one that
+#                        boots its second partition (Debian 13, BRINGUP.md
+#                        59): fw_jump.bin, boot.json (sdcard_ext4's) and
+#                        boot_initrd.json (sdcard_initrd's boot.json, to go
+#                        back by copying it over boot.json)
 # The BIOS jumps to the last file of a JSON (fw_jump at 0x8000_0000); OpenSBI
 # copies its tree to 0x8240_0000 and jumps to 0x8020_0000, as mmRISC-2's.
 #
@@ -98,6 +103,9 @@ mkdir -p "$OUT/sdcard_initrd" "$OUT/sdcard_ext4"
 cp "$OUT/Image" "$OUT/fw_jump_initrd.bin" "$OUT/initrd.cpio.gz" "$OUT/sdcard_initrd/"
 printf '{\n    "initrd.cpio.gz":     "0x82000000",\n    "Image":              "0x80200000",\n    "fw_jump_initrd.bin": "0x80000000"\n}\n' > "$OUT/sdcard_initrd/boot.json"
 cp "$OUT/Image" "$OUT/fw_jump.bin" "$OUT/boot.json" "$OUT/sdcard_ext4/"
+mkdir -p "$OUT/sdcard_debian"
+cp "$OUT/fw_jump.bin" "$OUT/boot.json" "$OUT/sdcard_debian/"
+cp "$OUT/sdcard_initrd/boot.json" "$OUT/sdcard_debian/boot_initrd.json"
 
 ( cd "$OUT" && ls -l Image fw_jump.bin fw_jump_initrd.bin initrd.cpio.gz *.json && md5sum Image fw_jump.bin fw_jump_initrd.bin initrd.cpio.gz )
 echo "initramfs 0x82000000-$INITRD_END"

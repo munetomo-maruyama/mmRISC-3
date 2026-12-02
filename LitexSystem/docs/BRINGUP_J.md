@@ -1500,3 +1500,82 @@ cd /tmp && tftp -g -r mm3/bench3.sh 192.168.0.42 && sh bench3.sh 192.168.0.42
 - このコアのCoreMark/MHzは、1つのビルドでもコードの置き場所で約±1.7 %動きます。ボードの`-O2`ビルドは良い場所に、`-O3`ビルドは悪い場所に当たったため、平均0.9 %の差が5 %になりました。
 - ゲートの数値(8.188)は良い場所に当たっていますが、測ったどの配置でも7.8を上回っています(最低7.971)。
 - ビルド同士(コンパイラオプションなど)を比べるときは、1つずつのバイナリではなく、いくつかの配置で比べる必要があります。
+
+## 58. このコアのCoreMarkの公式値: 8.188(-O2)と8.815(-O3 + 最適化)(2026-12-02)
+
+作者が、ゲートS3のビットストリーム(`669a9246...`)で、カードから起動したLinux上で42節の`coremark_sflto_zbsc`を手で走らせ、**その結果をこのコアの`-O3`(+ 最適化)のCoreMarkの公式値にしました**:
+
+```
+CoreMark Size    : 666
+Total ticks      : 13613
+Total time (secs): 13.613000
+Iterations/Sec   : 440.755161
+Iterations       : 6000
+Compiler version : GCC14.2.0
+seedcrc          : 0xe9f5
+[0]crclist       : 0xe714
+[0]crcmatrix     : 0x1fd7
+[0]crcstate      : 0x8e3a
+[0]crcfinal      : 0xa14c
+Correct operation validated. See README.md for run and reporting rules.
+```
+
+| ビルド(gcc 14.2、`-march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond`、静的リンク) | **CoreMark/MHz**(50 MHz) | ボードでの実行 |
+| --- | --- | --- |
+| `-O2` | **8.188** | 8.189(42節)、8.187(55節)、8.188(57節) |
+| **`-O3 -funroll-all-loops -finline-functions --param max-inline-insns-auto=20 -falign-functions=4 -falign-jumps=4 -falign-loops=4 -flto`** | **8.815**(440.755回/秒) | 8.824(42節)、8.818(55節)、8.815(今回) |
+
+- `-O2`の値は57節の実行で、同じビットストリームでの`-O2`の公式値です。`-O2`の3回は0.02 %以内、このビルドの3回は0.10 %以内で一致しています。
+- このビルドはSpikeで1回あたり280,958命令で、`-O2`の311,890命令より9.9 %少なくなります(`Plan/icount`)。主にループ展開と、ファイルをまたぐインライン化(`-flto`)によるものです。
+- CoreMarkの規則は、結果とともにコンパイルオプションを報告することを求めています。バイナリ自身が`CoreMark 1.0 : ...`の行でそれを表示します。
+- 57節で見たとおり、1つのビルドでもコードの置き場所で約±1.7 %動きます。この値は1つの配置、つまりボードのバイナリでの値です。
+
+`README_J.md`に両方の値を載せました(実機、2026-12-02)。
+
+## 59. ステップ3.3: カードの第2パーティションにDebian 13、準備(2026-12-02)
+
+mmRISC-2は、この同じカーネル(`Image`、7.2.0-rc2)とOpenSBIで、カードの第2パーティションからDebian 13を動かしていました(mmRISC-2の`LitexSystem/docs/DEBIAN_J.md`)。mmRISC-3はその構成をそのまま使います。
+
+**ツリー**: **`scripts/build_debian.sh`**(新規)は、mmRISC-2のスクリプトのホスト名を`mmrisc3`にし、tarballを別の名前にしたものです。
+- `mmdebstrap`でDebian 13(trixie)riscv64を作ります。rootは不要で、パッケージのスクリプトはqemu-userで動かします。
+- sysvinit、`ttyLXU0`の`getty`(シリアルコンソールではrootにパスワードなし)、DHCPの`eth0`、時計用のchrony、初回起動時に作る512 MBのスワップファイル。
+- gcc 14.2、make、gdb、git、strace、OpenSSH、busybox。
+- ここで6分で作りました: `~/mmlitex_build/debian-riscv64-mm3.tar`、1,029,926,400バイト、Debian 13.8。ツリーの中のgccがCプログラムをコンパイルし、qemuで実行できることも確認しています。
+- そのgccは、このプロジェクトのCoreMarkの値をビルドしたものと同じ、Debianのgcc-14 14.2.0-19です。
+
+**書き込み**: **`scripts/sd_debian.sh`**(新規、mmRISC-2のものをこのtarballで)が第2パーティションを消し、所有者付きでツリーを展開します。sudoが必要で、カードはこのVMにつないだリーダーに入れます。
+- 第2パーティションには今、別のディストリビューションの残り(`usr`、`var`: 4.7 GB中3.7 GB、41節)があります。作者は39節で上書きを選んでいるので、これは消します。
+- 第1パーティションのBusyBoxのファイル(`Image`、`fw_jump_initrd.bin`、`initrd.cpio.gz`)は残し、`boot.json`だけを替えます。替えるファイルは**`build3/linux/sdcard_debian/`**(`build_linux.sh`に追加)の3つです:
+  - `fw_jump.bin`: デバイスツリーに`root=/dev/mmcblk0p2`を持つOpenSBI。
+  - `boot.json`: `Image`と`fw_jump.bin`。
+  - `boot_initrd.json`: BusyBoxのカードの`boot.json`。これを`boot.json`に上書きすれば戻せます。
+- 第1パーティションはMacから書きます(このVMから書いたFATはmacOSに戻されることがある: mmRISC-2の`software/boot/README_J.md`)。第2パーティション(ext4)はこのVMから書きます。
+
+**ボードでのCoreMarkのビルド**(このステップの完了条件): **`software/bench/coremark_onboard.sh`**(新規)。
+- EEMBCのCoreMarkをcloneし、ホストがビルドしているコミット`d5fad6b`に合わせます。
+- 58節の2つの公式ビルドを、ホストとまったく同じオプションでビルドし、md5を表示してから、それぞれを実行します。
+- 同じコンパイラ、ソース、オプションなら同じバイトになります。ここのDebianのルートファイルシステムでこのスクリプトのビルドを走らせると、`46b62c2f...`(`-O2`)と`2e69b5cc...`(`-O3 ... -flto`)になりました。55〜58節で測ったバイナリと同じです。つまりボードでもmd5が一致すれば、ボードのgccが測ったCoreMarkそのものを作ったことになります。
+
+**手順**(作者):
+1. ボードの電源を切り、カードを抜きます。
+2. このVMで: カードをUSBリーダーに入れ、リーダーをVMにつなぎます。
+   - 第2パーティションのマウント先を探します: `lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT`(ext4、約4.7 GB)。
+   - 書き込みます: `sudo ./LitexSystem/scripts/sd_debian.sh <マウント先>`で、`y`と答えます。数分かかります。
+   - 確認: `ls -l <マウント先>/sbin/init <マウント先>/usr/bin/gcc`。
+   - その後`sync`し、両方のパーティションを`sudo umount`して、リーダーをVMから外します。
+3. Macで: `/Volumes/<名前>`としてマウントされたカードの第1パーティション(39節と同じ)に:
+   ```
+   cp ~/Documents/CQ/RISCV/mmRISC/mmRISC-3/LitexSystem/build3/linux/sdcard_debian/* /Volumes/<名前>/ && sync
+   ```
+   その後カードを取り出します。
+4. 手順6のため、このVMで: `sudo cp LitexSystem/software/bench/coremark_onboard.sh /srv/tftp/mm3/ && sudo chmod 644 /srv/tftp/mm3/coremark_onboard.sh`。
+5. カードをボードに入れ、Ethernetをつなぎ、電源を入れて、`litex>`で`sdcardboot`。
+   - ログインは約3分後に出ます(DHCPが`crng init done`を待つため)。
+   - `root`でログインし、`cat /etc/debian_version`、`free -m`、`gcc --version`、`date`(chronyが時計を合わせる)で確認します。
+6. ボードでCoreMark:
+   ```
+   busybox tftp -g -r mm3/coremark_onboard.sh 192.168.0.42 && sh coremark_onboard.sh
+   ```
+   `git clone`のためにインターネットが必要です。
+
+まだ実施していません。カードには何も書いていません。

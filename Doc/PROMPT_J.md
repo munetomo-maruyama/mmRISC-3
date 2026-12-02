@@ -16204,3 +16204,92 @@ BRINGUP 57 と Plan/OOC 29.135 に英日両方で書き、dev に push しまし
 　-O3 ... -flto　で　8.818
 と報告してもらった値はどうやって測定したのか？
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+8.818 は、今回の `-O3` とは別のビルドの値です。`-O3` にループ展開やインライン化、LTO などを足したもので、測り方は `-O2` の 8.188 と同じです。報告で「`-O3 ...`」と省略して書いたため、`-O3` だけのビルドと紛らわしくなっていました。
+
+#### ビルド
+- `software/bench/build_coremark.sh` が作る `coremark_sflto_zbsc` です。
+- 内容は mmRISC-2 で「最大最適化」と呼んでいたオプションに、`-flto` を足したものです。
+- バイナリ自身が出力の最後に、使ったオプションをすべて表示します（今日のボードでの実行の出力から）:
+  ```
+  CoreMark 1.0 : 440.884709 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond -mabi=lp64d
+    -O3 -funroll-all-loops -finline-functions --param max-inline-insns-auto=20
+    -falign-functions=4 -falign-jumps=4 -falign-loops=4 -flto -fno-pie -no-pie -fno-stack-protector -static / Heap
+  ```
+- コンパイラ（gcc 14.2）と march（Zba/Zbb/Zbs/Zicond）は `-O2` 版と同じで、違うのは最適化オプションだけです。
+
+#### 測り方
+- `-O2` の 8.188 と同じ方法です。
+- この VM から `scripts/coremark_board.py` が J13 の UART 経由でボードを操作します。
+- Linux をカードから起動し、バイナリを TFTP で `/tmp` に取ってきて、静かな状態で実行します。
+- 6,000 回、約 13.6 秒走り、`Correct operation validated` が出ています。
+- 42節（29日）で 8.824、55節（今日）で 8.818 です。
+
+#### なぜ速いか（Spike で数えた1回あたりの命令数）
+| ビルド | 命令数／回 | ボードの CoreMark/MHz |
+| --- | --- | --- |
+| `-O2` | 311,890 | 8.188 |
+| `-O3`（それだけ） | 296,881（−4.8 %） | 7.781 |
+| `-O3 -funroll-all-loops ... -flto` | 280,958（−9.9 %） | 8.818 |
+
+- ループ展開と、ファイルをまたぐインライン化（`-flto`）で、命令数が `-O2` より約1割少なくなります。
+- ただし、57節で見た配置の影響（±1.7 % ほど）はこのビルドにも同じようにあります。8.818 も、たまたま1つの配置での値です。
+
+ボードで自分で見る場合は、TFTP サーバーの `mm3/` にすでに置いてあるので、Linux のシェルで次を打てば走ります。
+```
+cd /tmp && tftp -g -r mm3/coremark_sflto_zbsc 192.168.0.42 && chmod 755 coremark_sflto_zbsc && ./coremark_sflto_zbsc
+```
+<!-- /answer -->
+
+## 378. 2026-12-02 20:01:21 JST
+
+```text
+下記のようになった。この値をこのコアでの-O3（+最適化）の公式値にする。
+
+# chmod 755 coremark_sflto_zbsc && ./coremark_sflto_zbsc                        
+2K performance run parameters for coremark.                                     
+CoreMark Size    : 666                                                          
+Total ticks      : 13613                                                        
+Total time (secs): 13.613000                                                    
+Iterations/Sec   : 440.755161                                                   
+Iterations       : 6000                                                         
+Compiler version : GCC14.2.0                                                    
+Compiler flags   : -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond -mabi=lpc
+Memory location  : Please put data memory location here                         
+                        (e.g. code in flash, data on heap etc)                  
+seedcrc          : 0xe9f5                                                       
+[0]crclist       : 0xe714                                                       
+[0]crcmatrix     : 0x1fd7                                                       
+[0]crcstate      : 0x8e3a                                                       
+[0]crcfinal      : 0xa14c                                                       
+Correct operation validated. See README.md for run and reporting rules.         
+CoreMark 1.0 : 440.755161 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+# 
+
+アライメント影響の件は、ひとまずおいておこう。Debian13に進みたい。
+```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+8.815 CoreMark/MHz を、このコアの `-O3`（+ 最適化）の公式値として記録しました。今は Debian 13 のツリーをバックグラウンドで作っています。終わったら（10〜20 分ほど）中身を確かめ、カードへの書き込み手順をまとめてお知らせします。
+
+**公式値**
+- README（英・日）の表を2行にしました: `-O2` 8.188、`-O3` + 最適化 8.815。どちらも関門 S3 のビットストリームでの値です。
+- 測った条件は BRINGUP 58 と Plan/OOC 29.136 に書きました。
+
+**Debian 13 の進め方**（mmRISC-2 で動いた手順をそのまま使います）
+- カーネル（`Image`）は mmRISC-2 と同じものなので、mmRISC-2 の Debian の手順がそのまま使えます。
+- mmRISC-2 の `build_debian.sh` と `sd_debian.sh` を mmRISC-3 に移しました。違いはホスト名が `mmrisc3` になったことと、出力のファイル名だけです。
+- 中身は Debian 13（trixie）の riscv64 で、gcc / make / gdb / git、sysvinit、`ttyLXU0` でのログイン、DHCP、chrony、512 MB のスワップです。
+- カードの今の状態:
+  - 第2パーティションには、以前の別のディストリビューションの残り（`usr`、`var`）が 3.7 GB あります。`sd_debian.sh` はそれを消してから Debian を書き込みます。
+  - 第1パーティションには、今の BusyBox（RAM 上の root）の起動ファイルが入っています。これはそのまま残し、`boot.json` を差し替えるだけで切り替えます。
+  - 元の `boot.json` は `boot_initrd.json` として残すので、それを `boot.json` に書き戻せば BusyBox に戻れます。
+  - そのための3ファイルは `build3/linux/sdcard_debian/` に用意しました。
+
+ツリーができたら、カードへの書き込み手順（VM で第2パーティション、Mac で第1パーティション）をまとめます。
+<!-- /answer -->

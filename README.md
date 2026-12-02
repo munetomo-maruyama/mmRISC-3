@@ -16,11 +16,12 @@ Ethernet (RTL8211E) and a JTAG / cJTAG port on Pmod JA. The peripherals come fro
 
 The top priority is **CoreMark performance**:
 
-| Build | Goal | mmRISC-3 (board, 2026-11-29) | mmRISC-2 Rev.02 (board) |
+| Build | Goal | mmRISC-3 (board, 2026-12-02) | mmRISC-2 Rev.02 (board) |
 |---|---|---|---|
-| `-O2` | **as high a CoreMark/MHz as can be had, the clock not insisted on**; CPU at 50 MHz (working target 8.0 in RTL, 7.8 on the board) | **8.189** at 50 MHz (gcc 14, Zba/Zbb/Zbs/Zicond; mmRISC-2's own binary 6.736) | 2.794 at 50 MHz |
+| `-O2` | **as high a CoreMark/MHz as can be had, the clock not insisted on**; CPU at 50 MHz (working target 8.0 in RTL, 7.8 on the board) | **8.188** at 50 MHz (gcc 14, Zba/Zbb/Zbs/Zicond; 8.187 to 8.189 over three runs; mmRISC-2's own binary 6.720) | 2.794 at 50 MHz |
+| `-O3` + optimization | the fastest build | **8.815** at 50 MHz (gcc 14, Zba/Zbb/Zbs/Zicond, `-O3 -funroll-all-loops -finline-functions --param max-inline-insns-auto=20 -falign-functions=4 -falign-jumps=4 -falign-loops=4 -flto`) | |
 
-Measured on the board under Linux, with the same bitstream that runs Linux.
+Measured on the board under Linux, with gate S3's bitstream (the one that passed the 120-minute stress test), by EEMBC's CoreMark (POSIX port, 6,000 iterations, `Correct operation validated`; `LitexSystem/docs/BRINGUP.md` 55, 57, 58). On this core one build moves by about ±1.7 % with where its code lands (BRINGUP 57).
 
 ## Status (2026-11-29)
 
@@ -39,7 +40,7 @@ its caches; its specification is [`Doc/UARCH.md`](Doc/UARCH.md) section A:
 **Step 2.6 done, gate S2 passed (2026-11-29)**: mmRISC-3 in the LiteX SoC on the Nexys Video (`RTL/CPU/TOP`, `LitexSystem/cpu/mmrisc3`)
 meets timing in Vivado (WNS +0.218 ns at 50 MHz, 113k LUTs) and runs the BIOS on the board (DDR3-800 512 MiB, Memtest OK, `litex>`).
 The SD card, Ethernet and the debug port work on the board, and **Linux boots on it to BusyBox's shell** (step 3.1 A, 2026-11-29: an
-initramfs loaded by TFTP); and **from the SD card in J3** (step 3.1's gate, 2026-11-29); and runs **CoreMark under Linux at 8.189 CoreMark/MHz** (2026-11-29); next the 120-minute stress test (gate S3) and Debian (step 3). Step 1.8 (interrupts,
+initramfs loaded by TFTP); and **from the SD card in J3** (step 3.1's gate, 2026-11-29); and runs **CoreMark under Linux at 8.189 CoreMark/MHz** (2026-11-29). **Gate S3 passed (2026-12-02)**: the 120-minute stress test with no freeze, CoreMark 8.188 (`-O2`) and 8.815 (`-O3` + optimization) on the same bitstream. Next Debian 13 (step 3.3). Step 1.8 (interrupts,
 Sv39, the FPU, debug, the PMU, Linux in simulation: gate S1-C) is done. The work order is [`Doc/STRATEGY.md`](Doc/STRATEGY.md) section 5; the steps so far
 are in [`Plan/OOC.md`](Plan/OOC.md) 29.
 

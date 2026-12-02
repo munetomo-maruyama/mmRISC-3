@@ -5988,3 +5988,11 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 ### 29.135 ボードでの-O2 / -O3。-O3のCoreMarkが低いのはコードの配置(2026-12-02)
 
 `LitexSystem/docs/BRINGUP_J.md` 57。ボード(`bench3.sh`): CoreMark `-O2` 8.188 / `-O3` 7.781、Dhrystone 3.744 / 4.705 DMIPS/MHz。`-O2`は3回で8.189 / 8.187 / 8.188。`-O3`は命令が4.8 %少ない(Spike: 1回あたり296,881対311,890)。計測対象の関数のサイズはベアメタルのビルドと同じ。`Plan/icount/pad.sh`(新規): コードを0〜30バイト(と1,980、3,000)ずらした18通りの配置を、ボードのレイテンシの`OOO_CPU`で: `-O2` 8.020〜8.295 CoreMark/MHz(平均1,224,041サイクル)、`-O3` 7.971〜8.246(平均1,234,520、+0.9 %)。サイクルは予測ミス(10回で4,810〜7,659)に従う: フロントエンドは32バイトのブロック単位で予測する(uBTB、TAGEの3スロット)ので、どの分岐が同じブロックに入るかが配置で決まる。`Plan/icount/place.sh`(新規): `-O3`の全関数をボードのバイナリのアドレスに置くと7.925(ボードは7.781)で、どのずらしよりも低い。`-O2`は正確に写せない(`core_bench_list`が6バイト長い)。CoreMark/MHzは配置で約±1.7 %動く。ボードの`-O2`は良い配置、`-O3`は悪い配置。測ったどの配置もゲートS3の7.8を上回る。ビルドの比較はいくつかの配置で行うべき。
+
+### 29.136 CoreMarkの公式値: 8.188(-O2)、8.815(-O3 + 最適化)(2026-12-02)
+
+`LitexSystem/docs/BRINGUP_J.md` 58。作者がゲートS3のビットストリームで`coremark_sflto_zbsc`を手で走らせ、440.755回/秒、**8.815 CoreMark/MHz**、検証済み。これをコアの`-O3`(+ 最適化)の公式値とした(`-O3 -funroll-all-loops -finline-functions --param max-inline-insns-auto=20 -falign-functions=4 -falign-jumps=4 -falign-loops=4 -flto`、gcc 14.2、Zba/Zbb/Zbs/Zicond)。実行は8.824 / 8.818 / 8.815。`-O2`の公式値は8.188(8.189 / 8.187 / 8.188)。`README_J.md`の表に両方。次: Debian 13(STRATEGY 3.3)。
+
+### 29.137 ステップ3.3、カードにDebian 13: 準備(2026-12-02)
+
+`LitexSystem/docs/BRINGUP_J.md` 59。`scripts/build_debian.sh`と`scripts/sd_debian.sh`(新規: mmRISC-2のもの、ホスト名`mmrisc3`、tarball `~/mmlitex_build/debian-riscv64-mm3.tar`、1.03 GB、Debian 13.8、6分で作成、ツリーのgccを確認)。カーネルとOpenSBIはmmRISC-2のDebianが使ったとおり。`build_linux.sh`に`sdcard_debian/`(`fw_jump.bin`、`boot.json`、戻すための`boot_initrd.json`)。`software/bench/coremark_onboard.sh`(新規): CoreMark `d5fad6b`をホストと同じオプションでボード上でビルド。Debianのルートファイルシステムでは測ったバイナリとバイト単位で同じ(`46b62c2f...`、`2e69b5cc...`、ボードのツリーと同じgcc-14 14.2.0-19)。カードはまだ書いていない(VMのリーダーでsudo、第1パーティションはMacから)。

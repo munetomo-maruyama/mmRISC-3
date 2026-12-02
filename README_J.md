@@ -15,11 +15,12 @@ Pmod JA の JTAG / cJTAG も使う。周辺回路は LiteX から持ってきて
 
 最優先は **CoreMark の性能**:
 
-| ビルド | 目標 | mmRISC-3(実機、2026-11-29) | mmRISC-2 Rev.02(実機) |
+| ビルド | 目標 | mmRISC-3(実機、2026-12-02) | mmRISC-2 Rev.02(実機) |
 |---|---|---|---|
-| `-O2` | **できる限り高い CoreMark/MHz、クロックにはこだわらない**。CPU は 50 MHz(作業上の目標は RTL で 8.0、実機で 7.8) | 50 MHz で **8.189**(gcc 14、Zba/Zbb/Zbs/Zicond。mmRISC-2 自身のバイナリは 6.736) | 50 MHz で 2.794 |
+| `-O2` | **できる限り高い CoreMark/MHz、クロックにはこだわらない**。CPU は 50 MHz(作業上の目標は RTL で 8.0、実機で 7.8) | 50 MHz で **8.188**(gcc 14、Zba/Zbb/Zbs/Zicond。3回で 8.187〜8.189。mmRISC-2 自身のバイナリは 6.720) | 50 MHz で 2.794 |
+| `-O3` + 最適化 | 最も速いビルド | 50 MHz で **8.815**(gcc 14、Zba/Zbb/Zbs/Zicond、`-O3 -funroll-all-loops -finline-functions --param max-inline-insns-auto=20 -falign-functions=4 -falign-jumps=4 -falign-loops=4 -flto`) | |
 
-実機の Linux 上で、Linux を動かすのと同じビットストリームで測る。
+実機の Linux 上で、関門 S3 のビットストリーム(120 分のストレステストを通ったもの)で、EEMBC の CoreMark(POSIX 版、6,000 回、`Correct operation validated`)により測る(`LitexSystem/docs/BRINGUP_J.md` 55、57、58)。このコアでは、1 つのビルドでもコードの置き場所で約 ±1.7 % 動く(BRINGUP 57)。
 
 ## 現状(2026-11-29)
 
@@ -38,7 +39,7 @@ Pmod JA の JTAG / cJTAG も使う。周辺回路は LiteX から持ってきて
 **手順 2.6 完了、関門 S2 通過(2026-11-29)**: Nexys Video の LiteX の SoC の mmRISC-3(`RTL/CPU/TOP`、`LitexSystem/cpu/mmrisc3`)は
 Vivado でタイミングを満足し(50 MHz で WNS +0.218 ns、LUT 113k)、ボードで BIOS が動く(DDR3-800 512 MiB、Memtest OK、`litex>`)。
 ボードで SD カード、Ethernet、デバッグポートが動き、**Linux が BusyBox のシェルまで起動する**(手順 3.1 の A、2026-11-29: TFTP で読み込んだ
-initramfs)。**J3 の SD カードからも起動する**(手順 3.1 の関門、2026-11-29)。**Linux 上の CoreMark は 8.189 CoreMark/MHz**(2026-11-29)。次は 120 分のストレステスト(関門 S3)と Debian(手順 3)。手順 1.8(割り込み、Sv39、FPU、
+initramfs)。**J3 の SD カードからも起動する**(手順 3.1 の関門、2026-11-29)。**Linux 上の CoreMark は 8.189 CoreMark/MHz**(2026-11-29)。**関門 S3 通過(2026-12-02)**: 120 分のストレステストが止まりなく通り、同じビットストリームで CoreMark は 8.188(`-O2`)と 8.815(`-O3` + 最適化)。次は Debian 13(手順 3.3)。手順 1.8(割り込み、Sv39、FPU、
 デバッグ、PMU、シミュレーションで Linux: 関門 S1-C)は完了。作業の順序は [`Doc/STRATEGY_J.md`](Doc/STRATEGY_J.md) 5 章、ここまでの手順は
 [`Plan/OOC_J.md`](Plan/OOC_J.md) 29 にある。
 

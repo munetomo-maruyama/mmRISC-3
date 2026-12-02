@@ -15264,3 +15264,52 @@ Next, shall I try in simulation whether alignment options such as `-falign-loops
 ```text
 How did you measure the CoreMark value of 8.818 with -O3 ... -flto that you reported earlier?
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+8.818 is the figure of a different build from today's `-O3`: `-O3` plus loop unrolling, inlining, LTO and the like, measured the same way as `-O2`'s 8.188. Abbreviating it as "`-O3 ...`" in the report made it easy to mistake for the plain `-O3` build.
+
+## The build
+- It is `coremark_sflto_zbsc`, made by `software/bench/build_coremark.sh`.
+- Its options are what mmRISC-2 called "maximum optimization", with `-flto` added.
+- The binary itself prints every option it was built with at the end of its output (from today's run on the board):
+  ```
+  CoreMark 1.0 : 440.884709 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond -mabi=lp64d
+    -O3 -funroll-all-loops -finline-functions --param max-inline-insns-auto=20
+    -falign-functions=4 -falign-jumps=4 -falign-loops=4 -flto -fno-pie -no-pie -fno-stack-protector -static / Heap
+  ```
+- The compiler (gcc 14.2) and march (Zba/Zbb/Zbs/Zicond) are the same as the `-O2` build's; only the optimization options differ.
+
+## How it was measured
+- The same way as `-O2`'s 8.188.
+- `scripts/coremark_board.py` drives the board from this VM over J13's UART.
+- It boots Linux from the card, fetches the binary by TFTP into `/tmp`, and runs it on a quiet system.
+- 6,000 iterations, about 13.6 seconds, and `Correct operation validated` shows.
+- 8.824 in section 42 (the 29th) and 8.818 in section 55 (today).
+
+## Why it is faster (instructions an iteration, counted on Spike)
+| Build | Instructions / iteration | CoreMark/MHz on the board |
+| --- | --- | --- |
+| `-O2` | 311,890 | 8.188 |
+| `-O3` (alone) | 296,881 (−4.8 %) | 7.781 |
+| `-O3 -funroll-all-loops ... -flto` | 280,958 (−9.9 %) | 8.818 |
+
+- Unrolling and inlining across files (`-flto`) bring the instruction count about a tenth below `-O2`'s.
+- But section 57's placement effect (about ±1.7 %) applies to this build too: 8.818 is also the value of one placement that happened to come out.
+
+To see it on the board yourself, it is already in the TFTP server's `mm3/`, so this at Linux's shell runs it:
+```
+cd /tmp && tftp -g -r mm3/coremark_sflto_zbsc 192.168.0.42 && chmod 755 coremark_sflto_zbsc && ./coremark_sflto_zbsc
+```
+<!-- /answer -->
+
+## 378. 2026-12-02 20:01:21 JST
+
+```text
+It came out as below. I make this value the official -O3 (+ optimization) value for this core.
+
+(the board's console, pasted: ./coremark_sflto_zbsc: 2K performance run, CoreMark Size 666, Total ticks 13613, Total time 13.613 s, Iterations/Sec 440.755161, Iterations 6000, GCC14.2.0, seedcrc 0xe9f5, crclist 0xe714, crcmatrix 0x1fd7, crcstate 0x8e3a, crcfinal 0xa14c, Correct operation validated)
+
+Let's set the alignment effect aside for now. I want to move on to Debian 13.
+```

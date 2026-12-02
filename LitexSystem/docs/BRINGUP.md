@@ -1924,3 +1924,82 @@ Or each by hand, for example `tftp -g -r mm3/dhrystone_o3 192.168.0.42 && chmod 
 - On this core, CoreMark/MHz depends on where the code lands by about ±1.7 % for one build. The board's `-O2` build sits at a good place, and its `-O3` build at a bad one, which makes the gap 5 % instead of the average 0.9 %.
 - The gate's figure (8.188) sits at a good place, but every placement measured stays above 7.8 (the lowest 7.971).
 - To compare builds, for example compiler options, compare them over several placements, not one binary each.
+
+## 58. The official CoreMark of this core: 8.188 (-O2) and 8.815 (-O3 + optimization) (2026-12-02)
+
+The author ran section 42's `coremark_sflto_zbsc` by hand on gate S3's bitstream (`669a9246...`), under Linux from the card, and **set its result as this core's official `-O3` (+ optimization) CoreMark**:
+
+```
+CoreMark Size    : 666
+Total ticks      : 13613
+Total time (secs): 13.613000
+Iterations/Sec   : 440.755161
+Iterations       : 6000
+Compiler version : GCC14.2.0
+seedcrc          : 0xe9f5
+[0]crclist       : 0xe714
+[0]crcmatrix     : 0x1fd7
+[0]crcstate      : 0x8e3a
+[0]crcfinal      : 0xa14c
+Correct operation validated. See README.md for run and reporting rules.
+```
+
+| Build (gcc 14.2, `-march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond`, static) | **CoreMark/MHz** (50 MHz) | Runs on the board |
+| --- | --- | --- |
+| `-O2` | **8.188** | 8.189 (section 42), 8.187 (55), 8.188 (57) |
+| **`-O3 -funroll-all-loops -finline-functions --param max-inline-insns-auto=20 -falign-functions=4 -falign-jumps=4 -falign-loops=4 -flto`** | **8.815** (440.755 iterations/s) | 8.824 (section 42), 8.818 (55), 8.815 (this run) |
+
+- The `-O2` figure is section 57's run, the official `-O2` value on the same bitstream. The three `-O2` runs agree within 0.02 %, the three of this build within 0.10 %.
+- This build runs 280,958 instructions per iteration on Spike, 9.9 % fewer than `-O2`'s 311,890 (`Plan/icount`), mostly from unrolling and inlining across files (`-flto`).
+- CoreMark's rules ask for the flags to be reported with the result. The binary prints them itself, in the `CoreMark 1.0 : ...` line.
+- As section 57 found, one build moves by about ±1.7 % with where its code lands, and this figure is one placement, the board binary's.
+
+`README.md` now gives both figures (board, 2026-12-02).
+
+## 59. Step 3.3: Debian 13 on the card's second partition, prepared (2026-12-02)
+
+mmRISC-2 ran Debian 13 from its card's second partition with this same kernel (`Image`, 7.2.0-rc2) and OpenSBI (mmRISC-2's `LitexSystem/docs/DEBIAN.md`). mmRISC-3 takes that arrangement as it is.
+
+**The tree**: **`scripts/build_debian.sh`** (new) is mmRISC-2's script with the host name `mmrisc3` and its own tarball.
+- Debian 13 (trixie) riscv64 by `mmdebstrap`, without root, the packages' scripts run under qemu-user.
+- sysvinit, `getty` on `ttyLXU0` (root with no password on the serial console), `eth0` by DHCP, chrony for the clock, a 512 MB swap file made at the first boot.
+- gcc 14.2, make, gdb, git, strace, OpenSSH, busybox.
+- Built here in 6 min: `~/mmlitex_build/debian-riscv64-mm3.tar`, 1,029,926,400 bytes, Debian 13.8. The tree compiles and runs a C program under qemu.
+- Its gcc is the one this project's CoreMark numbers were built with: Debian's gcc-14 14.2.0-19.
+
+**Writing it**: **`scripts/sd_debian.sh`** (new, mmRISC-2's with this tarball) erases partition 2 and unpacks the tree there with its owners. It needs sudo, with the card in a reader on this VM.
+- Partition 2 now holds what is left of another distribution (`usr`, `var`: 3.7 GB of 4.7 GB, section 41). The author chose to overwrite it in section 39. It goes.
+- Partition 1 keeps its BusyBox files (`Image`, `fw_jump_initrd.bin`, `initrd.cpio.gz`). Only `boot.json` changes, from **`build3/linux/sdcard_debian/`** (new in `build_linux.sh`), which holds three files:
+  - `fw_jump.bin`: OpenSBI, with `root=/dev/mmcblk0p2` in its device tree;
+  - `boot.json`: `Image` and `fw_jump.bin`;
+  - `boot_initrd.json`: the BusyBox card's `boot.json`. Copying it over `boot.json` goes back.
+- Partition 1 is written from the Mac (FAT written from this VM can be undone by macOS: mmRISC-2's `software/boot/README.md`). Partition 2 (ext4) is written from this VM.
+
+**CoreMark built on the board** (the step's "done when"): **`software/bench/coremark_onboard.sh`** (new).
+- It clones EEMBC's CoreMark and checks out `d5fad6b`, the commit the host builds.
+- It builds the two official builds of section 58 with the host's exact flags, prints their md5, and runs each.
+- Same compiler, source and flags give the same bytes. Run in the Debian root fs here, the script's build gives `46b62c2f...` (`-O2`) and `2e69b5cc...` (`-O3 ... -flto`), the binaries measured in sections 55 to 58. So an equal md5 on the board says the board's gcc built exactly the measured CoreMark.
+
+**Steps** (the author):
+1. Power the board off and take the card out.
+2. On this VM: the card in a USB reader, connected to the VM.
+   - Find partition 2's mount point: `lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT` (ext4, about 4.7 GB).
+   - Write it: `sudo ./LitexSystem/scripts/sd_debian.sh <mount point>` and answer `y`. It takes several minutes.
+   - Check: `ls -l <mount point>/sbin/init <mount point>/usr/bin/gcc`.
+   - Then `sync`, `sudo umount` both partitions, and disconnect the reader from the VM.
+3. On the Mac: the card's first partition, mounted as `/Volumes/<name>` (as in section 39):
+   ```
+   cp ~/Documents/CQ/RISCV/mmRISC/mmRISC-3/LitexSystem/build3/linux/sdcard_debian/* /Volumes/<name>/ && sync
+   ```
+   Then eject the card.
+4. On this VM, for step 6: `sudo cp LitexSystem/software/bench/coremark_onboard.sh /srv/tftp/mm3/ && sudo chmod 644 /srv/tftp/mm3/coremark_onboard.sh`.
+5. The card in the board, Ethernet connected, power on, `sdcardboot` at `litex>`.
+   - The login comes about 3 minutes later (DHCP waits for `crng init done`).
+   - Log in as `root`. Check with `cat /etc/debian_version`, `free -m`, `gcc --version` and `date` (chrony sets the clock).
+6. CoreMark on the board:
+   ```
+   busybox tftp -g -r mm3/coremark_onboard.sh 192.168.0.42 && sh coremark_onboard.sh
+   ```
+   It needs the Internet for `git clone`.
+
+Not done yet: nothing is written to the card.

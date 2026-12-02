@@ -7088,3 +7088,21 @@ which branches share a block depends on placement. `Plan/icount/place.sh` (new):
 board binary's address gives 7.925 (the board 7.781), below all the shifts; `-O2` not copied exactly
 (`core_bench_list` 6 bytes longer). CoreMark/MHz moves about ±1.7 % with placement; the board's `-O2` sits well, its
 `-O3` badly; every placement measured stays above gate S3's 7.8. Builds should be compared over several placements.
+
+### 29.136 The official CoreMark: 8.188 (-O2), 8.815 (-O3 + optimization) (2026-12-02)
+
+`LitexSystem/docs/BRINGUP.md` 58. The author ran `coremark_sflto_zbsc` by hand on gate S3's bitstream: 440.755
+iterations/s, **8.815 CoreMark/MHz**, validated, set as the core's official `-O3` (+ optimization) value (`-O3
+-funroll-all-loops -finline-functions --param max-inline-insns-auto=20 -falign-functions=4 -falign-jumps=4
+-falign-loops=4 -flto`, gcc 14.2, Zba/Zbb/Zbs/Zicond); runs 8.824 / 8.818 / 8.815. The official `-O2` 8.188 (8.189 /
+8.187 / 8.188). `README.md`'s table gives both. Next: Debian 13 (STRATEGY 3.3).
+
+### 29.137 Step 3.3, Debian 13 on the card: prepared (2026-12-02)
+
+`LitexSystem/docs/BRINGUP.md` 59. `scripts/build_debian.sh` and `scripts/sd_debian.sh` (new: mmRISC-2's, host name
+`mmrisc3`, tarball `~/mmlitex_build/debian-riscv64-mm3.tar`, 1.03 GB, Debian 13.8, built in 6 min, gcc in the tree
+checked); the kernel and OpenSBI as mmRISC-2's Debian used them. `build_linux.sh` adds `sdcard_debian/` (`fw_jump.bin`,
+`boot.json`, `boot_initrd.json` to go back). `software/bench/coremark_onboard.sh` (new): CoreMark `d5fad6b` built on
+the board with the host's flags; in the Debian root fs it gives the measured binaries byte for byte (`46b62c2f...`,
+`2e69b5cc...`, gcc-14 14.2.0-19 as the board's tree). Card not written yet (sudo with a reader on the VM; partition 1
+from the Mac).
