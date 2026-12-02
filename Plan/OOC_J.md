@@ -5984,3 +5984,7 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 ### 29.134 ボードで手で走らせる-O2 / -O3のCoreMarkとDhrystone: 準備(2026-12-02)
 
 `LitexSystem/docs/BRINGUP_J.md` 56。`software/bench/build_bench.sh`(新規): 42節のgcc 14とmarchで、`-O2` / `-O3`だけの`coremark_o2/o3`、`dhrystone_o2/o3`。riscv-testsのDhrystone 2.2をmmRISC-2と同じ作り方で(`dhry_shim.c`を写す: `CLOCK_MONOTONIC`、2秒以上、`-flto`なし)。それぞれqemu-userで1回確認。`coremark_o2`は`coremark_o2_zbsc`と同一。`software/bench/bench3.sh`(新規): `mm3/`から取り、出力を表示しながら走らせ、CoreMark/MHzとDMIPS/MHzをまとめる。まだボードでは走らせていない(TFTPへの写しは作者のsudoが必要)。
+
+### 29.135 ボードでの-O2 / -O3。-O3のCoreMarkが低いのはコードの配置(2026-12-02)
+
+`LitexSystem/docs/BRINGUP_J.md` 57。ボード(`bench3.sh`): CoreMark `-O2` 8.188 / `-O3` 7.781、Dhrystone 3.744 / 4.705 DMIPS/MHz。`-O2`は3回で8.189 / 8.187 / 8.188。`-O3`は命令が4.8 %少ない(Spike: 1回あたり296,881対311,890)。計測対象の関数のサイズはベアメタルのビルドと同じ。`Plan/icount/pad.sh`(新規): コードを0〜30バイト(と1,980、3,000)ずらした18通りの配置を、ボードのレイテンシの`OOO_CPU`で: `-O2` 8.020〜8.295 CoreMark/MHz(平均1,224,041サイクル)、`-O3` 7.971〜8.246(平均1,234,520、+0.9 %)。サイクルは予測ミス(10回で4,810〜7,659)に従う: フロントエンドは32バイトのブロック単位で予測する(uBTB、TAGEの3スロット)ので、どの分岐が同じブロックに入るかが配置で決まる。`Plan/icount/place.sh`(新規): `-O3`の全関数をボードのバイナリのアドレスに置くと7.925(ボードは7.781)で、どのずらしよりも低い。`-O2`は正確に写せない(`core_bench_list`が6バイト長い)。CoreMark/MHzは配置で約±1.7 %動く。ボードの`-O2`は良い配置、`-O3`は悪い配置。測ったどの配置もゲートS3の7.8を上回る。ビルドの比較はいくつかの配置で行うべき。

@@ -1883,3 +1883,44 @@ Then, on the board, from Linux's shell:
 cd /tmp && tftp -g -r mm3/bench3.sh 192.168.0.42 && sh bench3.sh 192.168.0.42
 ```
 Or each by hand, for example `tftp -g -r mm3/dhrystone_o3 192.168.0.42 && chmod 755 dhrystone_o3 && ./dhrystone_o3`.
+
+## 57. CoreMark and Dhrystone at -O2 / -O3 on the board; why -O3's CoreMark is lower: code placement (2026-12-02)
+
+**The run** (the author, section 56's `bench3.sh`, gate S3's bitstream `669a9246...`):
+
+| Build | CoreMark/MHz | Dhrystone (per second) | DMIPS/MHz |
+| --- | --- | --- | --- |
+| `-O2` | **8.188** (409.389 iterations/s, validated) | 328,934 | **3.744** |
+| `-O3` | **7.781** (389.055 iterations/s, validated) | 413,333 | **4.705** |
+
+- `-O2`'s CoreMark is the same on three runs: 8.189 (section 42), 8.187 (section 55), 8.188. So the board's run-to-run spread is about 0.02 %, and `-O3` being 5.0 % lower is real, not noise.
+- Dhrystone gains 26 % at `-O3`, mostly from inlining its procedures within each file, which its rules allow.
+
+**Why `-O3`'s CoreMark is lower.**
+
+1. **`-O3` does not execute more instructions.**
+   - On Spike (`Plan/icount`, the bare-metal port, the same compiler and march), `-O3` runs 296,881 instructions an iteration against `-O2`'s 311,890: 4.8 % fewer.
+   - CoreMark's timed functions in the board's `-O3` binary have exactly the sizes of the bare-metal `-O3` build. Only their addresses differ.
+   - So the loss is in instructions per cycle, not in the instruction count.
+2. **The simulation shows the same direction, smaller.** `OOO_CPU` with the board's memory latency, at the bare-metal layout:
+   - `-O2`: 1,212,298 cycles (8.249), 4,961 mispredictions in 10 iterations.
+   - `-O3`: 1,233,101 cycles (8.110, 1.7 % slower), 6,007 mispredictions.
+3. **Code placement moves CoreMark by 3.4 %** (**`Plan/icount/pad.sh`**, new): the same objects linked with all the code shifted by 0 to 30 bytes, plus 1,980 and 3,000 bytes; 18 placements of each build.
+
+   | Build | Timed window (cycles) | CoreMark/MHz | Mispredictions (10 iterations) |
+   | --- | --- | --- | --- |
+   | `-O2` | 1,205,525 to 1,246,832 (mean 1,224,041) | 8.020 to 8.295 | 4,810 to 7,421 (mean 5,904) |
+   | `-O3` | 1,212,768 to 1,254,583 (mean 1,234,520) | 7.971 to 8.246 | 4,933 to 7,659 (mean 6,321) |
+
+   - The cycles follow the mispredictions.
+   - The front end predicts per 32-byte block (`Doc/UARCH.md`): the uBTB gives a block's next block, and TAGE keeps counters for the 1st, 2nd and 3rd conditional branch of a block. Which branches share a block, and in which slot, depends on where the code lands.
+   - Averaged over the placements, `-O3` is only 0.9 % slower than `-O2`. Its 4.8 % fewer instructions are lost to 7 % more mispredictions.
+4. **The board's layout** (**`Plan/icount/place.sh`**, new): every function of CoreMark's files placed at its address in the board's binary, plus 0x8000_0000.
+   - `-O3`, every function at its exact address: 1,261,753 cycles, **7.925** (the board 7.781), 7,277 mispredictions. That is below the whole range of the shifts: the board's `-O3` is placed badly.
+   - `-O2` cannot be copied exactly: `core_bench_list` comes out 6 bytes longer here, so the functions after it sit 6 to 8 bytes later. That gave 8.003 (the board 8.188), so the copy is not close enough to say more.
+   - The remaining 1.8 % at `-O3` is not reproduced. Candidates are the address bits above 0x8000_0000 (the Linux binary sits at 0x1_0000, the simulation at 0x8001_0000) and Linux's own activity. This is not checked.
+
+**What it means**:
+- On this core, CoreMark/MHz depends on where the code lands by about ±1.7 % for one build. The board's `-O2` build sits at a good place, and its `-O3` build at a bad one, which makes the gap 5 % instead of the average 0.9 %.
+- The gate's figure (8.188) sits at a good place, but every placement measured stays above 7.8 (the lowest 7.971).
+- To compare builds, for example compiler options, compare them over several placements, not one binary each.

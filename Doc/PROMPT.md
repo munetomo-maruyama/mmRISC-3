@@ -15156,3 +15156,64 @@ What remains of STRATEGY's steps is only step 3.3 (Debian 13 on the card's secon
 ```text
 I want to run CoreMark and Dhrystone on the board myself and see what they print, at -O2 and -O3. Please show me how.
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+CoreMark and Dhrystone are built at `-O2` and `-O3`, so you can run them on the board and watch their output. All four were checked under qemu, but they have not run on the board yet. Putting them on the TFTP server needs sudo, so only step 1 is yours.
+
+## What is ready
+- **The binaries** (`LitexSystem/build3/bench/`): `coremark_o2`, `coremark_o3`, `dhrystone_o2`, `dhrystone_o3`.
+  - The compiler is section 42's gcc 14.2, with Zba/Zbb/Zbs/Zicond. The only optimization option is `-O2` or `-O3`.
+  - `coremark_o2` is byte for byte the binary measured for the gate.
+  - Dhrystone is built as for mmRISC-2: Linux's clock in microseconds, and the count multiplied by 10 until a run lasts 2 seconds.
+- **`bench3.sh`** (for the board): runs the four in turn, showing each one's output as it is on the console, and at the end sums up CoreMark/MHz and DMIPS/MHz. About 2 minutes in all.
+
+## Steps
+**1. Put them on the TFTP server** (on the VM, from the top of the repository)
+```bash
+sudo cp LitexSystem/build3/bench/{coremark_o2,coremark_o3,dhrystone_o2,dhrystone_o3} LitexSystem/software/bench/bench3.sh /srv/tftp/mm3/
+```
+```bash
+sudo chmod 644 /srv/tftp/mm3/{coremark_o2,coremark_o3,dhrystone_o2,dhrystone_o3,bench3.sh}
+```
+
+**2. Start Linux on the board**: in minicom, type `sdcardboot` at `litex>` (as usual). When the shell comes, check the network to be safe:
+```
+ifconfig eth0
+```
+If no `inet addr` shows, type `udhcpc -i eth0`.
+
+**3a. Run them all**
+```
+cd /tmp && tftp -g -r mm3/bench3.sh 192.168.0.42 && sh bench3.sh 192.168.0.42
+```
+- They run in this order, each one's whole output shown: `coremark_o2` → `dhrystone_o2` → `coremark_o3` → `dhrystone_o3`.
+- `=== summary` comes at the end. The log also stays in `/tmp/bench3.log`.
+
+**3b. Run one by hand** (for example `dhrystone_o3`)
+```
+cd /tmp && tftp -g -r mm3/dhrystone_o3 192.168.0.42 && chmod 755 dhrystone_o3 && ./dhrystone_o3
+```
+
+## How to read the output
+- **CoreMark**:
+  - `Iterations/Sec` divided by 50 is CoreMark/MHz.
+  - If `Correct operation validated` shows, the result is valid.
+  - `-O2` should come out at about 8.19.
+- **Dhrystone**:
+  - `Dhrystones per Second` ÷ 1757 ÷ 50 is DMIPS/MHz.
+  - The `should be:` lines before it are the checked values that say whether the computation was right.
+  - The "Using rdcycle()" at the start is text written in the source; the clock actually used is Linux's.
+- Run them on a quiet system. If `stress.sh` or anything else is running, its share is counted in the time too.
+
+This is written in BRINGUP 56 and Plan/OOC 29.134, in English and Japanese, and pushed to dev (Ref/ not included). When the results come, paste them and we will read them together.
+<!-- /answer -->
+
+## 376. 2026-12-02 19:26:28 JST
+
+```text
+The summary is below. CoreMark is worse with -O3.
+
+(bench3.sh's summary from the board, pasted: gcc 14, rv64imafdc_zba_zbb_zbs_zicond, 50 MHz; -O2 CoreMark 409.389 iterations/s, 8.188 CoreMark/MHz (validated), Dhrystone 328934 per second, 3.744 DMIPS/MHz; -O3 CoreMark 389.055 iterations/s, 7.781 CoreMark/MHz (validated), Dhrystone 413333 per second, 4.705 DMIPS/MHz)
+```

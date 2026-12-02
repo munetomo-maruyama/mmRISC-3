@@ -7075,3 +7075,16 @@ section 42's gcc 14 and march, plain `-O2` / `-O3`; Dhrystone 2.2 of riscv-tests
 (`dhry_shim.c` copied: `CLOCK_MONOTONIC`, 2 s at the least, no `-flto`); each checked once under qemu-user;
 `coremark_o2` identical to `coremark_o2_zbsc`. `software/bench/bench3.sh` (new): fetches them from `mm3/`, runs them
 with their output shown, sums up CoreMark/MHz and DMIPS/MHz. Not on the board yet (the TFTP copy needs the author's sudo).
+
+### 29.135 -O2 / -O3 on the board; -O3's lower CoreMark is code placement (2026-12-02)
+
+`LitexSystem/docs/BRINGUP.md` 57. The board (`bench3.sh`): CoreMark `-O2` 8.188 / `-O3` 7.781, Dhrystone 3.744 / 4.705
+DMIPS/MHz; `-O2` 8.189 / 8.187 / 8.188 on three runs. `-O3` runs 4.8 % fewer instructions (Spike: 296,881 against
+311,890 an iteration), its timed functions the same sizes as the bare-metal build's. `Plan/icount/pad.sh` (new): the
+code shifted by 0 to 30 bytes (and 1,980, 3,000), 18 placements on `OOO_CPU` with the board's latency: `-O2` 8.020 to
+8.295 CoreMark/MHz (mean 1,224,041 cycles), `-O3` 7.971 to 8.246 (mean 1,234,520, +0.9 %); the cycles follow the
+mispredictions (4,810 to 7,659 in 10 iterations): the front end predicts per 32-byte block (uBTB, TAGE's 3 slots), so
+which branches share a block depends on placement. `Plan/icount/place.sh` (new): `-O3` with every function at the
+board binary's address gives 7.925 (the board 7.781), below all the shifts; `-O2` not copied exactly
+(`core_bench_list` 6 bytes longer). CoreMark/MHz moves about ±1.7 % with placement; the board's `-O2` sits well, its
+`-O3` badly; every placement measured stays above gate S3's 7.8. Builds should be compared over several placements.

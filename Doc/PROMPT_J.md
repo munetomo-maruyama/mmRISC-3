@@ -16087,3 +16087,71 @@ STRATEGY の手順で残っているのは、ステップ3.3（カードの2つ�
 ```text
 自分でボード上でCoremarkとDhrystoneを走らせて表示を見たい。-O2と-O3で。方法を指南してほしい。、
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+CoreMark と Dhrystone を `-O2` と `-O3` で作り、ボードで出力を見ながら走らせられるようにしました。qemu では4つとも動作を確認しましたが、ボードではまだ走らせていません。TFTP サーバーに置くのに sudo が要るので、手順1だけお願いします。
+
+#### 用意したもの
+- **バイナリ**（`LitexSystem/build3/bench/`）: `coremark_o2`、`coremark_o3`、`dhrystone_o2`、`dhrystone_o3`。
+  - コンパイラは42節と同じ gcc 14.2 で、Zba/Zbb/Zbs/Zicond を使います。最適化オプションは `-O2` か `-O3` だけです。
+  - `coremark_o2` は、ゲートで測ったバイナリとバイト単位で同じものです。
+  - Dhrystone は mmRISC-2 のときと同じ作り方です。時計は Linux のマイクロ秒で、2秒に満たなければ回数を10倍にしてやり直します。
+- **`bench3.sh`**（ボード用）: 4つを順に走らせ、それぞれの表示をそのままコンソールに出します。最後に CoreMark/MHz と DMIPS/MHz をまとめて出します。全部で約2分です。
+
+#### 手順
+**1. TFTP サーバーに置く**（VM で、リポジトリの最上位から）
+```bash
+sudo cp LitexSystem/build3/bench/{coremark_o2,coremark_o3,dhrystone_o2,dhrystone_o3} LitexSystem/software/bench/bench3.sh /srv/tftp/mm3/
+```
+```bash
+sudo chmod 644 /srv/tftp/mm3/{coremark_o2,coremark_o3,dhrystone_o2,dhrystone_o3,bench3.sh}
+```
+
+**2. ボードで Linux を起動する**: minicom で `litex>` から `sdcardboot` を打ちます（いつもどおりです）。シェルが出たら、念のためネットワークを確認します。
+```
+ifconfig eth0
+```
+`inet addr` が出ていなければ、`udhcpc -i eth0` を打ちます。
+
+**3a. まとめて走らせる**
+```
+cd /tmp && tftp -g -r mm3/bench3.sh 192.168.0.42 && sh bench3.sh 192.168.0.42
+```
+- 次の順に走り、それぞれの表示が全部見えます: `coremark_o2` → `dhrystone_o2` → `coremark_o3` → `dhrystone_o3`。
+- 最後に `=== summary` が出ます。ログは `/tmp/bench3.log` にも残ります。
+
+**3b. 1つずつ手で走らせる**（例: `dhrystone_o3`）
+```
+cd /tmp && tftp -g -r mm3/dhrystone_o3 192.168.0.42 && chmod 755 dhrystone_o3 && ./dhrystone_o3
+```
+
+#### 表示の見方
+- **CoreMark**:
+  - `Iterations/Sec` を 50 で割った値が CoreMark/MHz です。
+  - `Correct operation validated` が出ていれば、結果は有効です。
+  - `-O2` は約 8.19 になるはずです。
+- **Dhrystone**:
+  - `Dhrystones per Second` ÷ 1757 ÷ 50 が DMIPS/MHz です。
+  - その前に並ぶ `should be:` の行は、計算結果が正しいかの検査値です。
+  - 最初に出る「Using rdcycle()」はソースに書かれた文字列で、実際の時計は Linux のものです。
+- 静かな状態で走らせてください。`stress.sh` などがほかに動いていると、その分も時間に入ります。
+
+この内容は BRINGUP 56 と Plan/OOC 29.134 に英日両方で書き、dev に push しました（Ref/ は含めていません）。結果が出たら貼ってもらえれば、一緒に読みます。
+<!-- /answer -->
+
+## 376. 2026-12-02 19:26:28 JST
+
+```text
+Summaryは以下。Coremarkは-O3のほうが悪い。
+
+<pasted_content id="6b8c">
+=== summary (gcc 14, rv64imafdc_zba_zbb_zbs_zicond, 50 MHz)                     
+-2  CoreMark      409.389 iterations/s   8.188 CoreMark/MHz  (validated)        
+-2  Dhrystone      328934 per second      3.744 DMIPS/MHz                       
+-3  CoreMark      389.055 iterations/s   7.781 CoreMark/MHz  (validated)        
+-3  Dhrystone      413333 per second      4.705 DMIPS/MHz                       
+#
+</pasted_content id="6b8c">
+```
