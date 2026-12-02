@@ -2106,3 +2106,25 @@ Debian runs a few more things: init's `getty`, `sshd`, `dhclient` and chronyd (s
   cd /tmp && ./coremark_o2_zbsc | grep Iterations/Sec
   cat /proc/interrupts; ps -e | wc -l
   ```
+
+## 63. The -O2 gap under Debian: not the clock either; perf next (2026-12-02)
+
+The author ran section 62's check.
+- **The kernel's clock is not adjusted.** `busybox adjtimex`: `tick` 10000 µs, `freq.adjust` 156,817, that is 156,817 / 65,536 = **2.4 ppm**, left by chrony. That is far too small for 1.1 %.
+- With it set back to 0 (`adjtimex -t 10000 -f 0`), `coremark_o2_zbsc` in `/tmp` reads 404.667 iterations/s (8.093), the same as before.
+- **The interrupt rate is not higher.** After about 47 minutes of uptime: the timer 282,107 (about 100 a second, as under BusyBox), liteuart 40,326, eth0 4,856, the SD card 31,151 (the root file system: the clone, the builds), 60 tasks (BusyBox: 54).
+
+So far, under Debian with chrony stopped, `-O2` reads 8.088 to 8.103 in nine runs, against BusyBox's 8.187 to 8.189:
+- not the binary (glibc), the environment, the stack's start, the file system it runs from, or the clock's rate;
+- not the timer's rate.
+What is left is either CPU time taken by something else, or the user code itself running slower under Debian (the kernel's work leaving the caches and the predictors colder, for example).
+
+**Counting it with the core's PMU.** `perf` (mmRISC-2's static build, on the TFTP server as `perf`; the kernel has `CONFIG_RISCV_PMU_SBI`, `riscv-pmu` is in `/proc/interrupts`, and mmRISC-3 has Smcntrpmf, so user and kernel cycles can be told apart). The same command under Debian and under BusyBox:
+```
+cd /tmp && busybox tftp -g -r perf 192.168.0.42 && chmod 755 perf    # BusyBox: tftp -g -r perf 192.168.0.42
+./perf stat -e cycles:u,instructions:u,cycles:k,instructions:k ./coremark_o2_zbsc
+```
+- BusyBox without touching the card: at `litex>`, `netboot mm3linux.json` (the initramfs by TFTP, section 38), then fetch `mm3/coremark_o2_zbsc` and `perf` into `/tmp`.
+- Reading:
+  - if `cycles:u` is the same in both and Debian has more `cycles:k`, other work took the time;
+  - if `cycles:u` itself is larger under Debian, with the same `instructions:u`, the user code runs slower there.

@@ -16648,3 +16648,98 @@ Starting time daemon: chronyd.
 root@mmrisc3:/tmp#
 </pasted_content id="6b8c">
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+4回とも 8.098〜8.103 で同じでした。環境変数も、どこから実行するかも、差の原因ではありません。
+
+| 実行する場所 | 環境変数 | CoreMark/MHz |
+| --- | --- | --- |
+| `~/coremark`（ext4） | あり | 8.098 |
+| `~/coremark` | なし | 8.100 |
+| `/tmp`（RAM） | あり | 8.103 |
+| `/tmp` | なし | 8.098 |
+
+#### わかったこと
+- スタックの位置と物理ページは実行のたびにランダムに変わります（`randomize_va_space` は 1）。それでも値は 0.07 % 以内で揃っています。つまり CoreMark の値は、データがどこに載るかでは決まっていません。
+- 前回私が「アドレスに依存した効果に見える」と書いた見立ては、これで外れました。
+- BusyBox（8.188）との −1.1 % は、バイナリやアドレスの違いではなく、動いているシステムの違いです。
+
+#### 残る容疑: chrony が残した時計の速さ
+- chrony はカーネルの `adjtimex`（`tick` と `freq`）で時計の速さを調整します。
+- chronyd を止めても、その設定がカーネルに残っているかもしれません。残っていれば、そのあとの実行はどれも同じだけずれて測られます。chrony を止めてからの `-O2` は、どの実行も同じく 1.1 % 低く出ています。
+- BusyBox 側は静かでした。タイマー割り込みは毎秒約100回（`HZ` どおり）、タスクは54個、NTP もスワップもありません。
+- Debian で多く動いているのは `getty`、`sshd`、`dhclient`、chronyd（今は停止中）くらいです。
+
+**ボードでの確認**（Debian の busybox に `adjtimex` があります）:
+```
+busybox adjtimex
+busybox adjtimex -t 10000 -f 0
+cd /tmp && ./coremark_o2_zbsc | grep Iterations/Sec
+cat /proc/interrupts; ps -e | wc -l
+```
+- 1行目で `tick` が 10000、`freq` が 0 なら、時計は調整されていません。その場合、2行目は打たなくてかまいません。
+- 調整が残っていて、2行目で戻したあと 3行目が約 409 になれば、残りの差は時計のずれでした。
+- 409 に戻らなければ、4行目の割り込みの数とタスクの数を BusyBox と比べます。
+
+記録は BRINGUP 62 と Plan/OOC 29.140 に英日両方で書き、dev に push しました（Ref/ は含めていません）。
+
+この確認をボードで走らせますか。結果を貼るときは「Pasting results」、今は見送るなら「Not now」で知らせてください。
+<!-- /answer -->
+
+## 383. 2026-12-02 21:14:22 JST
+
+```text
+
+
+<pasted_content id="6b8c">
+root@mmrisc3:/tmp# busybox adjtimex                                             
+    mode:         0                                                             
+-o  offset:       0 us                                                          
+-f  freq.adjust:  156817 (65536 = 1ppm)                                         
+    maxerror:     60367                                                         
+    esterror:     21887                                                         
+    status:       0 ()                                                          
+-p  timeconstant: 2                                                             
+    precision:    1 us                                                          
+    tolerance:    32768000                                                      
+-t  tick:         10000 us                                                      
+    time.tv_sec:  1796213584                                                    
+    time.tv_usec: 640667                                                        
+    return value: 0 (clock synchronized)                                        
+root@mmrisc3:/tmp# busybox adjtimex -t 10000 -f 0                               
+    mode:         16386                                                         
+-o  offset:       0 us                                                          
+-f  freq.adjust:  0 (65536 = 1ppm)                                              
+    maxerror:     65867                                                         
+    esterror:     21887                                                         
+    status:       0 ()                                                          
+-p  timeconstant: 2                                                             
+    precision:    1 us                                                          
+    tolerance:    32768000                                                      
+-t  tick:         10000 us                                                      
+    time.tv_sec:  1796213595                                                    
+    time.tv_usec: 565386                                                        
+    return value: 0 (clock synchronized)                                        
+root@mmrisc3:/tmp# cd /tmp && ./coremark_o2_zbsc | grep Iterations/Sec          
+Iterations/Sec   : 404.667161                                                   
+root@mmrisc3:/tmp# cat /proc/interrupts; ps -e | wc -l                          
+            CPU0                                                                
+  10:     282107  RISC-V INTC    5 Edge      riscv-timer                        
+  12:      40326  SiFive PLIC    1 Edge      liteuart                           
+  13:       4856  SiFive PLIC    3 Edge      eth0                               
+  14:      31151  SiFive PLIC    4 Edge      litex-mmc                          
+  15:          0  RISC-V INTC   13 Edge      riscv-pmu                          
+IPI0:         0  Rescheduling interrupts                                        
+IPI1:         0  Function call interrupts                                       
+IPI2:         0  CPU stop interrupts                                            
+IPI3:         0  CPU stop (for crash dump) interrupts                           
+IPI4:         4  IRQ work interrupts                                            
+IPI5:         0  Timer broadcast interrupts                                     
+IPI6:         0  CPU backtrace interrupts                                       
+IPI7:         0  KGDB roundup interrupts                                        
+61                                                                              
+root@mmrisc3:/tmp#
+</pasted_content id="6b8c">
+```

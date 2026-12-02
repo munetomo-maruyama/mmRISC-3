@@ -7131,3 +7131,10 @@ address-dependent (stack / heap start, physical pages), not checked. Official fi
 with the login shell's environment / `env -i`: 8.098, 8.100, 8.103, 8.098 (within 0.07 %); `randomize_va_space` 1.
 Stack, environment, file system and physical pages change nothing; the −1.1 % to BusyBox's 8.188 is the running
 system. Next suspect: the kernel's `adjtimex` tick / freq left by chrony (`busybox adjtimex`), then interrupts and tasks.
+
+### 29.141 The -O2 gap under Debian: not the clock; perf next (2026-12-02)
+
+`LitexSystem/docs/BRINGUP.md` 63. `busybox adjtimex`: tick 10000, freq 2.4 ppm (chrony's); reset to 0, `-O2` still
+8.093. Timer about 100 a second as under BusyBox, 60 tasks against 54. Nine Debian runs 8.088 to 8.103 against
+BusyBox's 8.187 to 8.189. Left: time taken by other work, or slower user code (colder caches / predictors). Next:
+`perf stat -e cycles:u,instructions:u,cycles:k,instructions:k` under Debian and under BusyBox (`netboot mm3linux.json`).

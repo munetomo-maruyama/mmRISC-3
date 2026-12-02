@@ -15504,3 +15504,48 @@ Can you paste the four `Iterations/Sec` lines and the two numbers of lines 3 and
 ```text
 (the board's console, pasted: chrony stopped; randomize_va_space 1; env | wc -c 217; in ~/coremark: ./coremark_o2_zbsc 404.912944, env -i 404.994938; in /tmp: 405.159025, env -i 404.885620 iterations/s; chrony started again)
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+All four read the same, 8.098 to 8.103. Neither the environment variables nor where it runs from causes the gap.
+
+| Runs from | Environment | CoreMark/MHz |
+| --- | --- | --- |
+| `~/coremark` (ext4) | yes | 8.098 |
+| `~/coremark` | none | 8.100 |
+| `/tmp` (RAM) | yes | 8.103 |
+| `/tmp` | none | 8.098 |
+
+## What was learned
+- The stack's position and the physical pages change randomly on every run (`randomize_va_space` is 1), yet the values agree within 0.07 %. So CoreMark's value is not set by where its data lands.
+- My earlier reading, that it "looks like an effect of the addresses", is wrong after this.
+- The −1.1 % to BusyBox (8.188) is not a difference of the binary or the addresses, but of the running system.
+
+## Remaining suspect: the clock rate chrony left
+- chrony adjusts the clock's rate through the kernel's `adjtimex` (`tick` and `freq`).
+- Even with chronyd stopped, that setting may stay in the kernel. If so, every run after it would be timed off by the same amount. Since chrony was stopped, every `-O2` run reads the same 1.1 % low.
+- The BusyBox side was quiet: about 100 timer interrupts a second (as `HZ`), 54 tasks, no NTP, no swap.
+- What Debian runs more of is about `getty`, `sshd`, `dhclient` and chronyd (stopped now).
+
+**The check on the board** (Debian's busybox has `adjtimex`):
+```
+busybox adjtimex
+busybox adjtimex -t 10000 -f 0
+cd /tmp && ./coremark_o2_zbsc | grep Iterations/Sec
+cat /proc/interrupts; ps -e | wc -l
+```
+- If line 1 shows `tick` 10000 and `freq` 0, the clock is not adjusted, and line 2 need not be typed.
+- If an adjustment is left and line 3 reads about 409 after line 2 undoes it, the remaining gap was the clock's error.
+- If it does not come back to 409, line 4's interrupt and task counts are compared with BusyBox's.
+
+It is written in BRINGUP 62 and Plan/OOC 29.140, in English and Japanese, and pushed to dev (Ref/ not included).
+
+Shall this check be run on the board? Tell me with "Pasting results" when pasting the results, or "Not now" to pass for now.
+<!-- /answer -->
+
+## 383. 2026-12-02 21:14:22 JST
+
+```text
+(the board's console, pasted: busybox adjtimex: offset 0, freq.adjust 156817 (65536 = 1ppm), tick 10000 us, clock synchronized; busybox adjtimex -t 10000 -f 0: freq.adjust 0; cd /tmp && ./coremark_o2_zbsc: Iterations/Sec 404.667161; /proc/interrupts: riscv-timer 282107, liteuart 40326, eth0 4856, litex-mmc 31151, riscv-pmu 0; ps -e | wc -l 61)
+```

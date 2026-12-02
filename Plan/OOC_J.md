@@ -6008,3 +6008,7 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 ### 29.140 Debianでの-O2の差: 環境変数でも実行する場所でもない(2026-12-02)
 
 `LitexSystem/docs/BRINGUP_J.md` 62。chronyを止めたDebianで測った`coremark_o2_zbsc`: ext4 / `/tmp`から、ログインシェルの環境変数 / `env -i`で、8.098、8.100、8.103、8.098(0.07 %以内)。`randomize_va_space`は1。スタック、環境変数、ファイルシステム、物理ページは何も変えない。BusyBoxの8.188との−1.1 %は動いているシステムの側。次の容疑: chronyが残したカーネルの`adjtimex`のtick / freq(`busybox adjtimex`)、その次に割り込みとタスク。
+
+### 29.141 Debianでの-O2の差: 時計でもない。次はperf(2026-12-02)
+
+`LitexSystem/docs/BRINGUP_J.md` 63。`busybox adjtimex`: tick 10000、freq 2.4 ppm(chronyのもの)。0に戻しても`-O2`は8.093。タイマーはBusyBoxと同じく毎秒約100回、タスク60個対54個。Debianの9回は8.088〜8.103、BusyBoxは8.187〜8.189。残るのは、ほかの処理に取られた時間か、ユーザーのコードが遅く走っているか(キャッシュ / 予測器が冷える)。次: DebianとBusyBox(`netboot mm3linux.json`)で`perf stat -e cycles:u,instructions:u,cycles:k,instructions:k`。

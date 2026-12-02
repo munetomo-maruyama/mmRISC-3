@@ -1682,3 +1682,25 @@ Debianでは、initの`getty`、`sshd`、`dhclient`、chronyd(ここでは停止
   cd /tmp && ./coremark_o2_zbsc | grep Iterations/Sec
   cat /proc/interrupts; ps -e | wc -l
   ```
+
+## 63. Debianでの-O2の差: 時計でもない。次はperf(2026-12-02)
+
+作者が62節の確認を行いました。
+- **カーネルの時計は調整されていません。** `busybox adjtimex`: `tick`は10000 µs、`freq.adjust`は156,817、つまり156,817 / 65,536 = **2.4 ppm**で、chronyが残したものです。1.1 %には小さすぎます。
+- これを0に戻しても(`adjtimex -t 10000 -f 0`)、`/tmp`の`coremark_o2_zbsc`は404.667回/秒(8.093)で、前と同じでした。
+- **割り込みの頻度も高くありません。** 稼働約47分のあと: タイマー282,107回(毎秒約100回、BusyBoxと同じ)、liteuart 40,326回、eth0 4,856回、SDカード31,151回(ルートファイルシステム: clone、ビルド)、タスク60個(BusyBoxは54個)。
+
+ここまで、chronyを止めたDebianで`-O2`は9回の実行で8.088〜8.103、BusyBoxでは8.187〜8.189です:
+- バイナリ(glibc)、環境変数、スタックの開始位置、実行するファイルシステム、時計の速さではありません。
+- タイマーの頻度でもありません。
+残るのは、何かほかのものがCPU時間を取っているか、ユーザーのコード自体がDebianで遅く走っているか(例えばカーネルの処理でキャッシュや予測器が冷えるなど)のどちらかです。
+
+**コアのPMUで数える**: `perf`(mmRISC-2の静的ビルドで、TFTPサーバーに`perf`として置いてある。カーネルには`CONFIG_RISCV_PMU_SBI`があり、`/proc/interrupts`に`riscv-pmu`がある。mmRISC-3にはSmcntrpmfがあるので、ユーザーとカーネルのサイクルを分けて数えられる)。DebianとBusyBoxで同じコマンドを打ちます:
+```
+cd /tmp && busybox tftp -g -r perf 192.168.0.42 && chmod 755 perf    # BusyBoxでは: tftp -g -r perf 192.168.0.42
+./perf stat -e cycles:u,instructions:u,cycles:k,instructions:k ./coremark_o2_zbsc
+```
+- カードを触らずにBusyBoxで測る方法: `litex>`で`netboot mm3linux.json`(TFTPのinitramfs、38節)。そのあと`mm3/coremark_o2_zbsc`と`perf`を`/tmp`に取ってきます。
+- 読み方:
+  - `cycles:u`が両方で同じで、Debianの`cycles:k`が多ければ、ほかの処理が時間を取っています。
+  - `instructions:u`が同じなのにDebianで`cycles:u`そのものが多ければ、ユーザーのコードがDebianで遅く走っています。
