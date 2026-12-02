@@ -15643,3 +15643,58 @@ Will you type it again from `eth_dhcp` and run perf stat under both? Tell me wit
 ```text
 (the board's console, pasted: under Debian, perf stat ./coremark_o2_zbsc: Total ticks 15082, Iterations/Sec 397.825222, validated; cycles:u 440588544, instructions:u 1113196711, cycles:k 443295302, instructions:k 1113346816; 17.920051278 s elapsed, 17.878804 user, 0.029981 sys. Under BusyBox: Total ticks 15097, Iterations/Sec 397.429953, validated; cycles:u 441893122, instructions:u 1115127811, cycles:k 443066688, instructions:k 1118627181; 17.938072 s elapsed, 17.887633 user, 0.039950 sys)
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+With perf running, Debian and BusyBox ran at the same speed (7.957 and 7.949, within 0.1 %). So the gap of Debian being slower does not show within the same session after the power cycle.
+
+| | Debian | BusyBox (netboot) |
+| --- | --- | --- |
+| CoreMark/MHz (with perf) | 7.957 | 7.949 |
+| Cycles (u + k) | 883.9 M | 885.0 M |
+| Instructions (u + k) | 2,226.5 M | 2,233.8 M |
+| Instructions per cycle | 2.519 | 2.524 |
+
+## How to read perf's numbers
+- **The user / kernel split does not work.**
+  - `cycles:u` and `cycles:k` are nearly equal and add up to the whole run's cycles (17.9 s × 50 MHz = 896 M).
+  - So each event counted everything, regardless of mode, for half the time each. The kernel's real share (`sys` 0.03 s) should be far below half.
+  - Why the filter does not work was not looked into this time.
+- **The totals are right.**
+  - The 2,227 M instructions match about 7,111 iterations × 311,890 instructions, including the trial runs CoreMark makes to choose its count.
+  - The 2.52 instructions per cycle match the simulation's 2.50.
+- perf itself makes both about 2.8 % slower.
+
+## A new suspect: the power cycle
+- Between the BusyBox runs that measured the official figures (sections 55-58) and the Debian runs (section 60 on), the board was powered off to swap the card.
+- `program_nexys_video.tcl` only writes the FPGA over JTAG, not the flash. After a power cycle, unless written again over JTAG, the FPGA loads the bitstream in its flash.
+- If Debian and this BusyBox ran on a different bitstream from the one of the official figures, that alone could make the gap.
+
+**Two things to check:**
+1. After swapping the card and powering on again, did you write the bitstream (the seventh, md5 `669a9246…`) over JTAG again?
+2. The value without perf in the present BusyBox session:
+   ```
+   cat /proc/uptime; ./coremark_o2_zbsc | grep Iterations/Sec
+   ```
+   - About 409 (8.19): the gap is on Debian's side.
+   - About 405 (8.09): the gap is in the board's state since the power cycle.
+
+It is written in BRINGUP 64 and Plan/OOC 29.142, in English and Japanese, and pushed to dev (Ref/ not included).
+
+Can you tell me whether the bitstream was written again over JTAG after the power cycle, and BusyBox's value without perf? Tell me with "Pasting results" when pasting the results.
+<!-- /answer -->
+
+## 386. 2026-12-02 21:36:47 JST
+
+```text
+- The board was configured as below.
+$ md5sum ./LitexSystem/build3/gateware/digilent_nexys_video.bit
+669a9246a949662fcd5858e96c9d5862  ./LitexSystem/build3/gateware/digilent_nexys_video.bit
+$ ./LitexSystem/scripts/program_nexys_video.sh LitexSystem/build3/gateware/digilent_nexys_video.bit
+
+- The value without perf
+# cat /proc/uptime; ./coremark_o2_zbsc | grep Iterations/Sec
+391.40 365.10
+Iterations/Sec   : 404.858300
+```

@@ -19,6 +19,12 @@
 # "Correct operation validated" read, CoreMark/MHz at 50 MHz; then reboot
 # back to litex>. Prints COREMARK BOARD RESULT : PASS when every run
 # validates.
+#   BOOT=net   boot BusyBox by eth_dhcp + netboot mm3linux.json (the
+#              initramfs by TFTP) instead of sdcardboot: the card untouched,
+#              whatever it holds (Debian's card since BRINGUP.md 59)
+#   LATE=<s>   after the runs, wait until the uptime passes <s> seconds and
+#              run them all again (BRINGUP.md 65: early and late in one boot)
+# Each run is preceded by the uptime.
 #   coremark_o2_zbsc     build_coremark.sh: the build of the simulation's
 #                        8.249 (gcc 14, -O2, rv64imafdc_zba_zbb_zbs_zicond)
 #   coremark_sflto_zbsc  the same compiler, -O3 ... -flto
@@ -95,8 +101,14 @@ def to_bios():
     p, _ = wait_for(b"litex>", 40, react={b"Press Q or ESC": b"Q"})
     return p is not None
 
+BOOT = os.environ.get("BOOT", "sd")
+LATE = float(os.environ.get("LATE", "0"))
 note("start"); check("BIOS at litex>", to_bios())
-port.write(b"sdcardboot\r")
+if BOOT == "net":
+    port.write(b"eth_dhcp\r"); wait_for(b"litex>", 20)
+    port.write(b"netboot mm3linux.json\r")
+else:
+    port.write(b"sdcardboot\r")
 p, b = wait_for([PROMPT, b"Kernel panic", b"litex>"], 300)
 check("Linux from the card to the shell", p is PROMPT)
 summary = []
@@ -108,14 +120,26 @@ if p is PROMPT:
         note(n)
         b = sh("cd /tmp && rm -f %s && tftp -g -r %s -l %s %s && chmod 755 %s && ls -l %s" % (n, remote(n)[0], n, SERVER, n, n), 300)
         if re.search(rb"\n-rwxr-xr-x[^\n]* " + n.encode(), b) is None:   # ls -l's line, not the echo
-            check(n + " fetched", False); continue
+            check(n + " fetched", False)
+    def uptime():
+        m = re.search(rb"\n([0-9]+)\.[0-9]+ [0-9.]+", sh("cat /proc/uptime"))
+        return float(m.group(1)) if m else -1.0
+    rounds = [""] + (["late"] if LATE > 0 else [])
+    for rnd in rounds:
+      if rnd:
+        while 0 <= uptime() < LATE:
+            time.sleep(20)
+        note("again after uptime %.0f s" % LATE)
+      for n in BINS:
+        note(n + (" (" + rnd + ")" if rnd else ""))
+        up = uptime()
         t0 = time.time()
         b = sh("./" + n, 600)
         m = re.search(rb"Iterations/Sec\s*:\s*([0-9.]+)", b)
         ok = m is not None and b"Correct operation validated" in b
         cm = float(m.group(1)) if m else 0.0
-        summary.append("%-20s  %10.3f iterations/s  %6.3f CoreMark/MHz  %s  (%.0f s)" %
-                       (n, cm, cm / MHZ, "validated" if ok else "NOT validated", time.time() - t0))
+        summary.append("%-20s  %10.3f iterations/s  %6.3f CoreMark/MHz  %s  (%.0f s, uptime %.0f s)" %
+                       (n, cm, cm / MHZ, "validated" if ok else "NOT validated", time.time() - t0, up))
         check(n + ": validated, %.3f CoreMark/MHz" % (cm / MHZ), ok)
     sh("cat /proc/loadavg; cat /proc/interrupts")
     port.write(b"reboot\r")

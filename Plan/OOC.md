@@ -7147,3 +7147,15 @@ filter does not work (each counted every mode half the time); the sums are good.
 gap of 60-63 does not show in one session after the power cycle (section 59). `program_nexys_video.tcl` writes the
 FPGA by JTAG only: after a power cycle the flash's bitstream runs unless programmed again. To check: was it
 programmed again, and BusyBox without perf in this session.
+
+### 29.143 The lower CoreMark was the load wait table, never cleared, filled by what ran before (2026-12-02)
+
+`LitexSystem/docs/BRINGUP.md` 65. BusyBox (netboot) in the session after Debian also read 8.097, early (uptime 31 s)
+and late (664 s) alike; boot files identical; DRAM leveling the same. A fresh JTAG configuration of the same bitstream:
+**8.197 / 8.828 / 6.743** (`-O2`, `-O3 ... -flto`, mmRISC-2's), back to the official figures. The slow state survived
+Linux's reboot and came after Debian, git and gcc ran: `OOO_CORE`'s wait table (256 bits by `pc[8:1]`, no tag, LUT
+RAM, set at the commit of a load that waited for a store's data, "never cleared") fills with every program's loads,
+and CoreMark's aliasing loads then wait for older stores needlessly. In simulation a full table costs CoreMark +3.41 %
+(`-O2` timed), +3.45 % (`-O3 ... -flto`). Sections 60-64's Debian gap is this, not Debian. Fix proposed, not done: a
+slow sweep clearing one entry every 256 cycles (a full sweep every 65,536 cycles); needs regression, CoreMark in
+simulation and a Vivado run. `coremark_board.py`: `BOOT=net`, `LATE=<s>`.

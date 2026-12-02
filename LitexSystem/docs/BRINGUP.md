@@ -2157,3 +2157,52 @@ The author ran section 63's `perf stat` under Debian, then under BusyBox booted 
 - To be checked:
   - was the bitstream programmed again by JTAG after that power cycle?
   - BusyBox without perf in this session: `cat /proc/uptime; ./coremark_o2_zbsc | grep Iterations/Sec`. 8.19 here would put the gap in Debian, 8.09 in the board's state since the power cycle.
+
+## 65. The cause of the lower CoreMark: the load wait table, never cleared, fills up with what ran before (2026-12-02)
+
+Sections 60 to 64 looked for why CoreMark read 1.1 % lower under Debian. It was not Debian.
+
+**The board, step by step** (the measured binaries, gate S3's bitstream `669a9246...` throughout; `coremark_board.py` gained `BOOT=net`, BusyBox by `eth_dhcp` + `netboot mm3linux.json` with the card untouched, and `LATE=<s>`, the runs again once the uptime passes `<s>`):
+1. **BusyBox without perf, in the session after the power cycle** (the author, section 64's question): 404.858 iterations/s, **8.097**, the same as Debian. The bitstream was `669a9246...`, programmed by JTAG (the author).
+2. **Not the uptime** (`coremark_board_late.log`): netboot BusyBox, the three builds at uptime 31 to 49 s, again at 664 to 699 s:
+   - `-O2` 8.097, then 8.087;
+   - `-O3 ... -flto` 8.789, then 8.785;
+   - mmRISC-2's binary 6.672, then 6.714.
+   - The BIOS's DRAM leveling (bitslip b02, delays 08 / 09) and memory speed (53.0 / 72.7 MiB/s) are the same as in section 55's run.
+3. **Not the boot files**: the TFTP server's `Image`, `fw_jump_initrd.bin` and `initrd.cpio.gz` have the card's md5s.
+4. **A fresh FPGA configuration restores it** (`coremark_board_fresh.log`): the same bitstream programmed again by JTAG from this VM, the BIOS stopped before its automatic boot, then netboot BusyBox as in step 2:
+
+   | Build | Fresh configuration | The session after Debian (steps 1, 2) | Section 55 (fresh, after the stress test) |
+   | --- | --- | --- | --- |
+   | `-O2` | **8.197** | 8.087 to 8.103 | 8.187 |
+   | `-O3 ... -flto` | **8.828** | 8.785 to 8.789 | 8.818 |
+   | mmRISC-2's binary | **6.743** | 6.672 / 6.714 | 6.720 |
+
+   So the slow state lived in the FPGA. It survived Linux's `reboot` (a reset of the SoC), and only reprogramming cleared it. It came after Debian, `git` and the two gcc builds had run.
+
+**The cause.**
+- `OOO_CORE`'s **load wait table** (step 1.5b G3, `Plan/OOC.md` 29.50) is 256 bits indexed by `pc[8:1]`, with no tag.
+- A bit is set at the commit of any load that had to wait for an older store's data. A load whose bit is set then waits in `OOO_IQ3` for every older store's data.
+- The comment says: "Never cleared (there are a few such loads in a program)." That holds for one program in simulation. On a board running Linux, every program and the kernel set bits, and nothing but a new configuration clears them: LUT RAM with an `initial` value and no reset.
+- After Debian's boot, `git` and gcc (`cc1` is large), many bits are set. CoreMark's loads whose `pc[8:1]` alias them now wait for older stores without need.
+- Each build loses by how many of its hot loads alias the set bits: 1.1 %, 0.3 % and 0.4 % here.
+- The 2-hour stress test before section 55 ran only BusyBox's few programs and left CoreMark at full speed.
+
+**The size of it, in simulation** (`OOO_CPU`, the board's memory latency; a copy of the RTL with the table's `initial` value 1 instead of 0):
+
+| Build | Table empty | Table full | Cost |
+| --- | --- | --- | --- |
+| `-O2`, timed window | 1,212,298 cycles | 1,253,579 | **+3.41 %** |
+| `-O2`, whole run | 1,259,267 | 1,301,213 | +3.33 % |
+| `-O3 ... -flto`, whole run | 1,189,635 | 1,230,652 | +3.45 % |
+
+A full table costs CoreMark about 3.4 %. A partly filled one, as on the board, costs part of that. Other programs can lose more: every load behind a store waits, not only CoreMark's.
+
+**What it means**:
+- Sections 60 to 64's "Debian is 1.1 % slower" was this table's state, not Debian. Debian, chrony, glibc, the environment and the clock are all cleared. With a fresh configuration, Debian should give the official figures until its own programs fill the table.
+- The official figures (section 58: 8.188 and 8.815) were measured with a table that had seen only BusyBox's programs. A fresh configuration gives 8.197 and 8.828, within 0.15 % of them.
+- **A fix in the RTL** would clear the table now and then, so that a bit lives only as long as it is useful.
+  - For example, a slow sweep that writes 0 to one entry every 256 cycles when the table is not being written (a full sweep every 65,536 cycles, 1.3 ms at 50 MHz): a counter, and a multiplexer on the LUT RAM's write address and data.
+  - A load that needs to wait is relearned after one replay.
+  - That needs the regression, a measurement of CoreMark in simulation (the table cleared under it), and a Vivado run at 95 % of the slices.
+  - Not done; the author's decision.
