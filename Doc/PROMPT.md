@@ -15217,3 +15217,50 @@ The summary is below. CoreMark is worse with -O3.
 
 (bench3.sh's summary from the board, pasted: gcc 14, rv64imafdc_zba_zbb_zbs_zicond, 50 MHz; -O2 CoreMark 409.389 iterations/s, 8.188 CoreMark/MHz (validated), Dhrystone 328934 per second, 3.744 DMIPS/MHz; -O3 CoreMark 389.055 iterations/s, 7.781 CoreMark/MHz (validated), Dhrystone 413333 per second, 4.705 DMIPS/MHz)
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+`-O3`'s lower CoreMark is not `-O3` itself being bad. Where the code lands changes the number of branch mispredictions, and the board's `-O3` binary happened to land at a bad place.
+
+## It is not noise
+`-O2` has measured 8.189, 8.187 and 8.188 in three runs so far. The board's run-to-run spread is about 0.02 %, so `-O3` being 5 % lower is a real difference.
+
+## What I looked into
+1. **`-O3` runs fewer instructions, not more**
+   - Counted on Spike, `-O3` runs 296,881 instructions an iteration and `-O2` 311,890: `-O3` has 4.8 % fewer.
+   - In the board's `-O3` binary, CoreMark's functions have exactly the sizes of the simulation build; only the addresses differ.
+   - So the slowness is not in the instruction count but in how many instructions go through per cycle.
+2. **Shifting the code a little moves CoreMark by 3.4 %**
+   - The same program was placed 18 ways, shifted by 0 to 30 bytes, and run in the RTL simulation.
+
+   | Build | CoreMark/MHz range | Branch mispredictions (per 10 iterations) |
+   | --- | --- | --- |
+   | `-O2` | 8.020 to 8.295 | 4,810 to 7,421 |
+   | `-O3` | 7.971 to 8.246 | 4,933 to 7,659 |
+
+   - The speed moves exactly with the number of mispredictions.
+   - The front end predicts branches per 32-byte block, so which branches fall in the same block changes how well they are predicted.
+   - Averaged over the 18, `-O3` is only 0.9 % slower than `-O2`: what it gains in instructions it loses to about 7 % more mispredictions.
+3. **The board's placement reproduced**
+   - With every `-O3` function at the address it has in the board's binary, it comes out at 7.925, lower than any of the 18 shifts. The board's `-O3` landed at a bad place.
+   - But the 1.8 % between that and the board's 7.781 is not reproduced. The higher address bits that differ between the simulation and the board, or Linux's own activity, may explain it; not checked.
+   - `-O2` could not be placed exactly the same, because one function comes out 6 bytes different in size.
+
+## What it means
+- On this core, CoreMark/MHz changes by about ±1.7 % with placement for the same build. The board's `-O2` landed at a good place and `-O3` at a bad one, so an average gap of 0.9 % looked like 5 %.
+- The gate's 8.188 is a good-place value, but every placement measured stays above 7.8 (the lowest 7.971).
+- To compare compiler options or the like, compare over several placements, not one binary each.
+
+**Dhrystone**: `-O2` 3.744 and `-O3` 4.705 DMIPS/MHz; `-O3` is 26 % faster, mostly from inlining functions within the same file, which its rules allow.
+
+It is written in BRINGUP 57 and Plan/OOC 29.135, in English and Japanese, and pushed to dev (Ref/ not included). The experiment scripts `Plan/icount/pad.sh` and `place.sh` are in the repository too.
+
+Next, shall I try in simulation whether alignment options such as `-falign-loops=32` can control the placement ("Try alignment" or "Not now")?
+<!-- /answer -->
+
+## 377. 2026-12-02 19:54:08 JST
+
+```text
+How did you measure the CoreMark value of 8.818 with -O3 ... -flto that you reported earlier?
+```
