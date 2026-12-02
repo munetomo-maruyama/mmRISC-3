@@ -16743,3 +16743,68 @@ IPI7:         0  KGDB roundup interrupts
 root@mmrisc3:/tmp#
 </pasted_content id="6b8c">
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+時計も原因ではありませんでした。Debian での `-O2` の差（8.09 と 8.19）はまだ説明できていません。
+
+#### 今回わかったこと
+- **chrony が残した時計の補正は、ほとんどありませんでした。**
+  - `freq.adjust` は 156,817 で、ppm に直すと 156,817 ÷ 65,536 = **2.4 ppm** です。1.1 % の差を説明するには桁違いに小さい値です。
+  - 補正を 0 に戻して走らせても 8.093 で、値は変わりませんでした。
+- **割り込みの頻度も BusyBox と同じでした。**
+  - タイマーは毎秒約100回です（起動から約47分で 282,107回）。
+  - タスクは 60 個で、BusyBox の 54 個とほとんど変わりません。
+
+これまでの9回の実行は、Debian で 8.088〜8.103、BusyBox で 8.187〜8.189 でした。違いの原因から外れたものは次のとおりです。
+- バイナリ（glibc の違い）
+- 環境変数とスタックの位置
+- 実行するファイルシステム
+- 時計の速さ
+- タイマー割り込みの頻度
+
+残る可能性は2つです。
+- **ほかの処理が CPU 時間を取っている**（カーネルの処理など）
+- **ユーザーのコード自体が遅く走っている**（カーネルの処理のあとでキャッシュや分岐予測器が冷えるなど）
+
+#### 次の確認: perf でユーザーとカーネルのサイクルを分けて数える
+- TFTP サーバーに、mmRISC-2 用に作ったボード用の `perf` があります。
+- mmRISC-3 のカーネルとデバイスツリーには PMU が入っていて、コアには Smcntrpmf があります。なので、ユーザーモードとカーネルモードのサイクルを分けて数えられるはずです。
+
+**Debian で:**
+```
+cd /tmp && busybox tftp -g -r perf 192.168.0.42 && chmod 755 perf
+./perf stat -e cycles:u,instructions:u,cycles:k,instructions:k ./coremark_o2_zbsc
+```
+
+**BusyBox で（カードは触りません）:** `litex>` で `netboot mm3linux.json` を打つと、TFTP 経由で BusyBox が起動します。そのあと次を打ちます。
+```
+cd /tmp && tftp -g -r perf 192.168.0.42 && tftp -g -r mm3/coremark_o2_zbsc -l coremark_o2_zbsc 192.168.0.42 && chmod 755 perf coremark_o2_zbsc
+./perf stat -e cycles:u,instructions:u,cycles:k,instructions:k ./coremark_o2_zbsc
+```
+
+**読み方:**
+- `cycles:u` が両方で同じで、Debian の `cycles:k` だけが多い場合は、ほかの処理に時間を取られています。
+- `instructions:u` が同じなのに Debian の `cycles:u` 自体が多い場合は、ユーザーのコードが Debian で遅く走っています。
+
+記録は BRINGUP 63 と Plan/OOC 29.141 に英日両方で書き、dev に push しました（Ref/ は含めていません）。
+
+この perf の測定を Debian と BusyBox の両方で走らせますか。結果を貼るときは「Pasting results」、今は見送るなら「Not now」で知らせてください。
+<!-- /answer -->
+
+## 384. 2026-12-02 21:23:08 JST
+
+```text
+busyboxの起動で下記エラーが出た。
+
+<pasted_content id="6b8c">
+litex> netboot mm3linux.json                                                    
+Booting from network...                                                         
+Local IP: 192.168.1.50                                                          
+Remote IP: 192.168.0.42                                                         
+Booting from mm3linux.json (JSON)...                                            
+Network boot failed.                                                            
+litex>
+</pasted_content id="6b8c">
+```

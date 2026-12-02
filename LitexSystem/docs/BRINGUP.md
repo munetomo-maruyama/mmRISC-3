@@ -2124,7 +2124,7 @@ What is left is either CPU time taken by something else, or the user code itself
 cd /tmp && busybox tftp -g -r perf 192.168.0.42 && chmod 755 perf    # BusyBox: tftp -g -r perf 192.168.0.42
 ./perf stat -e cycles:u,instructions:u,cycles:k,instructions:k ./coremark_o2_zbsc
 ```
-- BusyBox without touching the card: at `litex>`, `netboot mm3linux.json` (the initramfs by TFTP, section 38), then fetch `mm3/coremark_o2_zbsc` and `perf` into `/tmp`.
+- BusyBox without touching the card: at `litex>`, `eth_dhcp` first (without it the BIOS uses its static 192.168.1.50 and `netboot` fails), then `netboot mm3linux.json` (the initramfs by TFTP, section 38), then fetch `mm3/coremark_o2_zbsc` and `perf` into `/tmp`.
 - Reading:
   - if `cycles:u` is the same in both and Debian has more `cycles:k`, other work took the time;
   - if `cycles:u` itself is larger under Debian, with the same `instructions:u`, the user code runs slower there.

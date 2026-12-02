@@ -15549,3 +15549,60 @@ Shall this check be run on the board? Tell me with "Pasting results" when pastin
 ```text
 (the board's console, pasted: busybox adjtimex: offset 0, freq.adjust 156817 (65536 = 1ppm), tick 10000 us, clock synchronized; busybox adjtimex -t 10000 -f 0: freq.adjust 0; cd /tmp && ./coremark_o2_zbsc: Iterations/Sec 404.667161; /proc/interrupts: riscv-timer 282107, liteuart 40326, eth0 4856, litex-mmc 31151, riscv-pmu 0; ps -e | wc -l 61)
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The clock is not the cause either. The gap of `-O2` under Debian (8.09 against 8.19) is still unexplained.
+
+## What this check showed
+- **chrony left almost no clock correction.**
+  - `freq.adjust` is 156,817; in ppm, 156,817 ÷ 65,536 = **2.4 ppm**, orders of magnitude too small to explain a 1.1 % gap.
+  - Run again with the correction set back to 0, it read 8.093; no change.
+- **The interrupt rate is the same as under BusyBox.**
+  - The timer runs at about 100 a second (282,107 in about 47 minutes since boot).
+  - 60 tasks, hardly different from BusyBox's 54.
+
+The nine runs so far read 8.088 to 8.103 under Debian and 8.187 to 8.189 under BusyBox. Ruled out as the cause:
+- the binary (the glibc difference)
+- the environment variables and the stack's position
+- the file system it runs from
+- the clock's rate
+- the timer interrupt rate
+
+Two possibilities remain:
+- **other work takes CPU time** (the kernel's, for example)
+- **the user code itself runs slower** (the caches and the branch predictor going cold after the kernel's work, for example)
+
+## The next check: count user and kernel cycles apart with perf
+- The TFTP server has a `perf` for the board, made for mmRISC-2.
+- mmRISC-3's kernel and device tree have the PMU, and the core has Smcntrpmf, so user-mode and kernel-mode cycles should be countable apart.
+
+**Under Debian:**
+```
+cd /tmp && busybox tftp -g -r perf 192.168.0.42 && chmod 755 perf
+./perf stat -e cycles:u,instructions:u,cycles:k,instructions:k ./coremark_o2_zbsc
+```
+
+**Under BusyBox (the card untouched):** typing `netboot mm3linux.json` at `litex>` starts BusyBox over TFTP. Then:
+```
+cd /tmp && tftp -g -r perf 192.168.0.42 && tftp -g -r mm3/coremark_o2_zbsc -l coremark_o2_zbsc 192.168.0.42 && chmod 755 perf coremark_o2_zbsc
+./perf stat -e cycles:u,instructions:u,cycles:k,instructions:k ./coremark_o2_zbsc
+```
+
+**How to read it:**
+- If `cycles:u` is the same in both and only Debian's `cycles:k` is larger, other work takes the time.
+- If `instructions:u` is the same but Debian's `cycles:u` itself is larger, the user code runs slower under Debian.
+
+It is written in BRINGUP 63 and Plan/OOC 29.141, in English and Japanese, and pushed to dev (Ref/ not included).
+
+Shall this perf measurement be run under both Debian and BusyBox? Tell me with "Pasting results" when pasting the results, or "Not now" to pass for now.
+<!-- /answer -->
+
+## 384. 2026-12-02 21:23:08 JST
+
+```text
+Booting BusyBox gave the error below.
+
+(the BIOS console, pasted: litex> netboot mm3linux.json; Booting from network...; Local IP: 192.168.1.50; Remote IP: 192.168.0.42; Booting from mm3linux.json (JSON)...; Network boot failed.)
+```

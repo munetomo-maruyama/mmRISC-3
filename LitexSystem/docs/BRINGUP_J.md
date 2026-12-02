@@ -1700,7 +1700,7 @@ Debianでは、initの`getty`、`sshd`、`dhclient`、chronyd(ここでは停止
 cd /tmp && busybox tftp -g -r perf 192.168.0.42 && chmod 755 perf    # BusyBoxでは: tftp -g -r perf 192.168.0.42
 ./perf stat -e cycles:u,instructions:u,cycles:k,instructions:k ./coremark_o2_zbsc
 ```
-- カードを触らずにBusyBoxで測る方法: `litex>`で`netboot mm3linux.json`(TFTPのinitramfs、38節)。そのあと`mm3/coremark_o2_zbsc`と`perf`を`/tmp`に取ってきます。
+- カードを触らずにBusyBoxで測る方法: `litex>`でまず`eth_dhcp`(これがないとBIOSは固定の192.168.1.50を使い、`netboot`は失敗する)、次に`netboot mm3linux.json`(TFTPのinitramfs、38節)。そのあと`mm3/coremark_o2_zbsc`と`perf`を`/tmp`に取ってきます。
 - 読み方:
   - `cycles:u`が両方で同じで、Debianの`cycles:k`が多ければ、ほかの処理が時間を取っています。
   - `instructions:u`が同じなのにDebianで`cycles:u`そのものが多ければ、ユーザーのコードがDebianで遅く走っています。
