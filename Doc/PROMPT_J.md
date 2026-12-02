@@ -16586,3 +16586,65 @@ chrony の仮説は半分だけ当たりでした。`-O3` + 最適化版の大�
 ```text
 Run the check
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+ボードで、次の順に打ってください。全部で1分ほどです。同じバイナリ（公式値の `coremark_o2_zbsc`）を、「どこから実行するか」と「環境変数があるかないか」の組み合わせを変えて4回走らせ、どちらが効いているかを切り分けます。
+
+```
+/etc/init.d/chrony stop
+cd ~/coremark
+cat /proc/sys/kernel/randomize_va_space
+env | wc -c
+./coremark_o2_zbsc | grep Iterations/Sec
+env -i ./coremark_o2_zbsc | grep Iterations/Sec
+cp coremark_o2_zbsc /tmp && cd /tmp
+./coremark_o2_zbsc | grep Iterations/Sec
+env -i ./coremark_o2_zbsc | grep Iterations/Sec
+/etc/init.d/chrony start
+```
+
+| 行 | 実行する場所 | 環境変数 | 確かめること |
+| --- | --- | --- | --- |
+| 3行目 | | | アドレスのランダム化（ASLR）が有効か。2なら有効 |
+| 4行目 | | | 環境変数の量（スタックの開始位置をずらす） |
+| 5行目 | SD カードの ext4 | ログインシェルのまま | 前回と同じ条件（8.09 になるはず） |
+| 6行目 | SD カードの ext4 | 空 | 環境変数の影響 |
+| 7行目 | RAM 上の `/tmp` | ログインシェルのまま | 物理メモリの載り方の影響 |
+| 8行目 | RAM 上の `/tmp` | 空 | BusyBox のときに最も近い条件 |
+
+**結果の読み方**
+- 8行目で 8.19（`Iterations/Sec` が約 409）に戻れば、BusyBox との差は実行環境で説明できます。
+- 6行目で戻れば環境変数、7行目で戻れば物理メモリの載り方が原因です。
+- どれも 8.09 のままなら、Debian のほかのプロセスなど、別の原因を探すことになります。
+
+4つの `Iterations/Sec` の行と、3〜4行目の2つの数字を貼ってもらえますか。貼るときは「Pasting results」で知らせてください。
+<!-- /answer -->
+
+## 382. 2026-12-02 21:10:28 JST
+
+```text
+
+
+<pasted_content id="6b8c">
+root@mmrisc3:~/coremark# /etc/init.d/chrony stop
+Stopping time daemon: chronyd.
+root@mmrisc3:~/coremark# cat /proc/sys/kernel/randomize_va_space
+1
+root@mmrisc3:~/coremark# env | wc -c 
+217
+root@mmrisc3:~/coremark# ./coremark_o2_zbsc | grep Iterations/Sec
+Iterations/Sec   : 404.912944
+root@mmrisc3:~/coremark# env -i ./coremark_o2_zbsc | grep Iterations/Sec
+Iterations/Sec   : 404.994938
+root@mmrisc3:~/coremark# cp coremark_o2_zbsc /tmp && cd /tmp
+root@mmrisc3:/tmp# ./coremark_o2_zbsc | grep Iterations/Sec
+Iterations/Sec   : 405.159025
+root@mmrisc3:/tmp# env -i ./coremark_o2_zbsc | grep Iterations/Sec
+Iterations/Sec   : 404.885620                                                   
+root@mmrisc3:/tmp# /etc/init.d/chrony start                                     
+Starting time daemon: chronyd.                                                  
+root@mmrisc3:/tmp#
+</pasted_content id="6b8c">
+```

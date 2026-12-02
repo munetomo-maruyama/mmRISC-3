@@ -2072,3 +2072,37 @@ The author ran section 60's check: chrony stopped, then the two board-built bina
    - Not checked. A quick test on the board: `env -i ./coremark_o2_zbsc`, and the same after `cp coremark_o2_zbsc /tmp && cd /tmp`.
 
 **The official figures stay those of section 58** (BusyBox root, a quiet minimal system). Under Debian: 8.09 (`-O2`) and 8.79 (`-O3 ... -flto`) with chrony stopped. Benchmarks under Debian are best run with chrony stopped, or long after boot.
+
+## 62. The -O2 gap under Debian: not the environment, not where the binary runs from (2026-12-02)
+
+The author ran section 61's check under Debian with chrony stopped. The binary each time is the measured `coremark_o2_zbsc`.
+- `randomize_va_space` is 1: the stack, `mmap` and the vDSO are randomized, the heap's start (`brk`) is not.
+- The login shell's environment is 217 bytes.
+
+| Run from | Environment | Iterations/s | CoreMark/MHz |
+| --- | --- | --- | --- |
+| `~/coremark` (the card's ext4) | the login shell's | 404.913 | 8.098 |
+| `~/coremark` | none (`env -i`) | 404.995 | 8.100 |
+| `/tmp` (tmpfs, in RAM) | the login shell's | 405.159 | 8.103 |
+| `/tmp` | none | 404.886 | 8.098 |
+
+- All four agree within 0.07 %, and with section 61's 8.088 / 8.093. Neither the environment, and so the stack's start, nor the file system the binary runs from changes anything.
+- The stack is randomized on each run, and so are the physical pages. That the runs still agree says CoreMark here does not depend on where its stack or its pages land.
+- So the gap to the BusyBox root (8.188, −1.1 %) is the running system, not the binary or its addresses.
+
+**What the BusyBox run looked like** (`coremark_board_run7.log`, `/proc/interrupts` after the three runs, uptime about 87 s):
+- the timer 8,527 (about 100 a second, `HZ`), liteuart 6,134 (the console, which the script drives), eth0 7,288 (the TFTP downloads), the SD card 4;
+- 54 tasks, no NTP client, no swap.
+
+Debian runs a few more things: init's `getty`, `sshd`, `dhclient` and chronyd (stopped here), and a 511 MB swap file. Their share should be small, but it has not been measured.
+
+**Remaining suspect: the kernel's clock rate.**
+- chrony slews the clock through `adjtimex` (the kernel's `tick` and `freq`).
+- If chronyd stopped while slewing, or set a large frequency, the kernel may still run `CLOCK_REALTIME` at that rate after chronyd exits. Every run after that would read uniformly slow or fast. `-O2` reads 1.1 % low in every run since chrony stopped.
+- Debian's busybox has `adjtimex`, so the check on the board:
+  ```
+  busybox adjtimex                      # tick 10000 and freq 0 mean the clock is not adjusted
+  busybox adjtimex -t 10000 -f 0        # if not: undo the adjustment
+  cd /tmp && ./coremark_o2_zbsc | grep Iterations/Sec
+  cat /proc/interrupts; ps -e | wc -l
+  ```

@@ -15463,3 +15463,44 @@ To check the remaining 1.2 % of `-O2`, two things would be tried on the board: r
 ```text
 Run the check
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+Please type these on the board, in order; about a minute in all. The same binary (the official figure's `coremark_o2_zbsc`) runs four times, changing "where it runs from" and "whether there are environment variables", to tell which one matters.
+
+```
+/etc/init.d/chrony stop
+cd ~/coremark
+cat /proc/sys/kernel/randomize_va_space
+env | wc -c
+./coremark_o2_zbsc | grep Iterations/Sec
+env -i ./coremark_o2_zbsc | grep Iterations/Sec
+cp coremark_o2_zbsc /tmp && cd /tmp
+./coremark_o2_zbsc | grep Iterations/Sec
+env -i ./coremark_o2_zbsc | grep Iterations/Sec
+/etc/init.d/chrony start
+```
+
+| Line | Runs from | Environment | What it checks |
+| --- | --- | --- | --- |
+| 3 | | | Whether address randomization (ASLR) is on; 2 means on |
+| 4 | | | How much environment there is (it moves the stack's start) |
+| 5 | the SD card's ext4 | the login shell's | The same conditions as last time (should read 8.09) |
+| 6 | the SD card's ext4 | empty | The environment's effect |
+| 7 | `/tmp` in RAM | the login shell's | The effect of where it lands in physical memory |
+| 8 | `/tmp` in RAM | empty | The closest to the BusyBox conditions |
+
+**How to read the results**
+- If line 8 comes back to 8.19 (`Iterations/Sec` about 409), the gap to BusyBox is explained by the running conditions.
+- If line 6 comes back, it is the environment; if line 7, where it lands in physical memory.
+- If all stay at 8.09, another cause is to be looked for, such as Debian's other processes.
+
+Can you paste the four `Iterations/Sec` lines and the two numbers of lines 3 and 4? When pasting, tell me with "Pasting results".
+<!-- /answer -->
+
+## 382. 2026-12-02 21:10:28 JST
+
+```text
+(the board's console, pasted: chrony stopped; randomize_va_space 1; env | wc -c 217; in ~/coremark: ./coremark_o2_zbsc 404.912944, env -i 404.994938; in /tmp: 405.159025, env -i 404.885620 iterations/s; chrony started again)
+```

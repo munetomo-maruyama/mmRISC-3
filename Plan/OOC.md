@@ -7124,3 +7124,10 @@ binary 8.093 under Debian (8.188 under BusyBox), board-built `-O3 ... -flto` 8.7
 8.815). glibc's difference costs nothing; chrony explains the `-O3 ... -flto` drop of the first run (likely slewing,
 not proven); `-O2` stays 1.2 % low under Debian with the same binary, `-O3 ... -flto` 0.33 %: not uniform, so likely
 address-dependent (stack / heap start, physical pages), not checked. Official figures stay section 58's.
+
+### 29.140 The -O2 gap under Debian: not the environment, not where it runs from (2026-12-02)
+
+`LitexSystem/docs/BRINGUP.md` 62. The measured `coremark_o2_zbsc` under Debian, chrony stopped: from ext4 / `/tmp`,
+with the login shell's environment / `env -i`: 8.098, 8.100, 8.103, 8.098 (within 0.07 %); `randomize_va_space` 1.
+Stack, environment, file system and physical pages change nothing; the −1.1 % to BusyBox's 8.188 is the running
+system. Next suspect: the kernel's `adjtimex` tick / freq left by chrony (`busybox adjtimex`), then interrupts and tasks.
