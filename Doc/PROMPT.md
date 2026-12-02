@@ -15003,3 +15003,59 @@ May I go on to the seventh Vivado run with this fix ("Run Vivado")?
 ```text
 The Vivado run has finished. The board is not set up yet.
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The seventh Vivado run (with the fix) met every timing constraint. But the margin is +0.016 ns, the thinnest so far, and it was met only at the optimization after routing. This bitstream can be used on the board; it has not been on the board yet.
+
+## Results (against the sixth run)
+| | Sixth | **Seventh** |
+| --- | --- | --- |
+| CPU clock WNS | +0.314 ns | **+0.016 ns** |
+| sys 100 MHz WNS | +0.492 ns | +0.048 ns |
+| WHS | +0.006 ns | +0.016 ns |
+| Routing time | 2 h 16 min | **8 h 00 min** |
+| Start to bitstream | 2 h 59 min | 11 h 51 min |
+| LUTs / slices | 115,666 / 95.5 % | 115,670 / 94.9 % |
+
+- **How it routed**: both routing passes missed timing because of congestion (level 4): −0.553 ns, then −0.398 ns. The last post-route optimization reworked 4 places in `OOO_FBUF3` and `OOO_BUSY` and reached +0.016 ns.
+- **About the 11 h 51 min**: Vivado's commands add up to 8 h 41 min. The remaining 3 hours or so may be the Windows side stopping (sleep or the like).
+- **Worst paths**:
+  - the I$'s response → `OOO_FBUF3`'s `hj` reset (+0.016 ns), the same family since section 46;
+  - the issue queue → `OOO_BUSY` (+0.024 ns).
+- **The fix's size**: only 4 LUTs more than the sixth run.
+
+## Points to watch
+- Only 4 LUTs were added, yet the run took about four times as long.
+- At 95 % of the slices, the router's result varies more from run to run than with the RTL changes.
+- Any further RTL addition risks a run of many hours, or one that misses timing.
+
+## Next steps on the board
+1. Program the bitstream in `build3/gateware` (md5 `669a9246...`) and check the BIOS and Linux from the card.
+2. Start `stress.sh`, then start the watch from `LitexSystem/`:
+   ```bash
+   ARMED=1 REARM=1 WATCH_S=7200 openocd -f openocd/nexys_jtag_raw.cfg -f scripts/hang_dpc.tcl 2>&1 | tee hang_rec.log
+   ```
+3. If the fix works, you should see the following; together they make gate S3's stress test:
+   - the recorder never freezes (no `REC FROZEN` line);
+   - `jiffies` moves every second;
+   - `stress.sh` ends with `=== PASS ===`.
+4. If it freezes, list the dumps with `python3 scripts/rec_decode.py -s hang_rec.log` and look at dump K with `-d K`.
+
+It is written in BRINGUP 53, Plan/OOC 29.131 and STRATEGY 3.4, in English and Japanese, and pushed to dev (Ref/ not included). The bitstream and reports are copied to `build3/gateware/run7/` (not in git). When the board is ready, let's read `hang_rec.log` together.
+<!-- /answer -->
+
+## 372. 2026-12-02 17:42:04 JST
+
+```text
+The run has finished. REC FROZEN did not appear.
+
+- hang_rec.log is as follows.
+
+(hang_rec.log's head and tail, pasted: OpenOCD's start, dtmcs 0x00101071 abits 7, then a line every second from 15:36:07 (mtime 96.004 s, jiffies 0xffffae36) to 17:36:06 (mtime 7295.021 s, jiffies 0x1000aaa54), the recorder "-" throughout, then "shutdown command invoked")
+
+- The board's stress.sh result is as follows. PASS.
+
+(the board's console, pasted: telnetd started, /dev/mmcblk0p2 mounted on /mnt/sd, stress.d removed, "STRESS_SD=/mnt/sd/stress.d sh /root/stress.sh 192.168.0.42 120"; crng init done at 244.9 s; a line every 10 minutes from 65 OK, 0 NG to 801 OK, 0 NG at 02:04:10; the result: mem 268 268 0, net 56 56 0, sd 479 479 0; new kernel messages that look like trouble: none; === PASS ===)
+```

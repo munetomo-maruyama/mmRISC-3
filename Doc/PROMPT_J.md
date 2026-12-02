@@ -15824,3 +15824,169 @@ taka@ubuntu:~/RISCV/mmRISC-3/LitexSystem$
 ```text
 Vivado実行完了した。ボードはまだセットアップしていない。
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+7回目の Vivado 実行（修正入り）は、すべてのタイミング制約を満たしました。ただし余裕は +0.016 ns とこれまでで最も薄く、満たしたのも配線の後の最適化の段でした。このビットストリームはボードに使えます。まだボードには載せていません。
+
+#### 結果（6回目との比較）
+| | 6回目 | **7回目** |
+| --- | --- | --- |
+| CPUクロック WNS | +0.314 ns | **+0.016 ns** |
+| sys 100 MHz WNS | +0.492 ns | +0.048 ns |
+| WHS | +0.006 ns | +0.016 ns |
+| 配線にかかった時間 | 2時間16分 | **8時間00分** |
+| 開始からビットストリームまで | 2時間59分 | 11時間51分 |
+| LUT / スライス | 115,666 / 95.5 % | 115,670 / 94.9 % |
+
+- **配線の経過**: 配線を2回やっても、どちらも混雑（レベル4）でタイミング未達でした（−0.553 ns、次に −0.398 ns）。最後の配線後最適化が `OOO_FBUF3` と `OOO_BUSY` の4か所を手直しして、+0.016 ns に届きました。
+- **11時間51分について**: Vivado の各コマンドの時間を足すと8時間41分です。残りの約3時間は、Windows 側が止まっていた（スリープなど）のかもしれません。
+- **最悪パス**:
+  - I$ の応答 → `OOO_FBUF3` の `hj` のリセット（+0.016 ns）。46節から続く同じ系統です。
+  - 発行キュー → `OOO_BUSY`（+0.024 ns）。
+- **修正の規模**: LUT は6回目より4個増えただけです。
+
+#### 気をつけたい点
+- 増えたのは LUT 4個なのに、実行時間は約4倍になりました。
+- スライスが95 %に達し、配線の結果は RTL の変更よりも実行ごとのばらつきで大きく変わる状態です。
+- この先 RTL に何かを足すと、そのたびに何時間もかかったり、タイミングを満たさなかったりするおそれがあります。
+
+#### ボードでの次の手順
+1. `build3/gateware` のビットストリーム（md5 `669a9246...`）を書き込み、BIOS とカードからの Linux を確認します。
+2. `stress.sh` を起動し、`LitexSystem/` から見張りを始めます。
+   ```bash
+   ARMED=1 REARM=1 WATCH_S=7200 openocd -f openocd/nexys_jtag_raw.cfg -f scripts/hang_dpc.tcl 2>&1 | tee hang_rec.log
+   ```
+3. 修正が効いていれば、次のようになるはずです。これが揃えばゲート S3 のストレステストになります。
+   - 記録器が一度も凍結しない（`REC FROZEN` の行が出ない）。
+   - `jiffies` が毎秒進む。
+   - `stress.sh` が `=== PASS ===` で終わる。
+4. もし凍結したら、`python3 scripts/rec_decode.py -s hang_rec.log` で一覧を出し、`-d K` で K 番目の記録を詳しく見ます。
+
+記録は BRINGUP 53、Plan/OOC 29.131、STRATEGY 3.4 に英日両方で書き、dev に push しました（Ref/ は含めていません）。ビットストリームとレポートの控えは `build3/gateware/run7/` にあります（git には入れていません）。ボードの準備ができたら、`hang_rec.log` を一緒に読みましょう。
+<!-- /answer -->
+
+## 372. 2026-12-02 17:42:04 JST
+
+```text
+実行完了した。REC FLOZENは出ていない。
+
+●hang_rec.logは以下のとおり。、
+
+<pasted_content id="6b8c">
+taka@ubuntu:/media/psf/Home/Documents/CQ/RISCV/mmRISC/mmRISC-3/LitexSystem$ head -30 hang_rec.log 
+Open On-Chip Debugger 0.12.0+dev-03026-g928f2b374 (2023-08-26-20:51)
+Licensed under GNU GPL v2
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+Info : clock speed 1000 kHz
+Info : JTAG tap: riscv.cpu tap/device found: 0x36d6d001 (mfg: 0x000 (<invalid>), part: 0x6d6d, ver: 0x3)
+Info : starting gdb server for riscv.cpu on 3333
+Info : Listening on port 3333 for gdb connections
+Error: [riscv.cpu] authdata_write is not implemented for this target.
+authdata_write: 
+dtmcs 0x00101071  abits 7
+dmactive set
+sbcs 0x2004050f
+15:36:07  mtime 96.004 s  jiffies 0xffffae36  recorder -
+15:36:08  mtime 97.021 s  jiffies 0xffffae9c  recorder -
+15:36:09  mtime 98.040 s  jiffies 0xffffaf01  recorder -
+15:36:10  mtime 99.055 s  jiffies 0xffffaf67  recorder -
+15:36:11  mtime 100.068 s  jiffies 0xffffafcc  recorder -
+15:36:12  mtime 101.088 s  jiffies 0xffffb032  recorder -
+15:36:13  mtime 102.106 s  jiffies 0xffffb098  recorder -
+15:36:15  mtime 103.125 s  jiffies 0xffffb0fe  recorder -
+15:36:16  mtime 104.145 s  jiffies 0xffffb164  recorder -
+15:36:17  mtime 105.163 s  jiffies 0xffffb1ca  recorder -
+15:36:18  mtime 106.181 s  jiffies 0xffffb230  recorder -
+15:36:19  mtime 107.201 s  jiffies 0xffffb296  recorder -
+15:36:20  mtime 108.219 s  jiffies 0xffffb2fb  recorder -
+15:36:21  mtime 109.237 s  jiffies 0xffffb361  recorder -
+15:36:22  mtime 110.253 s  jiffies 0xffffb3c7  recorder -
+15:36:23  mtime 111.273 s  jiffies 0xffffb42d  recorder -
+15:36:24  mtime 112.293 s  jiffies 0xffffb493  recorder -
+taka@ubuntu:/media/psf/Home/Documents/CQ/RISCV/mmRISC/mmRISC-3/LitexSystem$ tail -30 hang_rec.log 
+17:35:38  mtime 7266.507 s  jiffies 0x1000a9f30  recorder -
+17:35:39  mtime 7267.524 s  jiffies 0x1000a9f96  recorder -
+17:35:40  mtime 7268.542 s  jiffies 0x1000a9ffc  recorder -
+17:35:41  mtime 7269.565 s  jiffies 0x1000aa062  recorder -
+17:35:42  mtime 7270.582 s  jiffies 0x1000aa0c8  recorder -
+17:35:43  mtime 7271.602 s  jiffies 0x1000aa12e  recorder -
+17:35:44  mtime 7272.626 s  jiffies 0x1000aa194  recorder -
+17:35:45  mtime 7273.645 s  jiffies 0x1000aa1fa  recorder -
+17:35:46  mtime 7274.663 s  jiffies 0x1000aa260  recorder -
+17:35:47  mtime 7275.682 s  jiffies 0x1000aa2c6  recorder -
+17:35:48  mtime 7276.701 s  jiffies 0x1000aa32b  recorder -
+17:35:49  mtime 7277.716 s  jiffies 0x1000aa391  recorder -
+17:35:50  mtime 7278.737 s  jiffies 0x1000aa3f7  recorder -
+17:35:51  mtime 7279.752 s  jiffies 0x1000aa45c  recorder -
+17:35:52  mtime 7280.769 s  jiffies 0x1000aa4c2  recorder -
+17:35:53  mtime 7281.786 s  jiffies 0x1000aa528  recorder -
+17:35:54  mtime 7282.802 s  jiffies 0x1000aa58d  recorder -
+17:35:55  mtime 7283.822 s  jiffies 0x1000aa5f4  recorder -
+17:35:56  mtime 7284.843 s  jiffies 0x1000aa65a  recorder -
+17:35:57  mtime 7285.864 s  jiffies 0x1000aa6c0  recorder -
+17:35:58  mtime 7286.883 s  jiffies 0x1000aa726  recorder -
+17:35:59  mtime 7287.900 s  jiffies 0x1000aa78b  recorder -
+17:36:00  mtime 7288.917 s  jiffies 0x1000aa7f1  recorder -
+17:36:01  mtime 7289.935 s  jiffies 0x1000aa857  recorder -
+17:36:02  mtime 7290.952 s  jiffies 0x1000aa8bd  recorder -
+17:36:03  mtime 7291.969 s  jiffies 0x1000aa922  recorder -
+17:36:04  mtime 7292.986 s  jiffies 0x1000aa988  recorder -
+17:36:05  mtime 7294.001 s  jiffies 0x1000aa9ee  recorder -
+17:36:06  mtime 7295.021 s  jiffies 0x1000aaa54  recorder -
+shutdown command invoked
+taka@ubuntu:/media/psf/Home/Documents/CQ/RISCV/mmRISC/mmRISC-3/LitexSystem$
+</pasted_content id="6b8c">
+
+ 
+
+●ボードのstresss.shの結果は以下のとおり。PASS。
+
+<pasted_content id="6b8c">
+# telnetd -l /bin/sh && echo telnetd started                                    
+telnetd started                                                                 
+# mkdir -p /mnt/sd                                                              
+# ls /mnt                                                                       
+sd                                                                              
+# mount -t ext4 /dev/mmcblk0p2 /mnt/sd                                          
+[   54.319170] EXT4-fs (mmcblk0p2): mounted filesystem ca2be9ef-61a4-4400-a5a1-.
+# ls mnt/sd                                                                     
+lost+found  stress.d    usr         var                                         
+# df /mnt/sd                                                                    
+Filesystem           1K-blocks      Used Available Use% Mounted on              
+/dev/mmcblk0p2         4762816   3729624    771048  83% /mnt/sd                 
+#                                                                               
+# rm -rf /mnt/sd/stress.d                                                       
+#                                                                               
+# ls                                                                            
+bin      etc      init     linuxrc  nfs      root     sys      usr              
+dev      home     lib      mnt      proc     sbin     tmp                       
+# STRESS_SD=/mnt/sd/stress.d sh /root/stress.sh 192.168.0.42 120                
+stress: waiting for the random generator to be seeded (crng init done)          
+[  244.878228] random: crng init done                                           
+stress: 120 minutes, log in /root/stress.log (tail -f /root/stress.log to watch)
+stress: 00:14:10 65 OK, 0 NG,  00:14:11 up 14 min,  load average: 3.97, 3.30, 12
+stress: 00:24:12 133 OK, 0 NG,  00:24:13 up 24 min,  load average: 3.81, 3.72, 7
+stress: 00:34:15 198 OK, 0 NG,  00:34:16 up 34 min,  load average: 4.37, 4.00, 3
+stress: 00:44:17 265 OK, 0 NG,  00:44:19 up 44 min,  load average: 4.02, 3.92, 9
+stress: 00:54:20 331 OK, 0 NG,  00:54:23 up 54 min,  load average: 3.88, 3.85, 3
+stress: 01:04:24 399 OK, 0 NG,  01:04:26 up  1:04,  load average: 3.61, 3.71, 32
+stress: 01:14:28 467 OK, 0 NG,  01:14:31 up  1:14,  load average: 3.65, 3.76, 36
+stress: 01:24:33 537 OK, 0 NG,  01:24:37 up  1:24,  load average: 3.68, 3.73, 33
+stress: 01:34:38 603 OK, 0 NG,  01:34:41 up  1:34,  load average: 4.13, 3.92, 34
+stress: 01:44:42 670 OK, 0 NG,  01:44:48 up  1:44,  load average: 3.84, 3.82, 32
+stress: 01:54:49 740 OK, 0 NG,  01:54:54 up  1:54,  load average: 4.12, 3.93, 35
+stress: 02:04:10 801 OK, 0 NG,  02:04:13 up  2:04,  load average: 3.88, 3.99, 32
+                                                                                
+=== stress result (iterations, ok, ng) ===                                      
+mem 268 268 0                                                                   
+net 56 56 0                                                                     
+sd  479 479 0                                                                   
+=== new kernel messages that look like trouble ===                              
+(none)                                                                          
+=== PASS ===                                                                    
+#
+</pasted_content id="6b8c">
+```

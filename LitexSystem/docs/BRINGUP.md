@@ -1792,3 +1792,37 @@ Besides the router's critical warning, which phys_opt cleared, there are synthes
    - `jiffies` moves every second;
    - `stress.sh` ends with `=== PASS ===`.
    That is gate S3's stress test. If it freezes, run `python3 scripts/rec_decode.py -s hang_rec.log` for the list and `-d K` for dump K.
+
+## 54. Gate S3 passed: the 120-minute stress test with no freeze, step 3.4 done (2026-12-02)
+
+**The run** (the author, section 53's bitstream, md5 `669a9246...`):
+- Linux from the card, as in section 41.
+- `STRESS_SD=/mnt/sd/stress.d sh /root/stress.sh 192.168.0.42 120`.
+- `hang_dpc.tcl` watching with `ARMED=1 REARM=1 WATCH_S=7200` from 15:36:07 to 17:36:06 (`hang_rec.log`).
+
+**`stress.sh`: `=== PASS ===`**:
+
+| Worker | Section 49 (fifth run, 34 freezes) | **This run** |
+| --- | --- | --- |
+| mem (64 MB in `/tmp`, written and checked) | 184 / 184 | **268 / 268** |
+| sd (2 MB written to the card and read back) | 314 / 314 | **479 / 479** |
+| net (`Image` by TFTP, md5 checked) | 38 / 40 | **56 / 56** |
+| New kernel messages that look like trouble | none | **none** |
+
+- The random generator was ready at 245 s (`crng init done`), as before.
+- The run took 2 h 04 min of uptime, and the 10-minute lines ran 65 to 70 iterations each.
+- The iterations are 46 % (mem), 53 % (sd) and 47 % (net) more than section 49's, which lost much of its time in the freezes.
+
+**The watch** (checked over the whole log):
+- 7,076 samples, one about every second (1.009 to 1.098 s apart by `mtime`, no gap).
+- **`jiffies` moved at every sample**, 101 to 110 each time. That is 719,902 over 7,199.0 s of `mtime`: 100.0 Hz, `HZ` exactly.
+- **The recorder never froze**: no `REC` line, no snapshot, no halt. So no load or store stood at the ROB's head for 2^16 cycles in two hours. Section 52's run had 87 such stalls in 81 minutes.
+- Section 52's fix is confirmed on the board.
+
+**Gate S3 passed** (STRATEGY 3.4: `-O2` ≥ 7.8, stress test PASS):
+- **CoreMark**: 8.189 CoreMark/MHz under Linux on the board (section 42), measured with section 32's bitstream. Since then the fixes of sections 45 and 52 have not changed the simulation's CoreMark windows (1,212,298 / 1,275,571 cycles), so the core runs CoreMark in the same cycles. It has not been measured again on this bitstream.
+- **The stress test**: PASS above.
+- With this, step 3.4 is done.
+- Step 3.3 (Debian 13 on the second partition, gcc on the board) stays open: CoreMark was built under qemu-user with Debian's gcc instead (section 42).
+
+**The bitstream that passed**: `669a9246...`, kept in `LitexSystem/build3/gateware/run7/` (outside the repository) with its reports.

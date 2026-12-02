@@ -7050,3 +7050,12 @@ Start to bitstream 11 h 51 min (the commands 8 h 41). LUTs 115,670 (+4), slices 
 `rq` → `OOO_BUSY` (+0.024), `OOO_LSU4`'s port 1 destination → an `OOO_FPRF` LUTRAM's write address (+0.053). Bitstream
 md5 `669a9246...`. At 95 % of the slices the run-to-run spread is larger than a small change's effect; further RTL
 additions risk long or failing runs. Next: the board, the 120-minute stress test with `hang_dpc.tcl` (gate S3).
+
+### 29.132 Gate S3 passed: the 120-minute stress test with no freeze (2026-12-02)
+
+`LitexSystem/docs/BRINGUP.md` 54. 29.131's bitstream (`669a9246...`), Linux from the card, `stress.sh` 120 minutes:
+`=== PASS ===`, mem 268/268, sd 479/479, net 56/56 (the fifth run's 184 / 314 / 38 of 40 with 34 freezes), no kernel
+message of trouble. `hang_dpc.tcl` (`ARMED=1 REARM=1`) watched 2 hours: 7,076 samples, `jiffies` moved at every one
+(100.0 Hz), the recorder never froze (29.130's run: 87 freezes in 81 minutes). 29.130's fix confirmed on the board.
+Gate S3 (`-O2` ≥ 7.8, stress test PASS): CoreMark 8.189 (BRINGUP 42, section 32's bitstream; the simulation's windows
+unchanged since), the stress test PASS: passed; step 3.4 done. Step 3.3 (Debian on the card, gcc on the board) open.
