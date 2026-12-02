@@ -15381,3 +15381,49 @@ Will you write the card with these steps and boot Debian? When it is written, te
 
 (the board's console, pasted: busybox tftp of mm3/coremark_onboard.sh; sh coremark_onboard.sh: git clone of CoreMark (551 objects); coremark_o2 built in 202 s, coremark_sflto built in 283 s; md5 b7365cd48fc1044e9f02e66376dded0b coremark_o2, 198a2caef2ede2a617ec95740a641c70 coremark_sflto; ./coremark_o2: Total ticks 14834, Iterations/Sec 404.476203, 6000 iterations, crcfinal 0xa14c, Correct operation validated; ./coremark_sflto: Total ticks 14120, Iterations/Sec 424.929178, 6000 iterations, crcfinal 0xa14c, Correct operation validated)
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+Debian 13 runs on the board, and CoreMark was built with the board's gcc and passed its validation. With this, step 3.3 is done, and every step of STRATEGY's work order is finished. But under Debian CoreMark reads lower, and why is not confirmed yet.
+
+## Why the md5s did not match (not a problem of the board's gcc)
+- The binaries are static, so the C library (glibc) goes inside them.
+- The board's Debian made this time has glibc 2.41-12+**deb13u5**. The older environment on the VM that built the official binaries had **deb13u4**. gcc and binutils are the same versions in both.
+- Built on the VM inside the same Debian as the board's, the md5s are the board's (`b7365cd4…`, `198a2cae…`). The board's gcc makes the same thing as the VM's.
+- The expected values `coremark_onboard.sh` prints are corrected to these md5s. The copy on the TFTP server is still the old one, so to replace it, please `sudo cp` it once more.
+
+## Why CoreMark reads lower (a hypothesis, not checked yet)
+| Build | Debian (built on the board) | Official (BusyBox) |
+| --- | --- | --- |
+| `-O2` | 8.090 | 8.188 |
+| `-O3 ... -flto` | 8.499 | 8.815 |
+
+- **It is not where the code sits.** In the two binaries every CoreMark function has the same address and size, and the data and heap sit at the same places too. Only glibc's own code moved, and in the `-flto` build nothing moved. Yet it reads 3.6 % slower.
+- **The suspect is the clock.**
+  - CoreMark times itself with `clock_gettime(CLOCK_REALTIME)`.
+  - Under Debian chrony keeps that clock on NTP, and closes the offset after boot by changing how fast the clock runs (up to 8.3 %).
+  - The BusyBox environment has no NTP.
+  - Measured while the clock runs fast, the run looks longer, so the value reads lower.
+- **How to check** (5 lines on the board):
+  ```
+  chronyc tracking
+  /etc/init.d/chrony stop
+  cd ~/coremark && ./coremark_o2 && ./coremark_sflto
+  busybox tftp -g -r mm3/coremark_o2_zbsc 192.168.0.42 && chmod 755 coremark_o2_zbsc && ./coremark_o2_zbsc
+  /etc/init.d/chrony start
+  ```
+  If they come back to 8.19 and 8.81 with chrony stopped, the hypothesis holds. If not, the next suspects are Debian's processes and where the pages land in physical memory.
+
+It is written in BRINGUP 60, Plan/OOC 29.138, STRATEGY 3.3 (done) and the README, in English and Japanese, and pushed to dev (Ref/ not included).
+
+Shall the check with chrony stopped be run on the board ("Run the check" or "Not now")?
+<!-- /answer -->
+
+## 380. 2026-12-02 21:01:50 JST
+
+```text
+The results with chrony stopped are below.
+
+(the board's console, pasted, in ~/coremark: ./coremark_o2: Total ticks 14836, Iterations/Sec 404.421677, validated; ./coremark_sflto: Total ticks 13658, Iterations/Sec 439.302973, validated; ./coremark_o2_zbsc: Total ticks 14828, Iterations/Sec 404.639871, validated; all crcfinal 0xa14c)
+```

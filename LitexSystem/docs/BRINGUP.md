@@ -2048,3 +2048,27 @@ Not done yet: nothing is written to the card.
   /etc/init.d/chrony start
   ```
   With chrony stopped, the board-built and the measured binaries should give 8.19 and 8.81 again. If they do not, the next suspects are Debian's own processes and where the pages land in memory.
+
+## 61. CoreMark under Debian with chrony stopped: -O2 stays 1.2 % low, the binary is not the cause (2026-12-02)
+
+The author ran section 60's check: chrony stopped, then the two board-built binaries and the measured `-O2` binary (`coremark_o2_zbsc`, `46b62c2f...`, fetched by TFTP). All three validate (crcfinal 0xa14c).
+
+| Binary, under Debian | chrony running (section 60) | **chrony stopped** | BusyBox root (official, section 58) |
+| --- | --- | --- | --- |
+| board-built `-O2` (`b7365cd4...`) | 8.090 | **8.088** | |
+| measured `-O2` (`46b62c2f...`) | | **8.093** | 8.188 |
+| board-built `-O3 ... -flto` (`198a2cae...`) | 8.499 | **8.786** | 8.815 (measured `2e69b5cc...`) |
+
+**What it says**:
+1. **The glibc difference costs nothing.** Under Debian the board-built `-O2` and the measured `-O2` give the same (8.088 and 8.093; ticks 14,836 and 14,828). The board's gcc makes a CoreMark as fast as the measured one.
+2. **chrony accounts for the `-O3 ... -flto` drop, not for `-O2`'s.**
+   - With chrony stopped, `-O3 ... -flto` went from 8.499 to 8.786, 0.33 % below the official 8.815.
+   - `-O2` did not move (8.090, then 8.088).
+   - The first run, about 10 minutes after boot, was likely timed while chrony was slewing the clock. Section 60's hypothesis holds for that run. `chronyc tracking`'s numbers were not taken, so this is consistent with the data, not proven.
+3. **Under Debian, `-O2` is 1.2 % slower than under the BusyBox root, with the very same binary**, chrony stopped, and on three runs (8.090, 8.088, 8.093).
+   - It is not the code (the same bytes) and not chrony.
+   - The loss is not uniform: 1.2 % for `-O2`, 0.33 % for `-O3 ... -flto`. CPU time taken by other processes would cost every build about the same, so this looks address-dependent instead.
+   - Candidates: where the stack and the heap start, which depend on the environment variables and on how the program is started (a login shell with Debian's environment against BusyBox's `sh` from a script); and where the pages land in physical memory (the binary run from the SD card's ext4 here, from `/tmp` in RAM there).
+   - Not checked. A quick test on the board: `env -i ./coremark_o2_zbsc`, and the same after `cp coremark_o2_zbsc /tmp && cd /tmp`.
+
+**The official figures stay those of section 58** (BusyBox root, a quiet minimal system). Under Debian: 8.09 (`-O2`) and 8.79 (`-O3 ... -flto`) with chrony stopped. Benchmarks under Debian are best run with chrony stopped, or long after boot.

@@ -7116,3 +7116,11 @@ measured `46b62c2f...` / `2e69b5cc...`: glibc 2.41-12+deb13u5 in the board's tre
 same); reproduced byte for byte on the host in the board's tree. CoreMark's code and data at the same addresses in
 both; only glibc's code moved. Scores 8.090 / 8.499 against 8.188 / 8.815: suspected chrony slewing `CLOCK_REALTIME`,
 which CoreMark's POSIX port times with (BusyBox runs no NTP); to be checked with chrony stopped.
+
+### 29.139 CoreMark under Debian with chrony stopped (2026-12-02)
+
+`LitexSystem/docs/BRINGUP.md` 61. chrony stopped: board-built `-O2` 8.088 (8.090 with chrony), the measured `-O2`
+binary 8.093 under Debian (8.188 under BusyBox), board-built `-O3 ... -flto` 8.786 (8.499 with chrony; official
+8.815). glibc's difference costs nothing; chrony explains the `-O3 ... -flto` drop of the first run (likely slewing,
+not proven); `-O2` stays 1.2 % low under Debian with the same binary, `-O3 ... -flto` 0.33 %: not uniform, so likely
+address-dependent (stack / heap start, physical pages), not checked. Official figures stay section 58's.

@@ -6000,3 +6000,7 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 ### 29.138 ステップ3.3完了: ボードでDebian 13、そこでCoreMarkをビルド(2026-12-02)
 
 `LitexSystem/docs/BRINGUP_J.md` 60。カードからDebian 13.8(`mmrisc3`、488 MB + スワップ511 MB、gcc 14.2.0-19、chrony)。`coremark_onboard.sh`がEthernetでCoreMarkをcloneし、ボード上で`-O2`を202秒、`-O3 ... -flto`を283秒でビルド、どちらも検証済み: ステップ3.3完了、STRATEGY 5章のすべてのステップが完了。md5は`b7365cd4...` / `198a2cae...`で、測った`46b62c2f...` / `2e69b5cc...`と違う: ボードのツリーのglibcが2.41-12+deb13u5、測ったものはdeb13u4(gcc、binutilsは同じ)。ボードのツリーを使ってホストでバイト単位で再現。CoreMarkのコードとデータはどちらも同じアドレスで、動いたのはglibcのコードだけ。スコアは8.090 / 8.499で8.188 / 8.815より低い: CoreMarkのPOSIX版が使う`CLOCK_REALTIME`をchronyが調整しているのが疑わしい(BusyBoxはNTPなし)。chronyを止めて確認する。
+
+### 29.139 chronyを止めたDebianでのCoreMark(2026-12-02)
+
+`LitexSystem/docs/BRINGUP_J.md` 61。chrony停止: ボードでビルドした`-O2`は8.088(chronyありで8.090)、測った`-O2`のバイナリはDebianで8.093(BusyBoxで8.188)、ボードでビルドした`-O3 ... -flto`は8.786(chronyありで8.499。公式値8.815)。glibcの違いは損をしていない。chronyは最初の実行の`-O3 ... -flto`の低下を説明する(調整中だった可能性が高いが未証明)。`-O2`は同じバイナリでもDebianで1.2 %低く、`-O3 ... -flto`は0.33 %: 一様でないので、アドレスに依存した効果らしい(スタック / ヒープの開始位置、物理ページ)。未確認。公式値は58節のまま。

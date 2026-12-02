@@ -16448,3 +16448,105 @@ CoreMark 1.0 : 424.929178 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
 root@mmrisc3:~#
 </pasted_content id="6b8c">
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+Debian 13 がボードで動き、ボード上の gcc で CoreMark をビルドして検証も通りました。これでステップ3.3は完了で、STRATEGY の作業順序の手順はすべて終わりました。ただ、Debian 上では CoreMark の値が低く出ていて、その理由はまだ確かめていません。
+
+#### md5 が一致しなかった理由（ボードの gcc の問題ではない）
+- バイナリは静的リンクなので、C ライブラリ（glibc）も中に入ります。
+- 今回作ったボードの Debian の glibc は 2.41-12+**deb13u5** です。公式値のバイナリを作った VM 側の古い環境は **deb13u4** でした。gcc と binutils はどちらも同じ版です。
+- VM 上で、ボードと同じ Debian の中でビルドすると、ボードと同じ md5（`b7365cd4…`、`198a2cae…`）が得られました。ボードの gcc は VM と同じものを作っています。
+- `coremark_onboard.sh` が表示する期待値も、この md5 に直しました。TFTP サーバーに置いてある分は古いままなので、差し替えるなら `sudo cp` をもう一度お願いします。
+
+#### CoreMark の値が低い理由（仮説で、まだ確かめていない）
+| ビルド | Debian（ボードでビルド） | 公式値（BusyBox） |
+| --- | --- | --- |
+| `-O2` | 8.090 | 8.188 |
+| `-O3 ... -flto` | 8.499 | 8.815 |
+
+- **コードの置き場所のせいではありません。** 2つのバイナリで、CoreMark の関数はすべて同じアドレス、同じサイズです。データとヒープの位置も同じです。動いたのは glibc 自身のコードだけで、`-flto` 版では何も動いていません。それでも 3.6 % 遅く出ています。
+- **怪しいのは時計です。**
+  - CoreMark は `clock_gettime(CLOCK_REALTIME)` で時間を測ります。
+  - Debian では chrony がこの時計を NTP に合わせていて、起動後のずれを、時計の進む速さを変えて詰めます（最大 8.3 %）。
+  - BusyBox の環境には NTP がありません。
+  - 時計が速く進んでいる間に測ると、走った時間が長く見えるので、値が低く出ます。
+- **確かめ方**（ボードで5行）:
+  ```
+  chronyc tracking
+  /etc/init.d/chrony stop
+  cd ~/coremark && ./coremark_o2 && ./coremark_sflto
+  busybox tftp -g -r mm3/coremark_o2_zbsc 192.168.0.42 && chmod 755 coremark_o2_zbsc && ./coremark_o2_zbsc
+  /etc/init.d/chrony start
+  ```
+  chrony を止めて 8.19 と 8.81 に戻れば、仮説どおりです。戻らなければ、次は Debian のプロセスや、ページが物理メモリのどこに載るかを疑います。
+
+記録は BRINGUP 60、Plan/OOC 29.138、STRATEGY 3.3（完了）、README に英日両方で書き、dev に push しました（Ref/ は含めていません）。
+
+chrony を止めた確認をボードで走らせますか（「Run the check」か「Not now」）。
+<!-- /answer -->
+
+## 380. 2026-12-02 21:01:50 JST
+
+```text
+chrony停止中の結果を下記に示す。
+
+<pasted_content id="6b8c">
+root@mmrisc3:~/coremark# ./coremark_o2                                                                                        
+2K performance run parameters for coremark.                                                                                   
+CoreMark Size    : 666                                                                                                        
+Total ticks      : 14836                                                                                                      
+Total time (secs): 14.836000                                                                                                  
+Iterations/Sec   : 404.421677                                                                                                 
+Iterations       : 6000                                                                                                       
+Compiler version : GCC14.2.0                                                                                                  
+Compiler flags   : -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond -mabi=lp64d -O2 -fno-pie -no-pie -fno-stack-protector c
+Memory location  : Please put data memory location here                                                                       
+                        (e.g. code in flash, data on heap etc)                                                                
+seedcrc          : 0xe9f5                                                                                                     
+[0]crclist       : 0xe714                                                                                                     
+[0]crcmatrix     : 0x1fd7                                                                                                     
+[0]crcstate      : 0x8e3a                                                                                                     
+[0]crcfinal      : 0xa14c                                                                                                     
+Correct operation validated. See README.md for run and reporting rules.                                                       
+CoreMark 1.0 : 404.421677 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond -mabi=lp64d -O2 -fno-pie -no-pie -fp
+root@mmrisc3:~/coremark# ./coremark_sflto                                                                                     
+2K performance run parameters for coremark.                                                                                   
+CoreMark Size    : 666                                                                                                        
+Total ticks      : 13658                                                                                                      
+Total time (secs): 13.658000                                                                                                  
+Iterations/Sec   : 439.302973                                                                                                 
+Iterations       : 6000                                                                                                       
+Compiler version : GCC14.2.0                                                                                                  
+Compiler flags   : -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond -mabi=lp64d -O3 -funroll-all-loops -finline-functions c
+Memory location  : Please put data memory location here                                                                       
+                        (e.g. code in flash, data on heap etc)                                                                
+seedcrc          : 0xe9f5                                                                                                     
+[0]crclist       : 0xe714                                                                                                     
+[0]crcmatrix     : 0x1fd7                                                                                                     
+[0]crcstate      : 0x8e3a                                                                                                     
+[0]crcfinal      : 0xa14c                                                                                                     
+Correct operation validated. See README.md for run and reporting rules.                                                       
+CoreMark 1.0 : 439.302973 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond -mabi=lp64d -O3 -funroll-all-loops p
+root@mmrisc3:~/coremark# ./coremark_o2_zbsc                                                                                   
+2K performance run parameters for coremark.                                                                                   
+CoreMark Size    : 666                                                                                                        
+Total ticks      : 14828                                                                                                      
+Total time (secs): 14.828000                                                                                                  
+Iterations/Sec   : 404.639871                                                                                                 
+Iterations       : 6000                                                                                                       
+Compiler version : GCC14.2.0                                                                                                  
+Compiler flags   : -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond -mabi=lp64d -O2 -fno-pie -no-pie -fno-stack-protector c
+Memory location  : Please put data memory location here                                                                       
+                        (e.g. code in flash, data on heap etc)                                                                
+seedcrc          : 0xe9f5                                                                                                     
+[0]crclist       : 0xe714                                                                                                     
+[0]crcmatrix     : 0x1fd7                                                                                                     
+[0]crcstate      : 0x8e3a                                                                                                     
+[0]crcfinal      : 0xa14c                                                                                                     
+Correct operation validated. See README.md for run and reporting rules.                                                       
+CoreMark 1.0 : 404.639871 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond -mabi=lp64d -O2 -fno-pie -no-pie -fp
+root@mmrisc3:~/coremark#
+</pasted_content id="6b8c">
+```
