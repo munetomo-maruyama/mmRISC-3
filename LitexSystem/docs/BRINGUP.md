@@ -2340,3 +2340,5 @@ Section 56's `dhrystone_o2` and `dhrystone_o3` (Dhrystone 2.2 of riscv-tests, gc
 - **The runs are steady**: `-O2` varies by 0.02 %, `-O3` by 0.14 %. Dhrystone's few kilobytes do not depend on where its pages land, as CoreMark's `-O2` seemed to (section 67).
 - **The gain is larger than CoreMark's** (+2.4 % and +3.3 % fresh, section 67). Dhrystone stores record fields and reads them back soon after, so many of its loads come right after stores. With the boot-filled table, such loads, and every load aliasing a set bit, waited for every older store's data.
 - `-O3` gains 28.7 % over `-O2`, mostly from inlining within each file, which Dhrystone's rules allow (section 57: 26 %).
+
+**The official Dhrystone** (the author, 2026-12-04, as for CoreMark: the best board run of each build): **3.953 DMIPS/MHz** at `-O2` (347,264 per second) and **5.087 DMIPS/MHz** at `-O3` (446,892 per second). `README.md` gives them beside mmRISC-2's 1.501 / 1.545.

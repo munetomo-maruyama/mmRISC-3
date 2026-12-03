@@ -31,7 +31,7 @@
    **The official CoreMark (2026-12-04, BRINGUP 67)**: **8.409** (`-O2`) and **9.126** (`-O3` + optimization), the best board runs of
    the eighth bitstream, which sweeps the load wait table clean (BRINGUP 66: the table had kept every program's loads, the boot's
    too) and has no stall recorder: 115,819 LUTs, 95.2 % of the slices, CPU clock +0.624 ns; the same under Debian after gcc.
-   Dhrystone on it: 3.953 (`-O2`) and 5.087 (`-O3`) DMIPS/MHz (BRINGUP 68).
+   The official Dhrystone on it (the best board runs): 3.953 (`-O2`) and 5.087 (`-O3`) DMIPS/MHz (BRINGUP 68).
 
 ---
 

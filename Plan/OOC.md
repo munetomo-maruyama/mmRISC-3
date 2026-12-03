@@ -7191,3 +7191,5 @@ the best run of each): 8.409 (`-O2`, 420.462509 iterations/s) and 9.126 (`-O3` +
 driven from this VM: 347,201 to 347,264 per second (**3.953 DMIPS/MHz** best, 0.02 % spread) and 446,256 to 446,892
 (**5.087**, 0.14 %); every checked value correct. Against the seventh run (BRINGUP 57: 3.744 / 4.705) +5.6 % / +8.1 %,
 more than CoreMark's gain: Dhrystone's loads follow its stores closely, and the boot-filled wait table held them back.
+The author made these the official Dhrystone figures (2026-12-04, the best board run of each, as for CoreMark):
+**3.953 DMIPS/MHz** (`-O2`) and **5.087** (`-O3`); `README.md` gives them beside mmRISC-2's 1.501 / 1.545.

@@ -15940,3 +15940,30 @@ The Dhrystone run on the board is in progress (about 5 minutes).
 ```text
 Can the display of the terminal you are running be shown in the pane or a tab on the right side of this window? I want to watch it.
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+Dhrystone measures **3.953** DMIPS/MHz at `-O2` and **5.087** at `-O3` (the best of five runs each). Recorded and pushed to dev (9a06df7, Ref/ not included).
+
+| Build | Five runs (per second) | DMIPS/MHz (best) | Seventh bitstream (section 57) | Gain |
+| --- | --- | --- | --- | --- |
+| `-O2` | 347,201 to 347,264 | **3.953** | 3.744 | +5.6 % |
+| `-O3` | 446,256 to 446,892 | **5.087** | 4.705 | +8.1 % |
+
+- **Conditions**: the eighth bitstream, BusyBox booted over TFTP. 1 DMIPS is 1,757 per second, the clock 50 MHz.
+- **The results are correct**: all 210 values with a fixed expectation match.
+  - `Ptr_Comp` is an address and may differ.
+  - One line had a kernel message (`random: crng init done`) printed into it, not a wrong value.
+- **Small spread**: 0.02 % at `-O2`, 0.14 % at `-O3`. Unlike CoreMark's `-O2` (up to 1.5 %), nearly the same value every time.
+- **Why the gain is larger than CoreMark's**: Dhrystone writes structure fields and reads them back soon after, so many of its loads come right after stores. The boot-filled wait table made those loads wait needlessly, I think.
+- **Where it is recorded**: BRINGUP 68, Plan/OOC 29.146, README's paragraph on the board's state (English and Japanese), STRATEGY's summary.
+
+The [board console] tab still shows the log. To stop it, press Ctrl-C in that tab. The board is stopped at `litex>`.
+<!-- /answer -->
+
+## 393. 2026-12-04 01:56:18 JST
+
+```text
+Record Dhrystone as an official figure too.
+```
