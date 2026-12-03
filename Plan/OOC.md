@@ -7201,3 +7201,5 @@ SPI-over-JTAG bridge, optionally the flash dumped first. The flash held Digilent
 `~/mmlitex_build/flash_backup_20261204.bin`); the eighth bitstream (`67c3f703...`) written and verified in 22 min (the dump 7 min);
 the FPGA's reset loaded it from the flash, the BIOS autobooted Debian. CoreMark from the flash-loaded design: 8.357 /
 **9.131** (`-O3 ... -flto` above the official 9.126; the author's call).
+The author made 9.131 (456.551514 iterations/s) the official `-O3` (+ optimization) figure (2026-12-04): the official
+CoreMark is now **8.409** (`-O2`) and **9.131**.

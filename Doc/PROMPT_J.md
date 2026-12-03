@@ -17292,5 +17292,36 @@ FPGAボードのQSPI ROM s25fl256xxxxxx0にビットストリームを書き込�
 <!-- answer -->
 **Claude Codeの回答**
 
-The old image was 11.19 MB and matches none of the 15 bitstreams here (probably one made on the Windows side or Digilent's sample). The full 16 MB backup is kept, so it can be written back. Waiting for the write to finish.
+QSPI フラッシュ（S25FL256S）に8回目のビットストリームを書き込み、読み返して一致することを確かめました。書き込み後のリセットでは、ボードがフラッシュから読み込んで mmRISC-3 が起動しました。電源を切って入れ直す確認はまだで、その起動確認はお願いします。
+
+**手順と結果**
+- **新しいスクリプト**：`LitexSystem/scripts/flash_nexys_video.sh [ビットストリーム] [バックアップ先]`
+  - openFPGALoader でフラッシュを消去し、書き込み、読み返して確かめます。
+  - 2つ目の引数を付けると、書く前にフラッシュの先頭 16 MB をそのファイルに吸い出します。
+- **元の中身は Digilent の出荷時デモでした**
+  - 吸い出し後のリセットで、UART に「Nexys Video demo application」と出ました。
+  - バックアップは `~/mmlitex_build/flash_backup_20261204.bin`（リポジトリの外）です。`flash_nexys_video.sh` にこのファイルを渡せば元に戻せます。
+- **かかった時間**：全体で約 29 分です（吸い出し 7 分、消去・書き込み・読み返し 22 分）。様子は [flash write](#terminal/c3) タブで見られます。
+- **フラッシュから起動した**：リセット後、FPGA がフラッシュを読み、BIOS がカードの Debian を自動で起動しました。
+- **8回目の設計であることの確認**：BIOS の表示はどちらの設計も 11月29日 ビルドで区別できないため、CoreMark で確かめました。
+  - `-O2` 8.357、`-O3 ... -flto` **9.131** で、8回目の値です。
+  - ビットストリームには手を加えていません。`build3` が最初から 4ビット幅（SPI_BUSWIDTH 4）で作っていたので、そのまま書けました。
+
+**これからの電源投入**
+- 電源を入れると数秒で DONE の LED が点き、BIOS が起動します。カウントダウンのあと、SD カードの Debian が起動します。
+- `litex>` に留まりたいときは、「Press Q or ESC」で Q を押してください。
+- 別のビットストリームを試すときは、今までどおり `program_nexys_video.sh` で JTAG から入れれば、フラッシュは書き換わりません。
+- **お願い**：一度電源を切って入れ直し、mmRISC-3 の BIOS が出るか確かめてください。
+  - 出ない場合は、モードジャンパ JP4 が QSPI になっているかを見てください。
+  - ただし、書き込み後のリセットではフラッシュから起動できたので、JP4 は QSPI になっているはずです。
+
+記録は BRINGUP 69、Plan/OOC 29.147、LitexSystem/README のスクリプト表（英日）に書き、dev に push しました（7f357ad、Ref/ は含めていません）。
+
+今回の `-O3 ... -flto` の 9.131 は、公式値 9.126 を上回りました。新しい公式値にしますか（「Make it official」か「Keep 9.126」）。
 <!-- /answer -->
+
+## 395. 2026-12-04 02:39:23 JST
+
+```text
+Make it official
+```

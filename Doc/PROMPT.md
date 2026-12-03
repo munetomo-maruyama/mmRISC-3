@@ -15994,3 +15994,40 @@ BRINGUP 68, Plan/OOC 29.146 and STRATEGY's summary also say they are official.
 ```text
 I want to write the bitstream to the FPGA board's QSPI ROM s25fl256xxxxxx0 so that it runs at power-on.
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The eighth bitstream is written to the QSPI flash (S25FL256S) and verified by reading it back. On the reset after the write, the board loaded it from the flash and mmRISC-3 started. Switching the power off and on is not checked yet; please check that start.
+
+**Steps and results**
+- **A new script**: `LitexSystem/scripts/flash_nexys_video.sh [bitstream] [backup file]`
+  - openFPGALoader erases the flash, writes it and reads it back to check.
+  - With a second argument it dumps the flash's first 16 MB into that file before writing.
+- **The old content was Digilent's factory demo**
+  - On the reset after the dump, the UART printed "Nexys Video demo application".
+  - The backup is `~/mmlitex_build/flash_backup_20261204.bin` (outside the repository). Giving this file to `flash_nexys_video.sh` puts it back.
+- **Time**: about 29 minutes in all (the dump 7, the erase, write and read-back 22). It can be watched in the [flash write] tab.
+- **It started from the flash**: after the reset the FPGA read the flash, and the BIOS booted the card's Debian by itself.
+- **Checking it is the eighth design**: the BIOS banner cannot tell the two designs apart (both built Nov 29), so CoreMark checked it.
+  - `-O2` 8.357, `-O3 ... -flto` **9.131**: the eighth's figures.
+  - The bitstream was not changed. `build3` already makes it 4 bits wide (SPI_BUSWIDTH 4), so it could be written as it is.
+
+**Power-on from now**
+- At power-on the DONE LED lights within seconds and the BIOS starts. After its countdown, the SD card's Debian boots.
+- To stay at `litex>`, press Q at "Press Q or ESC".
+- To try another bitstream, load it over JTAG with `program_nexys_video.sh` as before; the flash is not rewritten.
+- **Please**: switch the power off and on once and check that mmRISC-3's BIOS shows.
+  - If it does not, check that the mode jumper JP4 is on QSPI.
+  - The reset after the write did start from the flash, though, so JP4 should be on QSPI.
+
+It is written in BRINGUP 69, Plan/OOC 29.147 and LitexSystem/README's script table (English and Japanese), and pushed to dev (7f357ad, Ref/ not included).
+
+This run's `-O3 ... -flto` 9.131 is above the official 9.126. Make it the new official figure ("Make it official" or "Keep 9.126")?
+<!-- /answer -->
+
+## 395. 2026-12-04 02:39:23 JST
+
+```text
+Make it official
+```

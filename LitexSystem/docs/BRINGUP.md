@@ -2362,4 +2362,4 @@ The author wants the board to run mmRISC-3 at power-on, from the Quad-SPI flash 
 
 **At power-on now**: the FPGA loads mmRISC-3's eighth bitstream from the flash (DONE LED), the BIOS starts on J13's UART, and after its countdown boots the SD card (Debian 13 on the present card). Press Q at "Press Q or ESC" to stay at `litex>` (then `eth_dhcp` + `netboot mm3linux.json` for BusyBox). Not tried by switching the power off and on here; the FPGA's reset after the write goes through the same configuration from the flash. `program_nexys_video.sh` still loads another bitstream over JTAG for a trial, leaving the flash as it is.
 
-**CoreMark**: this run's `-O3 ... -flto` 9.131 is above the official 9.126 of section 67, the best of the author's rule so far. Whether it becomes the official figure is the author's call.
+**CoreMark**: this run's `-O3 ... -flto` 9.131 (456.551514 iterations/s) is above section 67's 9.126. By the author's rule (the best board run) **it is the official `-O3` (+ optimization) figure from now on** (the author, 2026-12-04): **8.409** (`-O2`, section 67) and **9.131**. `README.md` gives them.
