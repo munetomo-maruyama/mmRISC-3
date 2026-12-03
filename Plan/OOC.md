@@ -7203,3 +7203,5 @@ the FPGA's reset loaded it from the flash, the BIOS autobooted Debian. CoreMark 
 **9.131** (`-O3 ... -flto` above the official 9.126; the author's call).
 The author made 9.131 (456.551514 iterations/s) the official `-O3` (+ optimization) figure (2026-12-04): the official
 CoreMark is now **8.409** (`-O2`) and **9.131**.
+The author's power cycle (2026-12-04): mmRISC-3's BIOS from the flash, then Debian 13 from the card (`uarch
+mmrisc,mmrisc-3`): the board starts mmRISC-3 at power-on.

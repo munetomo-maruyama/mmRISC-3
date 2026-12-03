@@ -6038,3 +6038,4 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 
 `LitexSystem/docs/BRINGUP_J.md` 69。`scripts/flash_nexys_video.sh`(新規): openFPGALoaderの`-f --verify`(SPI-over-JTAGのブリッジ経由)、先にフラッシュを吸い出すこともできる。フラッシュにはDigilentの出荷時のデモ(11.2 MBのイメージ、`~/mmlitex_build/flash_backup_20261204.bin`に保存)。8回目のビットストリーム(`67c3f703...`)を22分で書いて読み返し一致(吸い出しは7分)。FPGAのリセットでフラッシュから読み、BIOSがDebianを自動起動。フラッシュから読んだ設計のCoreMark: 8.357 / **9.131**(`-O3 ... -flto`は公式値9.126を上回る。作者が決める)。
 作者が9.131(456.551514回/秒)を`-O3`(+ 最適化)の公式値とした(2026-12-04): CoreMarkの公式値は**8.409**(`-O2`)と**9.131**。
+作者の電源の入れ直し(2026-12-04): フラッシュからmmRISC-3のBIOS、続いてカードのDebian 13(`uarch mmrisc,mmrisc-3`): ボードは電源投入でmmRISC-3を起動する。

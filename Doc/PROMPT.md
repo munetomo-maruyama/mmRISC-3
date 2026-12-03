@@ -16031,3 +16031,33 @@ This run's `-O3 ... -flto` 9.131 is above the official 9.126. Make it the new of
 ```text
 Make it official
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The official `-O3` (sflto) figure is now **9.131**; `-O2` stays 8.409. Pushed to dev (8d94d50, Ref/ not included).
+
+**This core's official figures**
+
+| Build | CoreMark/MHz | The run |
+| --- | --- | --- |
+| `-O2` | **8.409** | 420.462509 iterations/s (section 67, the best of the author's five) |
+| `-O3 ... -flto` | **9.131** | 456.551514 iterations/s (section 69, the eighth bitstream loaded from the flash) |
+
+Dhrystone's official figures (3.953 / 5.087 DMIPS/MHz) are unchanged.
+
+**What was changed**
+- README (English and Japanese): the table's value and note (the author's five runs 9.106 to 9.126 kept), the paragraph on the board's state
+- STRATEGY's summary (English and Japanese)
+- BRINGUP 69 and Plan/OOC 29.147: that it is now official
+
+Whether mmRISC-3's BIOS shows after switching the power off and on is not checked yet. Tell me the result when you try it.
+<!-- /answer -->
+
+## 396. 2026-12-04 02:43:30 JST
+
+```text
+After switching the power off and on, mmRISC-3's BIOS started. The SD card's Debian also booted.
+
+(the console: Debian GNU/Linux 13 mmrisc3 ttyLXU0, root login, Linux mmrisc3 7.2.0-rc2-g4929f78c004e-dirty, cat /proc/cpuinfo: isa rv64imafdc_zicboz_zicntr_zicond_zicsr_zifencei_zihintntl_zihi..., mmu sv39, uarch mmrisc,mmrisc-3)
+```

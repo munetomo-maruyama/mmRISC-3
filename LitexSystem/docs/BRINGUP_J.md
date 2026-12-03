@@ -1936,6 +1936,6 @@ cd /tmp && busybox tftp -g -r perf 192.168.0.42 && chmod 755 perf    # BusyBox�
 4. **フラッシュから起動する**: openFPGALoaderのリセットでFPGAがフラッシュを読み、BIOSが起動し、止めなかったのでカードのDebianを自分で起動しました(自動起動)。Debianから`reboot`でBIOSに戻りました。
 5. **8回目の設計である**(`coremark_board_flash8.log`、`BOOT=net`): `-O2`は**8.357**(417.856回/秒)、`-O3 ... -flto`は**9.131**(456.552)。7回目なら約8.2と8.8です。BIOSの表示では区別できません: どちらの設計も11月29日にビルドしたBIOSを持っています。
 
-**これからの電源投入**: FPGAはフラッシュからmmRISC-3の8回目のビットストリームを読み(DONEのLED)、J13のUARTでBIOSが起動し、カウントダウンのあとSDカード(今のカードではDebian 13)を起動します。`litex>`に留まるには「Press Q or ESC」でQを押します(そのあと`eth_dhcp` + `netboot mm3linux.json`でBusyBox)。ここでは電源を切って入れる試しはしていません。書き込み後のFPGAのリセットは、フラッシュからの同じコンフィグを通っています。別のビットストリームを試すときは、今までどおり`program_nexys_video.sh`でJTAGから入れれば、フラッシュはそのままです。
+**これからの電源投入**: FPGAはフラッシュからmmRISC-3の8回目のビットストリームを読み(DONEのLED)、J13のUARTでBIOSが起動し、カウントダウンのあとSDカード(今のカードではDebian 13)を起動します。`litex>`に留まるには「Press Q or ESC」でQを押します(そのあと`eth_dhcp` + `netboot mm3linux.json`でBusyBox)。**作者が電源の入れ直しで確認**(2026-12-04): 電源を切って入れると、ボードはフラッシュからmmRISC-3のBIOSを起動し、BIOSがカードのDebian 13を起動しました(`Debian GNU/Linux 13 mmrisc3 ttyLXU0`、rootでログイン、`/proc/cpuinfo`は`uarch mmrisc,mmrisc-3`、`mmu sv39`、`isa rv64imafdc_zicboz_zicntr_zicond_...`)。別のビットストリームを試すときは、今までどおり`program_nexys_video.sh`でJTAGから入れれば、フラッシュはそのままです。
 
 **CoreMark**: 今回の`-O3 ... -flto`の9.131(456.551514回/秒)は、67節の9.126を上回りました。作者の決めた方法(ボードでの最高値)により、**これを今後の`-O3`(+ 最適化)の公式値とします**(作者、2026-12-04): **8.409**(`-O2`、67節)と**9.131**。`README_J.md`に載せています。

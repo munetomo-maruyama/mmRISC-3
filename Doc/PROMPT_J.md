@@ -17325,3 +17325,57 @@ QSPI フラッシュ（S25FL256S）に8回目のビットストリームを書�
 ```text
 Make it official
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+`-O3`（sflto）の公式値を **9.131** にしました。`-O2` は 8.409 のままです。dev に push 済みです（8d94d50、Ref/ は含めていません）。
+
+**このコアの公式値**
+
+| ビルド | CoreMark/MHz | 測った実行 |
+| --- | --- | --- |
+| `-O2` | **8.409** | 420.462509 回/秒（67節、作者の5回の最高） |
+| `-O3 ... -flto` | **9.131** | 456.551514 回/秒（69節、フラッシュから読んだ8回目のビットストリーム） |
+
+Dhrystone の公式値（3.953 / 5.087 DMIPS/MHz）は変わりません。
+
+**書き換えた場所**
+- README（英日）：表の値と、注記（作者の5回 9.106〜9.126 も残しました）、ボードの状況の段落
+- STRATEGY の現状まとめ（英日）
+- BRINGUP 69 と Plan/OOC 29.147：公式値にしたことを追記
+
+電源を切って入れ直したときに mmRISC-3 の BIOS が出るかは、まだ確かめていません。試したら、結果を教えてください。
+<!-- /answer -->
+
+## 396. 2026-12-04 02:43:30 JST
+
+```text
+電源を入れ直したらmmRISC-3のBIOSが起動した。SDCARDのDebianも起動した。
+
+<pasted_content id="6b8c">
+Debian GNU/Linux 13 mmrisc3 ttyLXU0                                             
+                                                                                
+mmrisc3 login: root                                                             
+Linux mmrisc3 7.2.0-rc2-g4929f78c004e-dirty #1 SMP PREEMPT Sun Oct  4 23:10:42 4
+                                                                                
+The programs included with the Debian GNU/Linux system are free software;       
+the exact distribution terms for each program are described in the              
+individual files in /usr/share/doc/*/copyright.                                 
+                                                                                
+Debian GNU/Linux comes with ABSOLUTELY NO WARRANTY, to the extent               
+permitted by applicable law.                                                    
+root@mmrisc3:~# cat /proc/cpuinfo                                               
+processor       : 0                                                             
+hart            : 0                                                             
+isa             : rv64imafdc_zicboz_zicntr_zicond_zicsr_zifencei_zihintntl_zihic
+mmu             : sv39                                                          
+uarch           : mmrisc,mmrisc-3                                               
+mvendorid       : 0x0                                                           
+marchid         : 0x0                                                           
+mimpid          : 0x0                                                           
+hart isa        : rv64imafdc_zicboz_zicntr_zicond_zicsr_zifencei_zihintntl_zihic
+                                                                                
+root@mmrisc3:~#
+</pasted_content id="6b8c">
+```
