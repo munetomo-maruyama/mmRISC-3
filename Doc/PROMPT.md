@@ -15745,3 +15745,140 @@ Shall I put a fix that clears this table now and then into the RTL and verify it
 ```text
 How about removing the recorder logic added to debug the earlier deadlock, and adding the table-clearing logic instead?
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The table clearing is in, and the recorder is off the board. The full regression passed throughout and is pushed to dev (20b2a48, Ref/ not included). Not yet checked on the board: the eighth Vivado run is needed.
+
+**What changed**
+- **The table clearing** (`OOO_CORE`'s parameter `WT_SWEEP`, default 10)
+  - In a cycle with no write to the table, 0 is written to one entry every 1,024 cycles. The whole table goes round in 5.2 ms.
+  - The added logic is about 20 LUTs.
+- **The recorder off** (`CPU_TOP`'s parameter `REC`, default 0)
+  - The 332 LUTs, 743 flip-flops and 1 block RAM the recorder used in the seventh placement come back to the board.
+  - The recorder's registers 0x70 to 0x76 read 0, and `hang_dpc.tcl` shows "no recorder".
+  - The code stays, so one parameter brings it back.
+
+**Simulation starting from a full table (checked in addition)**
+
+| | `-O2` (timed window) | `-O3 ... -flto` |
+| --- | --- | --- |
+| Empty table, swept | 1,210,515 | 1,190,740 |
+| Full table, swept | 1,216,147 (+0.32 %) | 1,197,442 (+0.56 %) |
+| Full table, not swept | 1,253,579 (+3.4 %) | 1,230,652 (+3.4 %) |
+
+- The loss left with the sweep is during the first round (262,144 cycles).
+- CoreMark on the board runs about 700 M cycles (14 s), so this loss does not show in the figure.
+
+**The regression**
+- All PASS:
+  - run_core: 14 sets, 3,277 runs, 0 failures
+  - Linux boot, SIM/TOP, L2, BIOS
+  - stress tests: vm / m / walk and REC_TH=8
+- OpenOCD tests: 64/64 on both tops with the recorder, 51/51 with `REC=0`.
+- Every state at zero against HEAD: 2 sets identical, the other 5 differ only in cycle counts, every test PASS.
+- Lint unchanged.
+
+**The eighth Vivado run**
+- `build3` reads the RTL by path and takes `REC`'s default, so it can run as it is without regenerating.
+- When it is done, I will write the bitstream again and measure CoreMark right away. Then I will run Debian and gcc and check that the figure does not drop.
+
+It is written in BRINGUP 66 and Plan/OOC 29.144 (English and Japanese), and STRATEGY 3.3.
+
+Will you do the eighth Vivado run with `build3` as it is ("Run Vivado" or "Not yet")?
+<!-- /answer -->
+
+## 388. 2026-12-04 00:32:22 JST
+
+```text
+Vivado synthesis is done.
+```
+
+<!-- answer -->
+**Claude Code's answer**
+
+I am waiting for the Linux boot simulation to finish (about 50 more minutes). The board measurements and the drafts of the records are done.
+<!-- /answer -->
+
+## 389. 2026-12-04 00:59:48 JST
+
+```text
+I'm waiting. Meanwhile, I want to measure CoreMark on the board myself too. Please show me how.
+```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The board is at the BIOS (`litex>`) with the eighth bitstream. During the simulation I do not use the board's serial port, so measure freely.
+
+**Careful: do not switch the power off**
+- The eighth bitstream was written over JTAG and is lost when the power goes off. Powered on again, the old one in the flash is loaded.
+- If the power went off, or you are not sure which one runs, write it again first.
+
+```bash
+./LitexSystem/scripts/program_nexys_video.sh LitexSystem/build3/gateware/digilent_nexys_video.bit
+```
+
+- When it is written, press Q when minicom shows "Press Q or ESC". Otherwise the card's Debian boots by itself.
+
+**1. Open the console**
+
+```bash
+minicom -D /dev/ttyUSB0 -b 115200
+```
+
+Press Enter; when `litex>` shows, it is ready.
+
+**2a. Measure under BusyBox (the conditions of the official figures)**
+
+At `litex>`:
+
+```
+eth_dhcp
+netboot mm3linux.json
+```
+
+At the shell (`#`):
+
+```
+cd /tmp
+tftp -g -r mm3/coremark_o2_zbsc -l coremark_o2_zbsc 192.168.0.42
+tftp -g -r mm3/coremark_sflto_zbsc -l coremark_sflto_zbsc 192.168.0.42
+chmod 755 coremark_*
+./coremark_o2_zbsc
+./coremark_sflto_zbsc
+```
+
+- Each takes 15 to 20 s.
+- `Iterations/Sec` divided by 50 is CoreMark/MHz.
+- I measured 419.874 (8.397) at `-O2` and 456.170 (9.123) at `-O3 ... -flto`.
+- Once a run read about 1 % low (415.6). Run them a few times.
+
+**2b. Measure under Debian (from the card)**
+
+At `litex>` type `sdcardboot`, and at `login:` enter `root` (no password).
+
+```
+cd ~/coremark
+./coremark_o2
+./coremark_sflto
+```
+
+- These two were built a little while ago by my script with the board's gcc. I measured 8.389 and 8.923.
+- To measure the same binaries as the official figures, fetch them as in 2a with `busybox tftp` in place of `tftp`. I measured 8.382 and 9.052.
+
+**3. When done**
+- Type `reboot` and press Q at "Press Q or ESC" to return to `litex>`.
+- Close minicom with Ctrl-A X. My scripts use the same port, so they collide if it stays open.
+- Paste the results and I will add them to the record (BRINGUP 67).
+<!-- /answer -->
+
+## 390. 2026-12-04 01:32:57 JST
+
+```text
+Here are the results of five runs each in both. As this core's official CoreMark figures, I will list the highest value run for each of -O2 and -O3 (sflto). Please record the results below.
+I closed minicom.
+
+(the results: BusyBox coremark_o2_zbsc 420.197493, 420.374133, 417.681866, 420.462509, 414.364641; coremark_sflto_zbsc 455.304295, 456.308465, 455.615461, 455.823141, 456.204380; Debian coremark_o2 412.796698, 419.521745, 420.226923, 419.815281, 418.731244; coremark_sflto 455.097087, 446.993966, 455.857772, 450.518096, 455.028060)
+```

@@ -17015,5 +17015,170 @@ Iterations/Sec   : 404.858300
 <!-- answer -->
 **Claude Codeの回答**
 
-満杯の表から始める確認用シミュレーション（`WT_SWEEP=10`）がまだ終わっていません。ドキュメント（BRINGUP 66 と Plan/OOC 29.144 の英日両方）と PROMPT.md は下書きまで済んでいます。結果が出たら数値を入れて、コミットと push をします。
+テーブルのクリアを入れ、ボードから記録器を外しました。全体の回帰テストはすべて PASS で、dev に push 済みです（20b2a48、Ref/ は含めていません）。ボードでの確認はまだで、8回目の Vivado 実行が必要です。
+
+**変更点**
+- **テーブルのクリア**（`OOO_CORE` のパラメータ `WT_SWEEP`、既定値 10）
+  - テーブルへの書き込みがないサイクルに、1,024 サイクルごと1エントリずつ 0 を書きます。表全体は 5.2 ms で一巡します。
+  - 追加の論理は約 20 LUT です。
+- **記録器を外す**（`CPU_TOP` のパラメータ `REC`、既定値 0）
+  - 7回目の配置で記録器が使っていた 332 LUT、743 フリップフロップ、ブロック RAM 1個がボードに戻ります。
+  - 記録器のレジスタ 0x70〜0x76 は 0 を返し、`hang_dpc.tcl` は「記録器なし」と表示します。
+  - コードは残したので、パラメータ1つで戻せます。
+
+**満杯の表から始めた場合のシミュレーション（追加で確認）**
+
+| | `-O2`（計測区間） | `-O3 ... -flto` |
+| --- | --- | --- |
+| 空の表、掃除あり | 1,210,515 | 1,190,740 |
+| 満杯の表、掃除あり | 1,216,147（+0.32 %） | 1,197,442（+0.56 %） |
+| 満杯の表、掃除なし | 1,253,579（+3.4 %） | 1,230,652（+3.4 %） |
+
+- 掃除ありでも残る損は、最初の一巡（26万サイクル）の間のものです。
+- ボードの CoreMark は約7億サイクル（14秒）走るので、この損は数値に出ません。
+
+**回帰テストの結果**
+- 次はすべて PASS でした。
+  - run_core：14 セット、3,277 本、失敗 0
+  - Linux の起動、SIM/TOP、L2、BIOS
+  - ストレステスト：vm / m / walk と REC_TH=8
+- OpenOCD のテストは、記録器ありで両方のトップとも 64/64、`REC=0` で 51/51 でした。
+- 全状態ゼロで HEAD と比べました。2セットは完全に同じで、残り5セットはサイクル数だけが違い、どのテストも PASS です。
+- lint の結果は変わりません。
+
+**8回目の Vivado 実行**
+- `build3` は RTL をパスで読み、`REC` も既定値のまま使うので、作り直さずにそのまま実行できます。
+- 終わったら、私がビットストリームを書き直してすぐ CoreMark を測ります。そのあと Debian と gcc を動かし、値が下がらないことを確かめます。
+
+記録は BRINGUP 66 と Plan/OOC 29.144（英日両方）、STRATEGY 3.3 に書きました。
+
+8回目の Vivado 実行を、`build3` のままで行っていただけますか（「Run Vivado」か「Not yet」）。
+<!-- /answer -->
+
+## 388. 2026-12-04 00:32:22 JST
+
+```text
+Vivado合成完了した。
+```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+Linux 起動シミュレーションが終わるのを待っています（あと 50 分ほど）。ボードでの測定と記録の下書きは済んでいます。
+<!-- /answer -->
+
+## 389. 2026-12-04 00:59:48 JST
+
+```text
+待ってます。この間、私もボードでCoremarkを測定したい。方法を指南して。
+```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+ボードは今、8回目のビットストリームで BIOS（`litex>`）に止まっています。シミュレーションの間、私はボードのシリアルポートを使わないので、自由に測ってください。
+
+**注意：電源は切らないでください**
+- 8回目のビットストリームは JTAG で書いたもので、電源を切ると消えます。電源を入れ直すと、フラッシュにある古い版が読み込まれます。
+- 電源を切ってしまった場合や、どの版か分からない場合は、まず書き直してください。
+
+```bash
+./LitexSystem/scripts/program_nexys_video.sh LitexSystem/build3/gateware/digilent_nexys_video.bit
+```
+
+- 書き込みが終わったら、minicom に「Press Q or ESC」が出たところで Q を押します。押さないと、カードの Debian が自動で起動します。
+
+**1. コンソールを開く**
+
+```bash
+minicom -D /dev/ttyUSB0 -b 115200
+```
+
+Enter を押して `litex>` が出れば準備完了です。
+
+**2a. BusyBox で測る（公式値と同じ条件）**
+
+`litex>` で次を打ちます。
+
+```
+eth_dhcp
+netboot mm3linux.json
+```
+
+シェル（`#`）が出たら、次を打ちます。
+
+```
+cd /tmp
+tftp -g -r mm3/coremark_o2_zbsc -l coremark_o2_zbsc 192.168.0.42
+tftp -g -r mm3/coremark_sflto_zbsc -l coremark_sflto_zbsc 192.168.0.42
+chmod 755 coremark_*
+./coremark_o2_zbsc
+./coremark_sflto_zbsc
+```
+
+- 1本あたり 15〜20 秒かかります。
+- `Iterations/Sec` を 50 で割った値が CoreMark/MHz です。
+- 私の測定では、`-O2` が 419.874（8.397）、`-O3 ... -flto` が 456.170（9.123）でした。
+- 1回だけ 1% ほど低く出たことがあります（415.6）。数回走らせてみてください。
+
+**2b. Debian で測る（カードから）**
+
+`litex>` で `sdcardboot` を打ち、`login:` に `root` と入力します（パスワードはありません）。
+
+```
+cd ~/coremark
+./coremark_o2
+./coremark_sflto
+```
+
+- この2つは、先ほど私のスクリプトがボードの gcc でビルドしたものです。私の測定では 8.389 と 8.923 でした。
+- 公式値と同じバイナリを測りたいときは、2a の `tftp` を `busybox tftp` に変えて取ってきてください。私の測定では 8.382 と 9.052 でした。
+
+**3. 終わったら**
+- `reboot` を打ち、「Press Q or ESC」で Q を押して `litex>` に戻してください。
+- minicom は Ctrl-A X で閉じてください。私のスクリプトも同じポートを使うので、開いたままだとぶつかります。
+- 結果を貼っていただければ、記録（BRINGUP 67）に加えます。
+<!-- /answer -->
+
+## 390. 2026-12-04 01:32:57 JST
+
+```text
+両方でそれぞれ５回ずつ測定した結果を示す。このコアのCoremark公式値としては、-O2と-O3(sflto)それぞれ実行した最高値を載せることにする。下記の結果は記録はしておいてほしい。
+minicomは閉じた。
+
+<pasted_content id="6b8c">
+●busybox
+# coremark_o2_zbsc 5回実行
+CoreMark 1.0 : 420.197493 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+CoreMark 1.0 : 420.374133 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+CoreMark 1.0 : 417.681866 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+CoreMark 1.0 : 420.462509 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+CoreMark 1.0 : 414.364641 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+# coremark_sflto_zbsc 5回実行
+CoreMark 1.0 : 455.304295 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+CoreMark 1.0 : 456.308465 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+CoreMark 1.0 : 455.615461 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+CoreMark 1.0 : 455.823141 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+CoreMark 1.0 : 456.204380 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+
+●Debian
+# coremark_o2 ５回実行
+CoreMark 1.0 : 412.796698 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+CoreMark 1.0 : 419.521745 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+CoreMark 1.0 : 420.226923 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+CoreMark 1.0 : 419.815281 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+CoreMark 1.0 : 418.731244 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+# coremark_sflto 5回実行
+CoreMark 1.0 : 455.097087 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+CoreMark 1.0 : 446.993966 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+CoreMark 1.0 : 455.857772 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+CoreMark 1.0 : 450.518096 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+CoreMark 1.0 : 455.028060 / GCC14.2.0 -march=rv64imafdc_zicsr_zifencei_zba_zbb_p
+</pasted_content id="6b8c">
+```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+シミュレーションの完了を待っています（あと 10〜15 分ほど）。終わったら最終カウントを記録に入れ、コミットと push をします。
 <!-- /answer -->

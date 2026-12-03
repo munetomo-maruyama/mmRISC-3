@@ -2244,3 +2244,82 @@ The author's proposal after section 65: remove the stall recorder added to find 
 - Lint: `REC=0` gives the same 36 lines as section 65's RTL; `REC=1` the same as before.
 
 **Next**: the eighth Vivado run (`build3` as it is). Then the board, freshly configured, should give the official CoreMark figures, and again after Debian and gcc have run.
+
+## 67. The eighth run: the official CoreMark 8.409 (-O2) and 9.126 (-O3 + optimization), under Debian after gcc too (2026-12-04)
+
+The author ran `build3` with section 66's RTL (the wait table swept every 5.2 ms, no recorder), nothing else changed. Bitstream md5 `67c3f703...`.
+
+| | Section 53 (seventh run) | **This run (eighth)** |
+| --- | --- | --- |
+| CPU clock (50 MHz) WNS / TNS | +0.016 / 0 | **+0.624 / 0** |
+| sys 100 MHz WNS | +0.048 | +0.080 |
+| WHS (all) | +0.016 | +0.017 |
+| After placement / after its `phys_opt_design` | −0.793 / +0.084 | −0.319 / +0.277 |
+| Router (`route_design`) | 8 h 00 min | **2 h 28 min** |
+| After the router / after the post-route `phys_opt_design` | −0.398 / +0.016 | +0.080 / +0.080 |
+| Start to bitstream | 11 h 51 min | **3 h 12 min** |
+| LUTs / slices | 115,670 / 94.9 % | 115,819 / 95.2 % |
+| Flip-flops | 36,253 | 35,391 (−862) |
+| Block RAM tiles | 314 | 313 |
+
+- Timing met at the router itself, with no critical warning. The worst path is now in the 100 MHz LiteX domain; the CPU domain has 0.624 ns to spare.
+- The flip-flops and the block RAM fell by the recorder's (743 and 1). The LUTs did not: 149 more, though the recorder had 332 and the sweep adds about 20. Synthesis and placement move by a few hundred LUTs from run to run; `OOO_CORE` has 98,715.
+
+**The board, freshly configured** (`coremark_board_run8.log`): JTAG from this VM, the BIOS stopped before its automatic boot, BusyBox by `BOOT=net`:
+
+| Build | Section 65, fresh (seventh run) | **This run, fresh** | |
+| --- | --- | --- | --- |
+| `-O2` (`46b62c2f...`) | 8.197 | **8.397** (419.874 iterations/s) | +2.4 % |
+| `-O3 ... -flto` (`2e69b5cc...`) | 8.828 | **9.123** (456.170) | +3.3 % |
+| mmRISC-2's binary | 6.743 | **6.842** (342.075) | +1.5 % |
+
+CoreMark's ticks for its 6,000 iterations: 14,639 → 14,290, 13,593 → 13,153, 17,795 → 17,540.
+
+**The clock is right** (`coremark_board_clock8.log`): the same binaries with the iteration count given (`0x0 0x0 0x66 6000`, no calibration), timed on this VM from the command to CoreMark's `Total ticks` line:
+- `-O2`: this VM 14.366 s, CoreMark's own 14.289 s.
+- `-O3 ... -flto`: 13.248 s against 13.170 s.
+- The 0.077 s is the program's loading and the UART. So the timer's second is a second, and the gain is real.
+- A third run of `-O2` after `-O3 ... -flto` read 415.599 (8.312, 14.437 s). The other `-O2` runs here read 419.07 to 419.90; so one run can be about 1 % off, likely where its pages land in the 512 KB L2 (not checked).
+
+**Why higher than section 65's fresh figures**: a fresh configuration empties the table, but Linux's boot fills much of it before the shell runs CoreMark.
+- In simulation (`OOO_CPU`, section 65's RTL without the sweep, `SIM/LINUX`'s boot, a copy counting the set bits): 144 of the 256 bits set after 30 M cycles of the kernel's boot (0.6 s), about 170 when it runs `/init` (100 M cycles, 2.0 s), and **211 (82 %)** when the simulation's short shell session (`uname`, `cat /proc/cpuinfo`, `ls`, `free`) ends at 138 M cycles. The board's boot does more (the network, `udhcpc`, `tftp`) before CoreMark starts.
+- Section 65 found a full table costs CoreMark 3.4 % in simulation. A table mostly filled by the boot explains the 1.5 to 3.3 % found here.
+- So every board figure before this run, the official ones too (section 58: 8.188 / 8.815), was measured with a table already filled by the boot. With the sweep, the table forgets the boot within 5.2 ms.
+
+**Under Debian, after gcc** (`coremark_board_deb8.log`): the same session, from `litex>` `sdcardboot` (Debian 13.8 from the card), `coremark_onboard.sh` (gcc builds the two builds in 161 s and 276 s, the md5s of section 60), then the measured binaries:
+
+| Build | Section 60 (seventh run, Debian) | **This run, Debian after gcc** |
+| --- | --- | --- |
+| measured `-O2` (`46b62c2f...`) | 8.090 (section 61, 8.088) | **8.382** |
+| measured `-O3 ... -flto` (`2e69b5cc...`) | | **9.052** |
+| board-built `-O2` (`b7365cd4...`) | 8.090 | **8.389** |
+| board-built `-O3 ... -flto` (`198a2cae...`) | 8.499 | **8.923** |
+
+- After Debian's boot and two gcc builds, `-O2` reads 8.382, within 0.2 % of the fresh 8.397. The table no longer keeps what ran before.
+- `-O3 ... -flto` reads 0.8 % below BusyBox (9.052 against 9.123). The board-built binaries differ from the measured ones in glibc's code (section 60).
+
+**What it means**:
+- Sections 60 to 65's problem is fixed on the board: Debian, gcc and the order of runs no longer lower CoreMark.
+- The fix also removes a loss every earlier board figure had. The official figures of section 58 (8.188 / 8.815) were measured with it.
+- The board now reads above the simulation's timed window (8.261 at `-O2`, section 66). The simulation runs 10 iterations, the board 6,000; the predictors warm up longer on the board (not checked).
+
+**The author's runs, five each** (2026-12-04, minicom, the same session after the runs above; CoreMark/MHz at 50 MHz):
+
+| | Runs | Best | Median |
+| --- | --- | --- | --- |
+| BusyBox, measured `-O2` (`coremark_o2_zbsc`) | 8.404, 8.407, 8.354, **8.409**, 8.287 | **8.409** (420.462509) | 8.404 |
+| BusyBox, measured `-O3 ... -flto` (`coremark_sflto_zbsc`) | 9.106, **9.126**, 9.112, 9.116, 9.124 | **9.126** (456.308465) | 9.116 |
+| Debian, `coremark_o2` (board-built, `~/coremark`) | 8.256, 8.390, 8.405, 8.396, 8.375 | 8.405 (420.226923) | 8.390 |
+| Debian, `coremark_sflto` (board-built) | 9.102, 8.940, 9.117, 9.010, 9.101 | 9.117 (455.857772) | 9.101 |
+
+- `-O3 ... -flto` under BusyBox varies by 0.22 %. `-O2` under BusyBox and both under Debian vary by 1.5 to 1.9 %, always downwards from a ceiling: a run sometimes loses up to 2 %, never gains. Where a run's pages land in the physically indexed L2 is the likely cause (not checked).
+- Under Debian the board-built binaries reach within 0.1 % of BusyBox's best.
+
+**The official figures** (the author's decision: the best run of each build on the board):
+
+| Build (gcc 14.2, `-march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond`, static) | **CoreMark/MHz** (50 MHz) | Iterations/s |
+| --- | --- | --- |
+| `-O2` (`46b62c2f...`) | **8.409** | 420.462509 |
+| `-O3 -funroll-all-loops -finline-functions --param max-inline-insns-auto=20 -falign-functions=4 -falign-jumps=4 -falign-loops=4 -flto` (`2e69b5cc...`) | **9.126** | 456.308465 |
+
+They replace section 58's 8.188 and 8.815, on the eighth bitstream (`67c3f703...`), BusyBox by netboot. `README.md` gives them.

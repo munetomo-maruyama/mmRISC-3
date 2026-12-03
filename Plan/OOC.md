@@ -7171,3 +7171,16 @@ table: `-O2` timed 1,216,147 (+0.32 %), `-O3 ... -flto` 1,197,442 (+0.56 %), aga
 placement); 0x70-0x76 read 0; `OOO_CPU`, `SIM/OCD` and `SIM/STRESS` keep it. Regression: run_core 14 sets 3,277 runs
 0 failures, Linux, TOP, L2, BIOS, STRESS vm/m/walk and REC_TH=8 PASS; zero state against HEAD: sets 2, 3 identical,
 1, 4, 5, 6, 7 cycles only; OCD 64/64 (both tops), `REC=0` 51/51; lint unchanged. Next: the eighth Vivado run.
+
+### 29.145 The eighth run: the official CoreMark 8.409 / 9.126, the same under Debian after gcc (2026-12-04)
+
+`LitexSystem/docs/BRINGUP.md` 67. `build3` with 29.144's RTL: timing met at the router (CPU clock WNS +0.624 ns, sys
++0.080, WHS +0.017), router 2 h 28 min (seventh 8 h), start to bitstream 3 h 12 min; 115,819 LUTs / 95.2 % slices,
+35,391 FFs (−862), 313 BRAM tiles (−1); bitstream `67c3f703...`. Fresh on the board (BusyBox, netboot): **8.397 /
+9.123 / 6.842** (`-O2`, `-O3 ... -flto`, mmRISC-2's) against the seventh run's fresh 8.197 / 8.828 / 6.743; the timer
+checked against this VM's clock (14.366 s against CoreMark's 14.289 s). Under Debian after `coremark_onboard.sh`'s two
+gcc builds: measured 8.382 / 9.052, board-built 8.389 / 8.923 (seventh run 8.090 / 8.499). Linux's boot fills the
+wait table before CoreMark starts (simulation, no sweep: 211 of 256 bits set by the end of `SIM/LINUX`'s boot and shell, 144 already after 30 M cycles), so every earlier board figure, section 58's
+official 8.188 / 8.815 too, carried part of the full table's 3.4 %. The author's five runs each: BusyBox `-O2` 8.287
+to 8.409, `-O3 ... -flto` 9.106 to 9.126; Debian (board-built) 8.256 to 8.405, 8.940 to 9.117. **Official (the author:
+the best run of each): 8.409 (`-O2`, 420.462509 iterations/s) and 9.126 (`-O3` + optimization, 456.308465)**.
