@@ -17261,3 +17261,36 @@ Dhrystone は `-O2` で **3.953**、`-O3` で **5.087** DMIPS/MHz でした（�
 ```text
 Dhrystoneも公式値として記録して
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+Dhrystone の公式値を **`-O2` 3.953、`-O3` 5.087 DMIPS/MHz** として記録し、dev に push しました（0f734e9、Ref/ は含めていません）。CoreMark と同じく、ボードで走らせた最高値です。
+
+**README（英日）に Dhrystone の表を加えました**
+
+| ビルド | mmRISC-3（実機、2026-12-04） | mmRISC-2 Rev.02（実機） |
+|---|---|---|
+| `-O2` | **3.953 DMIPS/MHz**（347,264 回/秒、5回で 3.952〜3.953） | 1.501 |
+| `-O3` | **5.087 DMIPS/MHz**（446,892 回/秒、5回で 5.080〜5.087） | 1.545（最も速くするオプション） |
+
+表の下には、測った条件を書いています。riscv-tests の Dhrystone 2.2 を gcc 14.2 でビルドし、規則どおり2つのファイルは別々にコンパイルして `-flto` は使っていません。確かめる値はすべて正しく、1 DMIPS は毎秒 1,757 回です。
+
+**README で、古くなっていた箇所も直しました**
+- CoreMark の表の見出しの日付を 2026-12-02 から 2026-12-04 にしました。
+- 表の下の注記は、関門 S3 のビットストリーム（BRINGUP 55、57、58）のままになっていました。8回目のビットストリーム（BRINGUP 67）で測ったことと、最高値を公式値とする作者の決定に書き換えました。
+
+ほかに、BRINGUP 68、Plan/OOC 29.146、STRATEGY の現状まとめにも、公式値であることを書き加えました。
+<!-- /answer -->
+
+## 394. 2026-12-04 01:59:28 JST
+
+```text
+FPGAボードのQSPI ROM s25fl256xxxxxx0にビットストリームを書き込んでパワーオンで動作するようにしたい。
+```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+The old image was 11.19 MB and matches none of the 15 bitstreams here (probably one made on the Windows side or Digilent's sample). The full 16 MB backup is kept, so it can be written back. Waiting for the write to finish.
+<!-- /answer -->

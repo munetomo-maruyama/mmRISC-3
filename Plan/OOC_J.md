@@ -6033,3 +6033,7 @@ killの経路は古い(29.23でトラップを外した)。29.92の実行では`
 
 `LitexSystem/docs/BRINGUP_J.md` 68。`dhrystone_o2` / `dhrystone_o3`(BRINGUP 56)をBusyBox(netboot)で各5回、このVMから操作: 347,201〜347,264回/秒(最高**3.953 DMIPS/MHz**、ばらつき0.02 %)と446,256〜446,892(**5.087**、0.14 %)。確かめる値はすべて正しい。7回目(BRINGUP 57: 3.744 / 4.705)より+5.6 % / +8.1 %で、CoreMarkの向上より大きい: Dhrystoneのロードはストアのすぐあとに来るので、起動で埋まった待ちテーブルに止められていた。
 作者がこれをDhrystoneの公式値とした(2026-12-04、CoreMarkと同じく各ビルドのボードでの最高値): **3.953 DMIPS/MHz**(`-O2`)と**5.087**(`-O3`)。`README_J.md`にmmRISC-2の1.501 / 1.545と並べて載せた。
+
+### 29.147 8回目のビットストリームをQuad-SPIフラッシュへ、電源投入で起動(2026-12-04)
+
+`LitexSystem/docs/BRINGUP_J.md` 69。`scripts/flash_nexys_video.sh`(新規): openFPGALoaderの`-f --verify`(SPI-over-JTAGのブリッジ経由)、先にフラッシュを吸い出すこともできる。フラッシュにはDigilentの出荷時のデモ(11.2 MBのイメージ、`~/mmlitex_build/flash_backup_20261204.bin`に保存)。8回目のビットストリーム(`67c3f703...`)を22分で書いて読み返し一致(吸い出しは7分)。FPGAのリセットでフラッシュから読み、BIOSがDebianを自動起動。フラッシュから読んだ設計のCoreMark: 8.357 / **9.131**(`-O3 ... -flto`は公式値9.126を上回る。作者が決める)。

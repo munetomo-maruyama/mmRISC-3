@@ -1918,3 +1918,24 @@ cd /tmp && busybox tftp -g -r perf 192.168.0.42 && chmod 755 perf    # BusyBox�
 - `-O3`は`-O2`より28.7 %速い。主に各ファイルの中のインライン展開によるもので、Dhrystoneの規則で認められています(57節は26 %)。
 
 **Dhrystoneの公式値**(作者、2026-12-04。CoreMarkと同じく各ビルドのボードでの最高値): `-O2`で**3.953 DMIPS/MHz**(347,264回/秒)、`-O3`で**5.087 DMIPS/MHz**(446,892回/秒)。`README_J.md`にmmRISC-2の1.501 / 1.545と並べて載せています。
+
+## 69. 8回目のビットストリームをQuad-SPIフラッシュへ: 電源投入でボードがそれを起動する(2026-12-04)
+
+作者の希望は、電源投入でボードがmmRISC-3を動かすこと。Quad-SPIフラッシュ(Spansion S25FL256S、Vivadoの部品名`s25fl256xxxxxx0`)から読ませます。これまで`program_nexys_video.sh`はJTAGでFPGAだけにビットストリームを入れていて(揮発)、電源を入れ直すとフラッシュの中身に戻っていました(64節)。
+
+**スクリプト**: **`scripts/flash_nexys_video.sh [bitstream] [backup]`**(新規)。
+- J12は`program_nexys_video.sh`と同じように見つけます。そのあと`openFPGALoader -b nexysVideo -f --verify`が、SPI-over-JTAGのブリッジをFPGAに入れ、フラッシュをアドレス0から消して書き、読み返します。
+- 2つ目の引数があれば、先にフラッシュの先頭16 MiBをそのファイルに吸い出します(`--dump-flash`)。
+- 最後にopenFPGALoaderがFPGAをリセットし、モードジャンパJP4がQSPIならFPGAはフラッシュのビットストリームを読みます(リファレンスマニュアル2.2)。
+- ビットストリームには何も足す必要がありません: `build3`はもう`BITSTREAM.CONFIG.SPI_BUSWIDTH 4`を設定していて、ボードはフラッシュのquadビットを立てた状態で出荷されています。コンフィグのクロックは既定のままなので、電源投入でFPGAは9.3 MiBを数秒で読みます。
+
+**実行**(このVMから、コンソールは作者のターミナルパネルのタブに表示。`~/mmlitex_build/flash_write_20261204.log`):
+1. 先に4 KiBだけ吸い出し: フラッシュは応答し、0x20にビットストリームの同期ワードがありました。
+2. **バックアップ**: 先頭16 MiBを`~/mmlitex_build/flash_backup_20261204.bin`へ(リポジトリの外)。中のイメージは11,187,648バイトで、ここにある15個のビットストリームのどれとも一致しません。吸い出しのあとのopenFPGALoaderのリセットでこれが読み込まれ、UARTに「Nexys Video demo application」と出ました: **Digilentの出荷時のデモ**です。必要なら`flash_nexys_video.sh <そのファイル>`で戻せます。
+3. **書き込み**: 8回目のビットストリーム(`67c3f703...`)。S25FL256Sを検出(512セクタ、256 Mb)、消去、書き込み、**読み返して一致**。6 MHzのJTAGで全体約29分: 吸い出し7分、消去・書き込み・読み返し22分。
+4. **フラッシュから起動する**: openFPGALoaderのリセットでFPGAがフラッシュを読み、BIOSが起動し、止めなかったのでカードのDebianを自分で起動しました(自動起動)。Debianから`reboot`でBIOSに戻りました。
+5. **8回目の設計である**(`coremark_board_flash8.log`、`BOOT=net`): `-O2`は**8.357**(417.856回/秒)、`-O3 ... -flto`は**9.131**(456.552)。7回目なら約8.2と8.8です。BIOSの表示では区別できません: どちらの設計も11月29日にビルドしたBIOSを持っています。
+
+**これからの電源投入**: FPGAはフラッシュからmmRISC-3の8回目のビットストリームを読み(DONEのLED)、J13のUARTでBIOSが起動し、カウントダウンのあとSDカード(今のカードではDebian 13)を起動します。`litex>`に留まるには「Press Q or ESC」でQを押します(そのあと`eth_dhcp` + `netboot mm3linux.json`でBusyBox)。ここでは電源を切って入れる試しはしていません。書き込み後のFPGAのリセットは、フラッシュからの同じコンフィグを通っています。別のビットストリームを試すときは、今までどおり`program_nexys_video.sh`でJTAGから入れれば、フラッシュはそのままです。
+
+**CoreMark**: 今回の`-O3 ... -flto`の9.131は、67節の公式値9.126を上回り、作者の決めた方法(最高値)ではこれまでの最高です。公式値にするかは作者が決めます。

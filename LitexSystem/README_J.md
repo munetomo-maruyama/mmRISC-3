@@ -11,6 +11,7 @@ Digilent Nexys Video(XC7A200T)上のLiteXのSoC。`Doc/STRATEGY_J.md`のフェ�
 | `CPU=vexriscv_smp scripts/build_stock.sh` | 同じものをVexRiscv-SMP(RV32、100 MHz)で`build_stock_vexriscv_smp/`へ: このデバイスでRocketは100 MHzを閉じない(`docs/BRINGUP_J.md` 2) |
 | `scripts/program_nexys_video.bat` / `.tcl` | ビットストリームをJ12でFPGAへ(Vivadoのハードウェアマネージャ)。tclの横にコピーされる |
 | `scripts/program_nexys_video.sh` | 同じことをこのLinuxのVMからopenFPGALoaderで(J12をVMにつなぐ) |
+| `scripts/flash_nexys_video.sh` | ビットストリームをQuad-SPIフラッシュ(S25FL256S)に、このVMからopenFPGALoaderで書いて読み返す。FPGAは電源投入でそれを読む(JP4はQSPI)。先にフラッシュを吸い出すこともできる(`docs/BRINGUP_J.md` 69) |
 | `scripts/build_demo.sh` | ビルドに合わせたLiteXのベアメタルのデモ。`<build>/demo/`に`boot.json`(SDカード)と`vex.json`(TFTP)と一緒に。名前を付けると(`build_demo.sh LitexSystem/build mm2`)、TFTPサーバの`mm2/demo.bin`のための`mm2.json` |
 | `scripts/build_linux_vexriscv.sh` | VexRiscv-SMPのSoC用のLinux: linux-on-litex-vexriscvのビルド済みイメージ(一度ダウンロード)にこのSoC自身のDTB。TFTPのフォルダ(`vexlinux/`)とSDカードのファイルとして(`docs/BRINGUP_J.md` 12) |
 | `scripts/build_soc.sh` | 手順2.1から2.4: mmRISC-2(`cpu/mmrisc/`、RTLはmmRISC-2のリポジトリから)のSoCをLiteXのNexys Videoのターゲットに、LiteXは100 MHz、CPUは50 MHzで乗せ換え(`SYS_CLK` / `CPU_CLK`。両方50e6なら手順2.1のもの)、SDカードとDHCPのEthernet(TFTPサーバは`REMOTE_IP`、既定192.168.0.42)、Pmod JAのデバッグポート(`--cpu-jtag pmoda`)、`build/`へ。VivadoはWindowsのVMで(`docs/BRINGUP_J.md` 13、15、19、23)。`CPU=mmrisc3`: mmRISC-3(`cpu/mmrisc3/`)を`build3/`へ(手順2.6、`docs/BRINGUP_J.md` 28) |

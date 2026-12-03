@@ -15967,3 +15967,30 @@ The [board console] tab still shows the log. To stop it, press Ctrl-C in that ta
 ```text
 Record Dhrystone as an official figure too.
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+Dhrystone's official figures are recorded as **`-O2` 3.953, `-O3` 5.087 DMIPS/MHz** and pushed to dev (0f734e9, Ref/ not included). As for CoreMark, they are the best board runs.
+
+**README (English and Japanese) gains a Dhrystone table**
+
+| Build | mmRISC-3 (board, 2026-12-04) | mmRISC-2 Rev.02 (board) |
+|---|---|---|
+| `-O2` | **3.953 DMIPS/MHz** (347,264 per second, five runs 3.952 to 3.953) | 1.501 |
+| `-O3` | **5.087 DMIPS/MHz** (446,892 per second, five runs 5.080 to 5.087) | 1.545 (its fastest options) |
+
+Below the table are the conditions: riscv-tests' Dhrystone 2.2 built by gcc 14.2, its two files compiled apart without `-flto` as its rules ask. Every checked value is correct, and 1 DMIPS is 1,757 per second.
+
+**README places that had gone stale, also fixed**
+- The CoreMark table's heading date: 2026-12-02 to 2026-12-04.
+- The note under the table still named gate S3's bitstream (BRINGUP 55, 57, 58). It now says the figures were measured on the eighth bitstream (BRINGUP 67), and states the author's decision that the best is official.
+
+BRINGUP 68, Plan/OOC 29.146 and STRATEGY's summary also say they are official.
+<!-- /answer -->
+
+## 394. 2026-12-04 01:59:28 JST
+
+```text
+I want to write the bitstream to the FPGA board's QSPI ROM s25fl256xxxxxx0 so that it runs at power-on.
+```

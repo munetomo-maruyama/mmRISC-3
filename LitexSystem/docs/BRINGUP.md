@@ -2342,3 +2342,24 @@ Section 56's `dhrystone_o2` and `dhrystone_o3` (Dhrystone 2.2 of riscv-tests, gc
 - `-O3` gains 28.7 % over `-O2`, mostly from inlining within each file, which Dhrystone's rules allow (section 57: 26 %).
 
 **The official Dhrystone** (the author, 2026-12-04, as for CoreMark: the best board run of each build): **3.953 DMIPS/MHz** at `-O2` (347,264 per second) and **5.087 DMIPS/MHz** at `-O3` (446,892 per second). `README.md` gives them beside mmRISC-2's 1.501 / 1.545.
+
+## 69. The eighth bitstream in the Quad-SPI flash: the board starts it at power-on (2026-12-04)
+
+The author wants the board to run mmRISC-3 at power-on, from the Quad-SPI flash (Spansion S25FL256S, Vivado's part `s25fl256xxxxxx0`). Until now `program_nexys_video.sh` loaded the bitstream over JTAG into the FPGA only (volatile), and a power cycle brought back whatever the flash held (section 64).
+
+**The script**: **`scripts/flash_nexys_video.sh [bitstream] [backup]`** (new).
+- J12 is found as in `program_nexys_video.sh`. Then `openFPGALoader -b nexysVideo -f --verify` loads its SPI-over-JTAG bridge into the FPGA, erases and writes the flash from address 0, and reads it back.
+- With a second argument it first dumps the flash's first 16 MiB into that file (`--dump-flash`).
+- At the end openFPGALoader resets the FPGA, which loads the flash's bitstream when the mode jumper JP4 is on QSPI (Reference Manual 2.2).
+- The bitstream needs nothing new: `build3` already sets `BITSTREAM.CONFIG.SPI_BUSWIDTH 4`, and the board ships with the flash's quad bit set. The configuration clock stays at its default, so the FPGA reads the 9.3 MiB in several seconds at power-on.
+
+**The run** (from this VM, the console in a tab of the author's Terminal panel; `~/mmlitex_build/flash_write_20261204.log`):
+1. A 4 KiB dump first: the flash answered, with a bitstream's sync word at 0x20.
+2. **The backup**: the first 16 MiB into `~/mmlitex_build/flash_backup_20261204.bin` (outside the repository). The image in it is 11,187,648 bytes and matches none of the 15 bitstreams here. After the dump, openFPGALoader's reset loaded it and the UART printed "Nexys Video demo application": **Digilent's factory demo**. `flash_nexys_video.sh <that file>` puts it back if ever needed.
+3. **The write**: the eighth bitstream (`67c3f703...`), S25FL256S detected (512 sectors, 256 Mb), erased, written, **verified**. About 29 minutes in all at 6 MHz JTAG: the dump 7 minutes, the erase, write and read-back 22 minutes.
+4. **It starts from the flash**: openFPGALoader's reset made the FPGA load the flash; the BIOS came up and, not stopped, booted Debian from the card by itself (its autoboot). `reboot` from Debian brought the BIOS back.
+5. **It is the eighth design** (`coremark_board_flash8.log`, `BOOT=net`): `-O2` **8.357** (417.856 iterations/s), `-O3 ... -flto` **9.131** (456.552). The seventh would give about 8.2 and 8.8. The BIOS banner cannot tell: both designs carry the BIOS built on Nov 29.
+
+**At power-on now**: the FPGA loads mmRISC-3's eighth bitstream from the flash (DONE LED), the BIOS starts on J13's UART, and after its countdown boots the SD card (Debian 13 on the present card). Press Q at "Press Q or ESC" to stay at `litex>` (then `eth_dhcp` + `netboot mm3linux.json` for BusyBox). Not tried by switching the power off and on here; the FPGA's reset after the write goes through the same configuration from the flash. `program_nexys_video.sh` still loads another bitstream over JTAG for a trial, leaving the flash as it is.
+
+**CoreMark**: this run's `-O3 ... -flto` 9.131 is above the official 9.126 of section 67, the best of the author's rule so far. Whether it becomes the official figure is the author's call.
