@@ -15882,3 +15882,61 @@ I closed minicom.
 
 (the results: BusyBox coremark_o2_zbsc 420.197493, 420.374133, 417.681866, 420.462509, 414.364641; coremark_sflto_zbsc 455.304295, 456.308465, 455.615461, 455.823141, 456.204380; Debian coremark_o2 412.796698, 419.521745, 420.226923, 419.815281, 418.731244; coremark_sflto 455.097087, 446.993966, 455.857772, 450.518096, 455.028060)
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+All the results are recorded, and the official figures are now **`-O2` 8.409, `-O3` (sflto) 9.126**. Pushed to dev (9197136, Ref/ not included).
+
+**The official figures (the best board runs)**
+
+| Build | CoreMark/MHz | Iterations/Sec | Old official (section 58) |
+| --- | --- | --- | --- |
+| `-O2` | **8.409** | 420.462509 | 8.188 |
+| `-O3 ... -flto` | **9.126** | 456.308465 | 8.815 |
+
+- Both were measured on the eighth bitstream (md5 `67c3f703...`) under netboot BusyBox.
+- Recorded in README (English and Japanese) table and text, STRATEGY's summary, BRINGUP 67 and Plan/OOC 29.145.
+
+**Five runs each (CoreMark/MHz)**
+
+| | Range | Median |
+| --- | --- | --- |
+| BusyBox `-O2` | 8.287 to 8.409 | 8.404 |
+| BusyBox `-O3 ... -flto` | 9.106 to 9.126 | 9.116 |
+| Debian `coremark_o2` (board-built) | 8.256 to 8.405 | 8.390 |
+| Debian `coremark_sflto` (board-built) | 8.940 to 9.117 | 9.101 |
+
+- The spread is always downward from a ceiling; no run jumps above it. I think it depends on where the pages land in the L2, but this is not checked.
+- Under Debian too, the board-built binaries come within 0.1 % of BusyBox's best.
+
+**What the eighth run showed**
+- **Vivado**: timing met at the routing step (CPU clock +0.624 ns).
+  - Routing 2 h 28 min, the whole 3 h 12 min; the seventh took 8 h and 11 h 51 min.
+  - 862 fewer flip-flops and 1 block RAM fewer. LUTs went up by 149 although the recorder is gone, within the run-to-run variation.
+- **The clock is right**: 14.366 s by this VM's wall clock, 14.289 s by CoreMark's own; the difference is loading and output.
+- **No drop after gcc under Debian**: `-O2` 8.382, back from the previous Debian's 8.090.
+- **Why the earlier figures were lower**: Linux's boot itself filled the wait table before CoreMark.
+  - Simulating the Linux boot on the RTL without the sweep: 144 of 256 bits set at 30 M cycles, 211 (82 %) at the end.
+  - So even the old official figures measured right after programming carried this loss.
+
+The board is now stopped at `litex>`.
+<!-- /answer -->
+
+## 391. 2026-12-04 01:47:52 JST
+
+```text
+Measure Dhrystone too and record it.
+```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The Dhrystone run on the board is in progress (about 5 minutes).
+<!-- /answer -->
+
+## 392. 2026-12-04 01:50:00 JST
+
+```text
+Can the display of the terminal you are running be shown in the pane or a tab on the right side of this window? I want to watch it.
+```

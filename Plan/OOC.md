@@ -7184,3 +7184,10 @@ wait table before CoreMark starts (simulation, no sweep: 211 of 256 bits set by 
 official 8.188 / 8.815 too, carried part of the full table's 3.4 %. The author's five runs each: BusyBox `-O2` 8.287
 to 8.409, `-O3 ... -flto` 9.106 to 9.126; Debian (board-built) 8.256 to 8.405, 8.940 to 9.117. **Official (the author:
 the best run of each): 8.409 (`-O2`, 420.462509 iterations/s) and 9.126 (`-O3` + optimization, 456.308465)**.
+
+### 29.146 Dhrystone on the eighth bitstream: 3.953 / 5.087 DMIPS/MHz (2026-12-04)
+
+`LitexSystem/docs/BRINGUP.md` 68. `dhrystone_o2` / `dhrystone_o3` (BRINGUP 56) five times each under BusyBox (netboot),
+driven from this VM: 347,201 to 347,264 per second (**3.953 DMIPS/MHz** best, 0.02 % spread) and 446,256 to 446,892
+(**5.087**, 0.14 %); every checked value correct. Against the seventh run (BRINGUP 57: 3.744 / 4.705) +5.6 % / +8.1 %,
+more than CoreMark's gain: Dhrystone's loads follow its stores closely, and the boot-filled wait table held them back.

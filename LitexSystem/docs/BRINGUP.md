@@ -2323,3 +2323,20 @@ CoreMark's ticks for its 6,000 iterations: 14,639 → 14,290, 13,593 → 13,153,
 | `-O3 -funroll-all-loops -finline-functions --param max-inline-insns-auto=20 -falign-functions=4 -falign-jumps=4 -falign-loops=4 -flto` (`2e69b5cc...`) | **9.126** | 456.308465 |
 
 They replace section 58's 8.188 and 8.815, on the eighth bitstream (`67c3f703...`), BusyBox by netboot. `README.md` gives them.
+
+## 68. Dhrystone on the eighth bitstream: 3.953 (-O2) and 5.087 (-O3) DMIPS/MHz (2026-12-04)
+
+Section 56's `dhrystone_o2` and `dhrystone_o3` (Dhrystone 2.2 of riscv-tests, gcc 14.2, `-march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond`, static, the two files compiled apart with no `-flto`; md5 `8bc6c997...` and `46060c13...`), run five times each on the eighth bitstream, the same session as section 67 (`dhrystone_board_run8.log`).
+- The board was driven from this VM: from `litex>`, BusyBox by `eth_dhcp` + `netboot mm3linux.json`, both binaries fetched by `tftp` into `/tmp`, then each run in turn.
+- The console was shown live in a tab of the author's Terminal panel (`tail -f` of the log).
+- 1 DMIPS = 1,757 Dhrystones per second, at 50 MHz.
+
+| Build | Runs (Dhrystones per second) | **DMIPS/MHz** (best) | Median | Section 57 (seventh run) | |
+| --- | --- | --- | --- | --- | --- |
+| `-O2` | 347,243 / 347,226 / 347,222 / **347,264** / 347,201 | **3.953** | 3.952 | 328,934 (3.744) | +5.6 % |
+| `-O3` | **446,892** / 446,256 / 446,378 / 446,329 / 446,405 | **5.087** | 5.081 | 413,333 (4.705) | +8.1 % |
+
+- **Every run is correct**: each printed its result and its checked values. The 210 values with a fixed expectation all equal it. `Ptr_Comp` is an address and may differ. One line was split by the kernel's `random: crng init done` printed into it, not a wrong value.
+- **The runs are steady**: `-O2` varies by 0.02 %, `-O3` by 0.14 %. Dhrystone's few kilobytes do not depend on where its pages land, as CoreMark's `-O2` seemed to (section 67).
+- **The gain is larger than CoreMark's** (+2.4 % and +3.3 % fresh, section 67). Dhrystone stores record fields and reads them back soon after, so many of its loads come right after stores. With the boot-filled table, such loads, and every load aliasing a set bit, waited for every older store's data.
+- `-O3` gains 28.7 % over `-O2`, mostly from inlining within each file, which Dhrystone's rules allow (section 57: 26 %).
