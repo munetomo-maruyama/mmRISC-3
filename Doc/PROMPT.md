@@ -16085,3 +16085,39 @@ Thank you for checking. The board now starts mmRISC-3 just by switching it on.
 ```text
 Search recursively for every markdown .md document in the repository's dev, and update their contents to the latest state.
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+All 66 .md files in dev were searched recursively and checked, and the 30 that had gone stale (15 English / Japanese pairs) now describe 2026-12-04. Pushed to dev (e7c1da4, Ref/ not included). The edited tables were checked to have matching column counts.
+
+**Not rewritten (the three chronological logs)**
+- Doc/PROMPT, Plan/OOC and LitexSystem/docs/BRINGUP record what happened in order. Their past sections are not rewritten, only appended to (their latest sections are already the present state).
+
+**Rewritten substantially**
+
+| Document | What changed |
+|---|---|
+| README (root) | Its "Status" was still 2026-11-29. Rewritten: Linux running from the flash at power-on, the official figures, the eighth run's chip figures, the way here. The documents table gains LitexSystem, RTL and SIM |
+| Doc/UARCH section A | Still 2026-11-15: "no F/D yet", "next is step 1.8", "80k LUTs". Now with the FPU, debug, the PMU, the wait table's sweep, the resources and timing in the chip (`OOO_CPU` 108,316 LUTs, +0.624 ns); CoreMark the official figures and 8.261 in simulation |
+| Doc/BOARD | Still "no board has been tried yet". Section 11 added: what the board showed (programming, the flash, DDR3, SD, Ethernet, the debug port, UART, power) |
+| Doc/STRATEGY | The status summary (section 0 item 7) rewritten; step 3.2 done, the official figures in 3.4; decisions R2 (the best is official), R12 (the recorder and the sweep), R13 (the flash); the risks noted as behind |
+| LitexSystem/README | The 18 scripts and files missing from its table (build_linux, coremark_board, stress_board, hang_dpc, the Debian ones, software/bench and more), the present state and how to use the board |
+
+**Small fixes**
+- RTL/CPU/TOP: the `REC` parameter (default 0) and the OpenOCD test counts (64 / 51).
+- RTL/CPU/DBG, SIM/STRESS: the board's build has no recorder.
+- SIM/CORE: a section "since step 1.8" (14 sets, 3,277 runs; simulated CoreMark 8.261).
+- Plan/README: the work is done; `pad.sh` / `place.sh`.
+- "History" banners: Plan/CORE, ICOUNT, MODEL, TRACE (past studies, with pointers to today's results) and FPGA/FPU_C1 (the FPU taken as it is, so C2 / C3 were not needed).
+
+**Not changed**
+- The READMEs of RTL CACHE / CORE / FPU / MMIO and SIM LINUX / LOCKSTEP / TOP / MMIO: their blocks have not changed, so they are still right.
+- The past plans that already carry a "History" banner (Plan/STRATEGY_A100T, STRATEGY_100MHz, ISSUES, REDUCE, PRESTUDY).
+<!-- /answer -->
+
+## 398. 2026-12-04 11:22:33 JST
+
+```text
+I want to add, as a new document under Doc, a comparison table of mmRISC-3's specifications and performance against other cores of the same class (RISC-V, ARM, others), and an objective commentary on mmRISC-3's position. State the source for the other cores' specifications and performance.
+```

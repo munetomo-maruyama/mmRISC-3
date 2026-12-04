@@ -66,6 +66,7 @@ with a wider core (2026-11-05).
 | [`Doc/STRATEGY.md`](Doc/STRATEGY.md) / [`_J`](Doc/STRATEGY_J.md) | **Start here**: the goal, the resources, the micro-architecture chosen and as built, the work order, the risks |
 | [`Doc/BOARD.md`](Doc/BOARD.md) / [`_J`](Doc/BOARD_J.md) | The Nexys Video: DDR3, microSD, Ethernet, JTAG, the flash, switches and LEDs, as planned before the board and as found on it |
 | [`Doc/UARCH.md`](Doc/UARCH.md) / [`_J`](Doc/UARCH_J.md) | Micro-architecture specification: **section A is `OOO_CPU` as built**; sections 0 to 9 are the G0 specification of the 2-wide core, history |
+| [`Doc/COMPARE.md`](Doc/COMPARE.md) / [`_J`](Doc/COMPARE_J.md) | mmRISC-3 against other cores (RISC-V open and commercial, Arm, FPGA soft cores): specifications, CoreMark/MHz, DMIPS/MHz with their sources, and where mmRISC-3 stands |
 | [`Doc/PROMPT.md`](Doc/PROMPT.md) / [`_J`](Doc/PROMPT_J.md) | Every prompt the author gave Claude Code and Claude Code's answer to it, with date and time (the Japanese original, and its translation) |
 | [`LitexSystem/`](LitexSystem/README.md) | The LiteX SoC on the Nexys Video: the builds, the scripts that program the board, boot Linux and measure, and the bring-up record [`LitexSystem/docs/BRINGUP.md`](LitexSystem/docs/BRINGUP.md) |
 | [`RTL/CPU/`](RTL/CPU/OOO/README.md), `SIM/` | The RTL (`OOO`, `TOP`, `DBG`, `CORE`, `CACHE`, `FPU`, `MMIO`) and the benches (`CORE` lock-step with Spike, `LINUX`, `OCD`, `STRESS`, `TOP`, ...), a README each |
