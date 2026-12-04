@@ -60,6 +60,7 @@ riscv-tests の Dhrystone 2.2、gcc 14.2、`-march=rv64imafdc_zicsr_zifencei_zba
 | [`Doc/BOARD_J.md`](Doc/BOARD_J.md) / [英語版](Doc/BOARD.md) | Nexys Video: DDR3、microSD、Ethernet、JTAG、フラッシュ、スイッチと LED。ボードの前の計画と、ボードで分かったこと |
 | [`Doc/UARCH_J.md`](Doc/UARCH_J.md) / [英語版](Doc/UARCH.md) | マイクロアーキテクチャ仕様書: **A 章が作った `OOO_CPU`**。0〜9 章は 2 命令幅のコアの G0 の仕様で履歴 |
 | [`Doc/COMPARE_J.md`](Doc/COMPARE_J.md) / [英語版](Doc/COMPARE.md) | mmRISC-3 と他のコア(RISC-V のオープンと商用、Arm、FPGA のソフトコア)の比較: 仕様、CoreMark/MHz、DMIPS/MHz とその出典、mmRISC-3 の位置付け |
+| [`Doc/ASIC_N2_J.md`](Doc/ASIC_N2_J.md) / [英語版](Doc/ASIC_N2.md) | mmRISC-3 の論理をそのまま TSMC N2 に移したときのクロックの見積もり: FPGA と ASIC の差と TSMC が公表した世代ごとの向上から約 0.45〜0.85 GHz。それを決めるクリティカルパスも |
 | [`Doc/PROMPT_J.md`](Doc/PROMPT_J.md) / [英語版](Doc/PROMPT.md) | 作者が Claude Code に入力したプロンプトと、Claude Code の回答の全記録(日時つき。日本語の原文とその翻訳) |
 | [`LitexSystem/`](LitexSystem/README_J.md) | Nexys Video 上の LiteX の SoC: ビルド、ボードへの書き込み・Linux の起動・測定のスクリプト、立ち上げの記録 [`LitexSystem/docs/BRINGUP_J.md`](LitexSystem/docs/BRINGUP_J.md) |
 | [`RTL/CPU/`](RTL/CPU/OOO/README_J.md)、`SIM/` | RTL(`OOO`、`TOP`、`DBG`、`CORE`、`CACHE`、`FPU`、`MMIO`)とベンチ(Spike とロックステップの `CORE`、`LINUX`、`OCD`、`STRESS`、`TOP` など)。それぞれに README |

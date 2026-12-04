@@ -16121,3 +16121,42 @@ All 66 .md files in dev were searched recursively and checked, and the 30 that h
 ```text
 I want to add, as a new document under Doc, a comparison table of mmRISC-3's specifications and performance against other cores of the same class (RISC-V, ARM, others), and an objective commentary on mmRISC-3's position. State the source for the other cores' specifications and performance.
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+A document comparing mmRISC-3 with other cores is added as [Doc/COMPARE.md](../Doc/COMPARE.md) and [Doc/COMPARE_J.md](../Doc/COMPARE_J.md). Every figure of another core carries its source (19 sources). README's documents table links it; pushed to dev (6d29edf, Ref/ not included).
+
+**Contents**
+1. **How to read the numbers**: CoreMark/MHz is work per cycle, not speed; it moves a lot with the compiler flags, the ISA extensions, who measured and how (a vendor's claim or not), and the clock.
+2. **mmRISC-3 in brief**
+3. **Work per cycle compared** (about 18 cores)
+   - Open RISC-V: SonicBOOM 6.15, NaxRiscv about 5, CVA6, VexRiscv, mmRISC-2
+   - Commercial RISC-V: C910 (vendor claim 7.1), SiFive U74 / U54 / P550
+   - Arm: Cortex-A53 to A76, Cortex-M7 5.01
+   - FPGA vendors' soft cores: MicroBlaze, Nios V/m
+4. **FPGA soft cores in absolute terms**: clock, LUTs, CoreMark a second
+5. **Commentary on where it stands**
+6. **Sources**
+
+**Main points of the commentary**
+- **More work per cycle than any core that publishes CoreMark/MHz** (8.409 at `-O2`).
+- But it is **bought with a 50 MHz clock and large caches**: the low clock lets a cycle do much, and DRAM is only about 32 cycles away; and the micro-architecture was chosen with CoreMark as the target.
+- **No broad workload such as SPEC is measured**, so there is nothing to compare with the P550 or XiangShan.
+- **Absolute speed is a soft core's**.
+  - mmRISC-3 does 420 a second at 50 MHz; NaxRiscv about 680 to 780 at 137 to 155 MHz on a faster -3 part.
+  - mmRISC-3's LUTs are about 108k, about 8 times NaxRiscv RV32's 13.3k.
+- Its strengths: an open design, verified in lock-step with Spike, running up to Debian.
+
+**Caveats**
+- **Some figures could not be confirmed**.
+  - Arm publishes no CoreMark/MHz for the Cortex-A cores, and WikiChip's table refused the connection, so the Cortex-A cores have only DMIPS/MHz from a secondary source (Wikipedia).
+  - Where a vendor's claim and an independent measurement disagree, both are given; for example the U74: 4.9 claimed, 2.63 measured by a user on a board.
+- **Some values are this document's arithmetic**: NaxRiscv's per-second figures and XiangShan's per-GHz figure, computed from the sources' numbers and marked so in the tables.
+<!-- /answer -->
+
+## 399. 2026-12-04 11:24:04 JST
+
+```text
+As a general argument: if mmRISC-3 as run on a speed "-1" FPGA were ported with this logic as it is to TSMC's 2 nm process (the performance-oriented process), what would its estimated operating frequency be? TSMC publishes the relative speed of each generation, I think, so can it be estimated from that? Please also keep this topic as a document under Doc.
+```
