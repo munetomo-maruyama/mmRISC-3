@@ -16061,3 +16061,27 @@ After switching the power off and on, mmRISC-3's BIOS started. The SD card's Deb
 
 (the console: Debian GNU/Linux 13 mmrisc3 ttyLXU0, root login, Linux mmrisc3 7.2.0-rc2-g4929f78c004e-dirty, cat /proc/cpuinfo: isa rv64imafdc_zicboz_zicntr_zicond_zicsr_zifencei_zihintntl_zihi..., mmu sv39, uarch mmrisc,mmrisc-3)
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+Thank you for checking. The board now starts mmRISC-3 just by switching it on.
+
+**What was recorded**
+- BRINGUP 69 (English and Japanese): "the power cycle not checked" is replaced by the result.
+  - After the power cycle, mmRISC-3's BIOS started from the flash.
+  - The BIOS then booted the card's Debian 13, and root could log in.
+  - `/proc/cpuinfo` showed `uarch mmrisc,mmrisc-3`, `mmu sv39`.
+- The same is added to Plan/OOC 29.147 (English and Japanese).
+- Pushed to dev (3617c7b, Ref/ not included).
+
+**The board now**
+- At power-on it starts from the flash's eighth bitstream and goes into the SD card's Debian by itself.
+- For BusyBox, press Q during the BIOS countdown, then type `eth_dhcp` and `netboot mm3linux.json`.
+<!-- /answer -->
+
+## 397. 2026-12-04 11:02:39 JST
+
+```text
+Search recursively for every markdown .md document in the repository's dev, and update their contents to the latest state.
+```

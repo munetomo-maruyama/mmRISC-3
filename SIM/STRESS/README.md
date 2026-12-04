@@ -60,3 +60,7 @@ freeze to be a load whose walk was asked while `OOO_PTW` waited for a cancelled 
 answered by an event. The bench never stalled on it, as another event (a fill, a store's data) always came soon after; it
 now checks the event itself. HEAD's RTL failed that check in every seed tried within 830k cycles (`PROG=vm` 41, 42, 71;
 `PROG=walk` 1, 2); with `OOO_PTW`'s `ended` (an event at a walk's end with no answer) none fails.
+
+**The recorder off on the board (2026-12-03, `LitexSystem/docs/BRINGUP.md` 66)**: `CPU_TOP`'s `REC` defaults to 0 since then;
+`tb_STRESS.sv` sets it to 1, so the bench keeps the recorder and `REC_TH`. With `OOO_CORE`'s wait-table sweep
+(`WT_SWEEP` 10) vm seeds 41 to 48, m seeds 71 to 78, walk seeds 1 to 4 and `REC_TH=8` all PASS.

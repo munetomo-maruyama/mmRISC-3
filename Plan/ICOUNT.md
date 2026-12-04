@@ -1,5 +1,7 @@
 # Phase 0-1: CoreMark instruction counts (by compiler, options and ISA extensions)
 
+> **History (2026-12-04).** A Phase 0 study for the 2-wide core's goals (5.0 / 6.0); the instruction counts stand. The goals and results now: `README.md` (CoreMark 8.409 / 9.131 on the board); `icount/pad.sh` and `place.sh` (code placement, `LitexSystem/docs/BRINGUP.md` 57) were added later.
+
 - Date: 2026-10-24
 - Purpose: fix the IPC needed for the goals (5.0 CoreMark/MHz with `-O2`, 6.0 with the most optimization) from
   measured instruction counts (`Plan/STRATEGY_A100T.md` sections 1.1 and 5.2, step 1)

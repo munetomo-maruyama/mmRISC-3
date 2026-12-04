@@ -2,7 +2,8 @@
 
 [English](BOARD.md)
 
-- 日付: 2026-11-02。`Ref/`の資料(手元に置き、リポジトリには入れない)とLiteXのチェックアウトから書いた。**まだボードでは試していない**ので、`Doc/STRATEGY_J.md`のステップ2の計画である
+- 日付: 2026-11-02。`Ref/`の資料(手元に置き、リポジトリには入れない)とLiteXのチェックアウトから書いた。**まだボードは試していなかった**ので、1〜10章は`Doc/STRATEGY_J.md`の手順2の計画
+- **2026-12-04に更新**: ボードを立ち上げ(`LitexSystem/docs/BRINGUP_J.md`)、電源投入でフラッシュからmmRISC-3が動く。ボードで分かったことは11章
 - 再利用するもの: mmRISC-2の`LitexSystem`(`../mmRISC-2/LitexSystem`、読むだけ)。LiteX自身のNexys Video向けターゲットの上に作る
 
 ---
@@ -164,7 +165,7 @@ ArtyのRGB LEDは明るすぎて1/16のデューティで点けていた。こ�
 | 書き込み | J12のDigilent USB-JTAG。Artyと同じ種類のケーブル。非圧縮のビットストリームを30 MHzで約4秒 |
 | ビットストリーム | 非圧縮で77,845,216ビット。圧縮が効く |
 | フラッシュ | S25FL256S、32 MiB。ビットストリームは9 MiB強。ツールでは(マニュアルより)`s25fl256xxxxxx0` |
-| モード | JP4でJTAG、QSPI、USB/SDを選ぶ |
+| モード | JP4でJTAG、QSPI、USB/SDを選ぶ。**このボードではQSPI**(電源投入とPROGのあとにフラッシュを読む) |
 
 ---
 
@@ -187,3 +188,18 @@ ArtyのRGB LEDは明るすぎて1/16のデューティで点けていた。こ�
 | 13 | **電力と熱**: 約106k LUT、50 MHz、LiteXは100 MHz。電源36 Wは見積もりに十分、1.0 Vレールは最大4 A | 確認 | 最初の全体ビルドで`report_power`。そこからファンかヒートシンクを決める |
 
 1、2、7の出典は販売店のページとAMDのUG973(2026-11-02に確認)。価格と在庫は変わる。
+
+---
+
+## 11. ボードで分かったこと(2026-11-25〜2026-12-04)
+
+| 項目 | ボードで分かったこと(`LitexSystem/docs/BRINGUP_J.md`) |
+|---|---|
+| 書き込み | このLinuxのVMからJ12経由のopenFPGALoaderで(`scripts/program_nexys_video.sh`、揮発)。Windows側のバッチのVivadoはケーブルを見つけなかった(BRINGUP 6) |
+| フラッシュ | S25FL256SにはDigilentの出荷時のデモが入っていた。2026-12-04からmmRISC-3の8回目のビットストリーム(`scripts/flash_nexys_video.sh`、消去・書き込み・読み返しで約22分)。JP4がQSPIで電源投入時に読まれる(BRINGUP 69)。デモはリポジトリの外にバックアップ |
+| DDR3 | LiteXは100 MHzでDDR3-800(懸念4): レベリングはbitslip 2に窓を見つけ、`Memtest OK`。50 MHzのCPUの乗せ換え越しに53.0 / 72.7 MiB/s(書き / 読み、BIOSのMemspeed)。DRAMからのロードはランダムで32.2サイクル、mmRISC-2で測定(BRINGUP 27) |
+| microSD(J3) | カードのリセットなしのLiteSDCard(BRINGUP 10)。カードのFATパーティション`LITEXBOOT`はMacから、ext4はボードのLinuxかVMから書く。第2パーティションにDebian 13(BRINGUP 40、59) |
+| Ethernet | ギガビットのポートへ1 Gb/sのRGMII(懸念3)。`litex>`では`netboot`の前に`eth_dhcp`が要る(でないとLiteXの既定のアドレス、BRINGUP 63)。TFTPは192.168.0.42から |
+| デバッグポート | Pmod JAにFT2232H(「Dual RS232」)、SW3でcJTAG、SW2で認証。状態はLD0〜LD3(BRINGUP 23、25) |
+| UART | J13のFT232R、115200ボー。作者のminicomとこのVMのスクリプトで1つのコンソールを共有(同時には1つ) |
+| 電力、熱 | 8回目のビットストリームの`report_power`は1.480 W(動的1.298 W)、接合部の推定29.9 °C(懸念6、13) |

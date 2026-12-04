@@ -3,7 +3,9 @@
 [日本語](BOARD_J.md)
 
 - Date: 2026-11-02. Written from the documents in `Ref/` (kept locally, not in the repository) and the local checkout
-  of LiteX; **no board has been tried yet**, so this is the plan for step 2 of `Doc/STRATEGY.md`
+  of LiteX; **no board had been tried then**, so sections 1 to 10 are the plan for step 2 of `Doc/STRATEGY.md`
+- **Updated 2026-12-04**: the board has been brought up (`LitexSystem/docs/BRINGUP.md`) and runs mmRISC-3 from its
+  flash at power-on; section 11 gives what was found on it
 - What is reused: mmRISC-2's `LitexSystem` (`../mmRISC-2/LitexSystem`, read only), on LiteX's own Nexys Video target
 
 ---
@@ -180,7 +182,7 @@ The Arty's RGB LEDs were too bright and ran at 1/16 duty; these have 100 Ω and 
 | Programming | Digilent USB-JTAG on J12, the same cable style as the Arty; about 4 s for an uncompressed bitstream at 30 MHz |
 | Bitstream | 77,845,216 bits uncompressed; compression helps |
 | Flash | S25FL256S, 32 MiB; the bitstream takes just over 9 MiB. In the tools (the manual): `s25fl256xxxxxx0` |
-| Mode | JP4 selects JTAG, QSPI or USB/SD |
+| Mode | JP4 selects JTAG, QSPI or USB/SD; **on QSPI on this board** (it loads the flash at power-on and after PROG) |
 
 ---
 
@@ -203,3 +205,18 @@ The Arty's RGB LEDs were too bright and ran at 1/16 duty; these have 100 Ω and 
 | 13 | **Power and heat** with about 106k LUTs at 50 MHz, LiteX at 100 MHz. 36 W of supply is ample for the estimate, the 1.0 V rail 4 A max | Check | `report_power` on the first full build; fan or heat sink decided from it |
 
 Sources for 1, 2 and 7 are distributor pages and AMD's UG973, checked 2026-11-02; prices and stock change.
+
+---
+
+## 11. What the board showed (2026-11-25 to 2026-12-04)
+
+| Item | Found on the board (`LitexSystem/docs/BRINGUP.md`) |
+|---|---|
+| Programming | From this Linux VM by openFPGALoader over J12 (`scripts/program_nexys_video.sh`, volatile); the Windows side's batch Vivado found no cable (BRINGUP 6) |
+| Flash | The S25FL256S held Digilent's factory demo; since 2026-12-04 it holds mmRISC-3's eighth bitstream (`scripts/flash_nexys_video.sh`, about 22 minutes to erase, write and read back), loaded at power-on with JP4 on QSPI (BRINGUP 69). The demo is kept in a backup outside the repository |
+| DDR3 | DDR3-800 with LiteX at 100 MHz (concern 4): leveling finds its window in bitslip 2, `Memtest OK`; through the CPU's crossing at 50 MHz 53.0 / 72.7 MiB/s (write / read, the BIOS's Memspeed); a load from DRAM 32.2 cycles at random, measured on mmRISC-2 (BRINGUP 27) |
+| microSD (J3) | LiteSDCard without its card reset (BRINGUP 10); the card's FAT partition `LITEXBOOT` is written from the Mac, the ext4 one from Linux on the board or a VM; Debian 13 on the second partition (BRINGUP 40, 59) |
+| Ethernet | 1 Gb/s RGMII to a gigabit port (concern 3); the BIOS needs `eth_dhcp` before `netboot` at `litex>` (else LiteX's default address; BRINGUP 63); TFTP from 192.168.0.42 |
+| Debug port | Pmod JA with the FT2232H ("Dual RS232"), SW3 for cJTAG, SW2 for authentication; the status on LD0 to LD3 (BRINGUP 23, 25) |
+| UART | J13's FT232R at 115200 baud; one console shared by the author's minicom and this VM's scripts (one at a time) |
+| Power, heat | `report_power` 1.480 W for the eighth bitstream (1.298 W dynamic), junction 29.9 °C estimated (concerns 6, 13) |

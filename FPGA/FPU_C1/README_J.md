@@ -1,5 +1,7 @@
 # FPGA/FPU_C1: mmRISC-2のFPUの内訳(手段C1)
 
+> **履歴(2026-12-04)。** 手段C1はArtyの予算のための検討。XC7A200TではmmRISC-2の`FPU_PIPE`をそのまま使い(`RTL/CPU/FPU`、手順1.8 U1)、コアでリネームする。C2とC3は不要になった(`Plan/REDUCE_J.md`)。
+
 `Plan/REDUCE_J.md`と`Doc/UARCH_J.md` 5章の手段C1。mmRISC-2の`FPU_PIPE`の8.8k LUTがどこに使われているかを測り、乗算器の共有(C2)と、まれな演算を小さな反復ユニットに移すこと(C3)の根拠にする。
 
 ```

@@ -302,3 +302,9 @@ FPファイルはSpikeのものと同じく0から始める(デバッガが読�
 `tdata1`のような値をコアから取っても、自己検査するプログラムの判定が数える)、デバッガの実行を足す: ebrk.S、trig.S、b3と
 rv64mi / siの-p-を`-dbg 200 -dbgf 15`で両トップ。コアのミューテーション314〜339。`SIM/OCD`はDebug Module付きの`OOO_CPU`でOpenOCDを
 実行する。
+
+## 手順1.8のあと(2026-12-04まで)
+
+- `run_core.sh`は今、両トップで**14セット、3,277本**を走らせる(`results/core.txt`。`LitexSystem/docs/BRINGUP_J.md` 66で失敗0)。
+- ボードのメモリ(`-mlat 16 -mspread 5`)での`run_coremark.sh`: `-O2`のビルドの計測区間は、`OOO_CORE`のロード待ちテーブルを掃除するようにしてから(`WT_SWEEP` 10、BRINGUP 66)**1,210,515サイクル、8.261 CoreMark/MHz**(以前は1,212,298と8.249)。ボードはもっと高い(公式値8.409、BRINGUP 67): ベンチは10回、ボードは6,000回の反復。
+- `SIM/STRESS`(手順3.4)は`CPU_TOP`をメモリのトラフィックとDMAのもとで走らせる。`SIM/LINUX`は`obj/cpu`でLinuxを起動する(`tb_core`、`run_core`とは別に走らせる)。

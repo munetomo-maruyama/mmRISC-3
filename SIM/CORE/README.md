@@ -381,3 +381,11 @@ modes, hit, tval); `rv64mi-p-breakpoint` runs. run_core runs the b4 set with `-e
 verdicts count, though the reference takes values such as `tdata1`'s from the core) and adds the debugger's runs:
 ebrk.S, trig.S, b3 and the rv64mi / si -p- programs with `-dbg 200 -dbgf 15` on both tops. Core mutations 314 to 339; `SIM/OCD` runs
 OpenOCD on `OOO_CPU` with the Debug Module.
+
+## Since step 1.8 (to 2026-12-04)
+
+- `run_core.sh` now runs **14 sets, 3,277 runs** on both tops (`results/core.txt`; 0 failures at `LitexSystem/docs/BRINGUP.md` 66).
+- `run_coremark.sh` with the board's memory (`-mlat 16 -mspread 5`): the `-O2` build's timed window **1,210,515 cycles,
+  8.261 CoreMark/MHz** since `OOO_CORE`'s load wait table is swept clean (`WT_SWEEP` 10, BRINGUP 66; 1,212,298 and
+  8.249 before). The board reads more (8.409 official, BRINGUP 67): the bench runs 10 iterations, the board 6,000.
+- `SIM/STRESS` (step 3.4) runs `CPU_TOP` under memory traffic and DMA; `SIM/LINUX` boots Linux on `obj/cpu` (`tb_core`, run apart from `run_core`).

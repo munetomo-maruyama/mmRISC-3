@@ -1,5 +1,7 @@
 # Phase 1, step 4: putting the integer core together (the plan to G1)
 
+> **History (2026-12-04).** The plan that brought the integer core to G1 (October 2026). The core went on to the 4-wide `OOO_CPU` (`Doc/UARCH.md` A) and the board; the work order is `Doc/STRATEGY.md` 5, every step done. The decisions and measurements below stand as made.
+
 [日本語](CORE_J.md)
 
 - Date: 2026-10-29

@@ -34,5 +34,10 @@ one in flight when it is reset ends there. A DMA write, like the DM's, makes `OO
 next resume from debug mode (harmless).
 
 **Tests**: `SIM/TOP/run_top.sh` (the DMA port against the D$: a word dirty in the D$ read, writes in pieces seen by
-the core, a device, SLVERR), `SIM/OCD/run_ocd.sh top` (OpenOCD's 50 checks through `CPU_TOP`, with and without
+the core, a device, SLVERR), `SIM/OCD/run_ocd.sh top` (OpenOCD's 64 checks through `CPU_TOP` with the recorder, 51 with `REC=0`, with and without
 authentication), `LitexSystem/sim/run_sim.sh` (LiteX's BIOS in simulation).
+
+**Parameters**: `CLINT_TICK_DIV`, `L2_SIZE` and `RESET_VECTOR` (given by `cpu/mmrisc3`), and `REC`, **0 by default since
+`LitexSystem/docs/BRINGUP.md` 66**: `OOO_CPU`'s stall recorder (`OOO_REC`, BRINGUP 50) is left out of the board's build
+(332 LUTs, 743 flip-flops and a block RAM back), and the DM's registers 0x70 to 0x76 read 0. `SIM/STRESS` and
+`SIM/OCD` set `REC` 1 to keep checking it.

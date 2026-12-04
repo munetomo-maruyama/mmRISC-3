@@ -1,5 +1,7 @@
 # Phase 0-3: cycle model (1) framework and calibration against mmRISC-2
 
+> **History (2026-12-04).** A Phase 0 study: the cycle model's framework and its calibration. The model went on to the 4-wide configuration (`Doc/STRATEGY.md` 1, 4.2; 8.68 for the RTL's configuration); the RTL gives 8.261 in simulation and 8.409 on the board.
+
 - Date: 2026-10-24
 - Purpose: `ISSUES.md` 3.1 and step 1 of section 5. Build the framework of a trace-driven C++ cycle model and calibrate
   it against mmRISC-2's 8-stage in-order core. Step 2 builds the 2-wide out-of-order core in the same framework

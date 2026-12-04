@@ -1,5 +1,7 @@
 # Phase 0-3: サイクルモデル(1) 枠組みとmmRISC-2による校正
 
+> **履歴(2026-12-04)。** Phase 0の検討: サイクルモデルの枠組みと校正。モデルはそのあと4命令幅の構成へ(`Doc/STRATEGY_J.md` 1、4.2。RTLの構成で8.68)。RTLはシミュレーションで8.261、ボードで8.409。
+
 - 実施日: 2026-10-24
 - 目的: `ISSUES_J.md` 3.1節と5章の手順1。トレースを入力にしたC++のサイクルモデルの枠組みを作り、mmRISC-2のインオーダー8段で校正する。次の手順2では、同じ枠組みでOoO 2幅を組む
 - 作業ファイル: `Plan/model/`(`mktrace.py`、`model.h`、`pred_mm2.h`、`inorder.h`、`model.cpp`、`calib.sh`、`results/calib.txt`)

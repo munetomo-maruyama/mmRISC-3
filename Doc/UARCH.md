@@ -1,5 +1,6 @@
 # mmRISC-3 micro-architecture specification
 
+- **Revised 2026-12-04: section A's table and A.10 brought to the board's state** (the FPU, debug, the PMU, the wait table's sweep, the chip's figures, the official CoreMark).
 - **Revised 2026-11-15: section A is `OOO_CPU` as built (4-wide, 6 issues, out of order, the caches), the specification of today. Sections 0 to 9 are the G0 specification of 2026-10-24 for the 2-wide core and its revisions, kept as history: the Plan documents cite them.**
 - **Revised 2026-11-05: 100 MHz is given up, and section 0 and 4.5 below are history; the configuration is `Doc/STRATEGY.md` 4.** Revised 2026-11-02: read section 0 first. The target is now the XC7A200T
 - Date: 2026-10-24
@@ -12,17 +13,19 @@
 
 ---
 
-## A. OOO_CPU as built (2026-11-15)
+## A. OOO_CPU as built (2026-11-15, revised 2026-12-04)
 
-What the RTL is at the end of step 1.7c and step 1.4 E1c (`Doc/STRATEGY.md` 5): `OOO_CPU` (`RTL/CPU/OOO/OOO_CPU`), the
-core with its caches, in lock-step with Spike, meeting 20 ns out of context. The blocks are listed in
+What the RTL is since step 1.8 and on the board (`Doc/STRATEGY.md` 5, every step done): `OOO_CPU` (`RTL/CPU/OOO/OOO_CPU`), the
+core with its caches, in lock-step with Spike, and in the LiteX SoC on the Nexys Video at 50 MHz (`RTL/CPU/TOP`'s
+`CPU_TOP`), where it runs Linux (BusyBox, Debian 13) from power-on (`LitexSystem/docs/BRINGUP.md`). Section A was first
+written at the end of step 1.7c (2026-11-15); its table and A.10 are brought to 2026-12-04. The blocks are listed in
 [`RTL/CPU/OOO/README.md`](../RTL/CPU/OOO/README.md); how each was reached is in `Plan/OOC.md` 29.
 
 ### A.1 In one table
 
 | Item | As built |
 |---|---|
-| ISA | RV64IMAC + Zba / Zbb / Zbc / Zbs / Zicond / Zicsr / Zifencei / Zicntr (Zaamo, Zalrsc); M / S / U modes (mmRISC-2's `CORE_CSR`). No F / D yet: every FP instruction traps as illegal |
+| ISA | RV64GC (IMAFDC) + Zba / Zbb / Zbc / Zbs / Zicond / Zicboz / Zicsr / Zifencei / Zicntr / Zihpm (Zaamo, Zalrsc), Sscofpmf / Sstc / Smcntrpmf; M / S / U modes (mmRISC-2's `CORE_CSR`) |
 | Clock | **50 MHz** (20 ns), one clock for the whole CPU |
 | Width | fetch 32 bytes, decode 4, rename / dispatch / commit **4**, **6 issues** (4 ALU ports + 2 memory ports) |
 | Pipeline | F0 F1 F2, D1a D1b D2, DS, IS, RR, EX (M for memory), WB, commit (A.2) |
@@ -32,7 +35,7 @@ core with its caches, in lock-step with Spike, meeting 20 ns out of context. The
 | Register file | 80 × 64 bits, **6 writes, 10 reads**, LUT RAM banks with a live value table |
 | ALUs | ALU0 full (and branches, jumps, the pc; CSR, system, multiply, divide behind it); ALU1..3 `OOO_ALU` `MID` (add / sub, compare, logic, shifts, Zba, andn / orn / xnor, sext / zext.h, czero) |
 | Latencies | ALU 1, **load-use 2**, multiply 2 (pipelined, DSP), mulh* / div / clmul from `CORE_MDU` (one at a time) |
-| Stores | **split**: the address on memory port 0, the data on ALU port 1 into the SQ; a wait table of 256 bits by pc for loads that met a store without its data |
+| Stores | **split**: the address on memory port 0, the data on ALU port 1 into the SQ; a wait table of 256 bits by pc for loads that met a store without its data; a bit set at the commit of a load that waited for a store's data, and one entry cleared every 1,024 cycles (`WT_SWEEP` 10: the whole table every 5.2 ms, since `LitexSystem/docs/BRINGUP.md` 66; never cleared before, it filled with every program's loads) |
 | L1 I$ | **128 KB**, 256 sets × 8 ways × 64 bytes, 32 bytes a cycle, one miss at a time; set by the virtual address 13:6, physical tags (the ITLB's page at F0, step 1.8 V2) |
 | L1 D$ | **128 KB**, 256 sets × 8 ways × 64 bytes, set by the virtual address 13:6, physical tags (synonyms resolved at the miss), **write back**, 2 load ports (load-use 2), FENCE.I writes every dirty line out |
 | L2 | **512 KB**, 2,048 sets × 4 ways × 64 bytes, write back, pseudo LRU, non-inclusive (mmRISC-2's `CPU_L2`) |
@@ -40,10 +43,11 @@ core with its caches, in lock-step with Spike, meeting 20 ns out of context. The
 | Interrupts | mmRISC-2's CLINT (0x0200_0000) and PLIC (0x0C00_0000, 31 sources, M and S contexts) on the peripheral bus in `OOO_CPU` (`CPU_MMIO`, step 1.8 I1, `Plan/OOC.md` 29.78); mtime at 500 kHz; the PLIC's choice a tree, the lines into the core through registers (I2, 29.79) |
 | Translation | Sv39 for loads and stores since step 1.8 V1 (`Plan/OOC.md` 29.87), for fetch since V2 (29.88: an ITLB, `OOO_DTLB3` in `OOO_FRONT`, read at F0; one walker for both sides): `OOO_PTW` (mmRISC-2's walker, the tables read through the D$'s miss handler, Svade), `OOO_DTLB3` a load port (32 sets × 2 ways, the permissions checked at the lookup, no ASID: flushed by SFENCE.VMA or a change of satp) |
 | PMP | 8 entries (TOR, NA4, NAPOT, a 4-byte grain) checked since step 1.8 P1 (`Plan/OOC.md` 29.89): each LSU port at M, the fetch's block at F0 word by word, the walker's entries (sharing the fetch's checker) |
-| Not yet | debug: **step 1.8** (the renamed FPU done: U, 29.82 to 29.86) |
-| CoreMark/MHz | **8.249** (`-O2`, GCC 14, Zba / Zbb / Zbs / Zbc, the timed part on `OOO_CPU` with the board's memory latency as measured at step 2.5; 8.244 with the earlier estimate); 7.835 with GCC 13 (`SIM/CORE/results/coremark.txt`) |
-| Resources | **80,345 LUTs** (60 % of 133,800; 13,902 of them LUT RAM), 19,942 flip-flops, **284.5 block RAM tiles** (of 365), 26 DSP |
-| Timing | **WNS +0.027 ns, hold +0.028 ns** at 20 ns (`Plan/OOC.md` 29.79, with the interrupts; E1c's +0.470 ns, 78,156 LUTs, 29.75) |
+| FPU | **renamed** (step 1.8 U, `Plan/OOC.md` 29.80 to 29.86): mmRISC-2's `FPU_PIPE` (every operation 9 cycles, one a cycle) behind an FP map of 64 physical registers (`OOO_FREN`), an FP queue of 12 with 2 issues (`OOO_FIQ`), FP in every slot |
+| Debug, PMU | mmRISC-2's JTAG / cJTAG, DTM and Debug Module (`RTL/CPU/DBG`), the hart's side at the ROB head (`OOO_TRAP`, `OOO_DBG`), triggers (step 1.8 J1); the PMU's events with Sscofpmf (K1); a stall recorder read through the DM (`OOO_REC`, BRINGUP 50; `CPU_TOP`'s `REC` leaves it out of the board's build since BRINGUP 66) |
+| CoreMark/MHz | **8.409** (`-O2`) and **9.131** (`-O3` + optimization) on the board under Linux, the official figures (`LitexSystem/docs/BRINGUP.md` 67, 69); in simulation **8.261** (`-O2`, GCC 14, Zba / Zbb / Zbs / Zicond, the timed part of 10 iterations on `OOO_CPU` with the board's memory latency as measured at step 2.5), 7.829 with GCC 13 (`SIM/CORE/results/coremark.txt`) |
+| Resources | in the chip (the eighth run, BRINGUP 67): `OOO_CPU` **108,316 LUTs** (16,550 of them LUT RAM), 28,582 flip-flops, **284.5 block RAM tiles**, 42 DSP; the whole SoC 115,819 LUTs (86.6 % of 133,800), 95.2 % of the slices |
+| Timing | the CPU clock (50 MHz) with **WNS +0.624 ns** in the chip, LiteX at 100 MHz (the eighth run); `OOO_CPU` out of context +0.035 ns at the end of step 1.8 |
 
 ### A.2 Pipeline
 
@@ -104,7 +108,7 @@ that, with the history and the RAS put back.
 - **The issue queue** (`OOO_IQ3`) is unified: 24 entries in 4 banks, 4 written a cycle, 6 ports: port 0 ALU0 and the
   units behind it; ports 1 to 3 ALU1..3, port 1 also a store's data; port 4 loads, stores' addresses, atomics; port 5
   loads. Non-speculative µops issue only at the ROB head. A load issues only after every older store's address (a
-  cycle before at least), and, if the wait table marks it, after their data too.
+  cycle before at least), and, if the wait table marks it, after their data too (the table swept clean slowly, A.1).
 - **No cancel**: a load's dependents are woken at its issue + 2 whatever it finds; if it misses (or meets a store
   without its data), it completes late, marked, and the ROB replays from it after its commit.
 
@@ -178,15 +182,19 @@ flowchart LR
   `atomic.S`), riscv-tests' -p- (146), CoreMark (3 builds), on `OOO_CORE` with a D$ model and on `OOO_CPU` with the real
   caches (`run_core.sh`, 12 runs; `run_coremark.sh`).
 - **Unit benches** (`SIM/OOO_UNIT`): each block against a reference; `SIM/L2` for the L2 and `OOO_MARB`.
+- **Since step 1.8**: Linux boots in lock-step (`SIM/LINUX`); OpenOCD through `OOO_CPU` and `CPU_TOP` (`SIM/OCD`);
+  `CPU_TOP` under memory traffic, interrupts and DMA (`SIM/STRESS`); `run_core.sh` 14 sets, 3,277 runs (2026-12-03).
+  On the board: Linux from the card and by TFTP, the 120-minute stress test (gate S3), Debian 13 building with gcc.
 - **Bug injection**: the unit benches (`SIM/OOO_UNIT/mutate.py`: 1,318 mutations over the blocks; each campaign's lines
   read, the last, on the blocks E1c changed, 194 of 194), the core (`SIM/CORE/mutate_core.py`: 166 of 174, the 8 undetected listed and argued in `Plan/OOC.md`), the
   front end (52 of 52), the L2 (51 of 51).
 
-### A.10 What comes next
+### A.10 Where it stands (2026-12-04)
 
-Step 1.8 (`Doc/STRATEGY.md` 5; interrupts done, I1): the MMU (Sv39: the PTW, an ITLB, the DTLBs on), PMP checks,
-the FPU (mmRISC-2's), debug, the PMU's events; the arch tests of F / D / S; Linux to its prompt in simulation (gate
-S1-C). Then step 2, the board with LiteX.
+Every step of `Doc/STRATEGY.md` 5 is done: step 1.8 (interrupts, Sv39, PMP, the FPU, debug, the PMU, Linux in
+simulation), step 2 (the LiteX SoC on the board) and step 3 (Linux, Debian 13, CoreMark, the stress test). The eighth
+bitstream is in the board's flash. What was left open is in `Doc/STRATEGY.md` 7 (fusion R6, a larger ROB R7, other
+clocks R9 and R10).
 
 ---
 

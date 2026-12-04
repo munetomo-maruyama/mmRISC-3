@@ -31,26 +31,24 @@ Pmod JA の JTAG / cJTAG も使う。周辺回路は LiteX から持ってきて
 
 riscv-tests の Dhrystone 2.2、gcc 14.2、`-march=rv64imafdc_zicsr_zifencei_zba_zbb_zbs_zicond`、static。規則どおり 2 つのファイルを別々にコンパイルし `-flto` なし。確かめる値はすべて正しい。1 DMIPS = 1,757 Dhrystones/秒(BRINGUP 68)。
 
-## 現状(2026-11-29)
+## 現状(2026-12-04)
 
-**4 命令幅のコアが Spike とのロックステップで動き、単体合成で 50 MHz を満たす。** `OOO_CPU`(`RTL/CPU/OOO`)がキャッシュ込みのコアで、
-仕様は [`Doc/UARCH_J.md`](Doc/UARCH_J.md) の A 章:
+**mmRISC-3 はボードで、電源投入から Linux を動かす。** 作業順序([`Doc/STRATEGY_J.md`](Doc/STRATEGY_J.md) 5 章)の手順はすべて完了し、関門 S1〜S3 を通過した。ボードは電源投入で Quad-SPI フラッシュから 8 回目のビットストリームを読み、BIOS が BusyBox(TFTP)または Debian 13(J3 の SD カード)を起動する。上の CoreMark と Dhrystone の公式値はこれで測った。`OOO_CPU`(`RTL/CPU/OOO`)がキャッシュ込みのコアで、仕様は [`Doc/UARCH_J.md`](Doc/UARCH_J.md) の A 章:
 
 | 項目 | 作ったもの |
 |---|---|
-| コア | アウトオブオーダ、フェッチ 32 バイト、デコード / リネーム / ディスパッチ / コミット 4、**6 発行**(ALU 4 + ロード / ストアポート 2)、ROB 48、発行キュー 24(統合)、LQ / SQ 16、物理レジスタ 80、チェックポイント 12、ロードユース 2、ストア分割 |
+| コア | アウトオブオーダ、フェッチ 32 バイト、デコード / リネーム / ディスパッチ / コミット 4、**6 発行**(ALU 4 + ロード / ストアポート 2)、ROB 48、発行キュー 24(統合)、LQ / SQ 16、物理レジスタ 80、チェックポイント 12、ロードユース 2、ストア分割(pc で引くロード待ちテーブル。5.2 ms ごとに掃除) |
 | 予測 | uBTB 96、32 バイトのブロックごとの TAGE-M、BTB 256、RAS 16、FTQ 32 |
 | キャッシュ | I$ 128 KB と D$ 128 KB(どちらも 8 ウェイ。D$ はライトバック、ロードポート 2)、L2 512 KB |
 | ISA | RV64GC(IMAFDC)+ Zba / Zbb / Zbc / Zbs / Zicond / Zicboz / Zicsr / Zifencei / Zicntr / Zihpm / Sscofpmf / Sstc / Smcntrpmf、M / S / U モード、Sv39、PMP、デバッグ(JTAG / cJTAG) |
-| CoreMark/MHz | **8.249**(`-O2`、計測区間、手順2.5で実測したボードのメモリのレイテンシで。以前の見積もりでは8.244。作業上の目標 8.0 を満たす) |
-| 資源、タイミング | LUT 105,963(79 %)、ブロック RAM タイル 284.5(78 %)。20 ns で WNS +0.035 ns(手順1.8の終わりの`OOO_CPU`、アウトオブコンテキスト、2026-11-24) |
+| CoreMark/MHz | ボードで **8.409**(`-O2`)と **9.131**(`-O3` + 最適化)(公式値)。シミュレーションで 8.261(`-O2`、10 回の反復の計測区間、ボードのメモリのレイテンシ) |
+| チップ | XC7A200T 上の LiteX の SoC: LUT 115,819(86.6 %。`CPU_TOP` は 109,266)、スライス 95.2 %、ブロック RAM タイル 313(86 %)、DSP 42。CPU クロック 50 MHz で余裕 +0.624 ns、LiteX は 100 MHz(8 回目の Vivado 実行、`LitexSystem/docs/BRINGUP_J.md` 67) |
 
-**手順 2.6 完了、関門 S2 通過(2026-11-29)**: Nexys Video の LiteX の SoC の mmRISC-3(`RTL/CPU/TOP`、`LitexSystem/cpu/mmrisc3`)は
-Vivado でタイミングを満足し(50 MHz で WNS +0.218 ns、LUT 113k)、ボードで BIOS が動く(DDR3-800 512 MiB、Memtest OK、`litex>`)。
-ボードで SD カード、Ethernet、デバッグポートが動き、**Linux が BusyBox のシェルまで起動する**(手順 3.1 の A、2026-11-29: TFTP で読み込んだ
-initramfs)。**J3 の SD カードからも起動する**(手順 3.1 の関門、2026-11-29)。**Linux 上の CoreMark は 8.189 CoreMark/MHz**(2026-11-29)。**関門 S3 通過(2026-12-02)**: 120 分のストレステストが止まりなく通り、同じビットストリームで CoreMark は 8.188(`-O2`)と 8.815(`-O3` + 最適化)。**ロード待ちテーブルを掃除するようにして(2026-12-04、8回目のビットストリーム)**: **8.409** と **9.131** で、これがこのコアの公式値(`LitexSystem/docs/BRINGUP_J.md` 67、69)。Dhrystone の公式値は **3.953**(`-O2`)と **5.087**(`-O3`)DMIPS/MHz(BRINGUP 68)。**ボードで Debian 13 が動き(2026-12-02)**、その gcc で CoreMark をビルドした(手順 3.3): 作業順序の手順はすべて完了。手順 1.8(割り込み、Sv39、FPU、
-デバッグ、PMU、シミュレーションで Linux: 関門 S1-C)は完了。作業の順序は [`Doc/STRATEGY_J.md`](Doc/STRATEGY_J.md) 5 章、ここまでの手順は
-[`Plan/OOC_J.md`](Plan/OOC_J.md) 29 にある。
+**ここまでの道のり**(手順は [`Plan/OOC_J.md`](Plan/OOC_J.md) 29、ボードは [`LitexSystem/docs/BRINGUP_J.md`](LitexSystem/docs/BRINGUP_J.md)):
+- 2026-11-24、手順 1.8 完了(関門 S1-C): 割り込み、Sv39、FPU、デバッグ、PMU。シミュレーションで Spike とのロックステップのまま Linux がプロンプトまで。
+- 2026-11-29、手順 2.6 と関門 S2: LiteX の SoC の mmRISC-3 がタイミングを満たし、BIOS(DDR3-800 512 MiB)、SD カード、Ethernet、デバッグポートが動く。Linux が TFTP と SD カードから BusyBox のシェルまで起動。
+- 2026-12-02、関門 S3: 120 分のストレステスト(メモリ、Ethernet、SD を同時に)が止まりなく通過。その前に、チップ上の止まりの記録器でページウォークの起こし忘れを見つけて直した(BRINGUP 50〜54)。ボードで Debian 13 が動き、自身の gcc で CoreMark をビルド(手順 3.3)。
+- 2026-12-04: 決してクリアされないロード待ちテーブルが、起動も含めすべてのプログラムのロードで埋まっていた。今は掃除するようにし、記録器はボードのビルドから外した(BRINGUP 65、66)。8 回目のビットストリームで公式値を測り、フラッシュに書いた(BRINGUP 67〜69)。
 
 途中の経緯: 対象を Arty A7-100T から Nexys Video に変え(2026-11-02)、100 MHz をやめて 50 MHz で幅を広げた(2026-11-05)。
 
@@ -59,9 +57,11 @@ initramfs)。**J3 の SD カードからも起動する**(手順 3.1 の関門�
 | ファイル | 内容 |
 |---|---|
 | [`Doc/STRATEGY_J.md`](Doc/STRATEGY_J.md) / [英語版](Doc/STRATEGY.md) | **ここから読む**: 目標、資源、選んだマイクロアーキテクチャと作ったもの、作業の順序、リスク |
-| [`Doc/BOARD_J.md`](Doc/BOARD_J.md) / [英語版](Doc/BOARD.md) | Nexys Video: DDR3、microSD、Ethernet、JTAG、スイッチと LED、発注前の懸念点 |
+| [`Doc/BOARD_J.md`](Doc/BOARD_J.md) / [英語版](Doc/BOARD.md) | Nexys Video: DDR3、microSD、Ethernet、JTAG、フラッシュ、スイッチと LED。ボードの前の計画と、ボードで分かったこと |
 | [`Doc/UARCH_J.md`](Doc/UARCH_J.md) / [英語版](Doc/UARCH.md) | マイクロアーキテクチャ仕様書: **A 章が作った `OOO_CPU`**。0〜9 章は 2 命令幅のコアの G0 の仕様で履歴 |
 | [`Doc/PROMPT_J.md`](Doc/PROMPT_J.md) / [英語版](Doc/PROMPT.md) | 作者が Claude Code に入力したプロンプトと、Claude Code の回答の全記録(日時つき。日本語の原文とその翻訳) |
+| [`LitexSystem/`](LitexSystem/README_J.md) | Nexys Video 上の LiteX の SoC: ビルド、ボードへの書き込み・Linux の起動・測定のスクリプト、立ち上げの記録 [`LitexSystem/docs/BRINGUP_J.md`](LitexSystem/docs/BRINGUP_J.md) |
+| [`RTL/CPU/`](RTL/CPU/OOO/README_J.md)、`SIM/` | RTL(`OOO`、`TOP`、`DBG`、`CORE`、`CACHE`、`FPU`、`MMIO`)とベンチ(Spike とロックステップの `CORE`、`LINUX`、`OCD`、`STRESS`、`TOP` など)。それぞれに README |
 | [`Plan/`](Plan/README_J.md) | 検討と作業ファイル: 性能モデル、コアの立ち上げ([`Plan/CORE_J.md`](Plan/CORE_J.md))、Vivado の実行([`Plan/OOC_J.md`](Plan/OOC_J.md))、履歴としての Arty 向け戦略([`Plan/STRATEGY_A100T_J.md`](Plan/STRATEGY_A100T_J.md)) |
 
 `Ref/`(他社のボードとデバイスの資料)は手元に置き、リポジトリには入れない。

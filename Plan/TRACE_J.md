@@ -1,5 +1,7 @@
 # Phase 0-2: CoreMarkのトレース解析(命令ミックス・分岐予測・SFB・融合・限界モデル)
 
+> **履歴(2026-12-04)。** 2命令幅のコアのためのCoreMarkのトレースのPhase 0の検討。解析はそのまま有効。作ったコアは4命令幅の`OOO_CPU`(`Doc/UARCH_J.md` A)。
+
 - 実施日: 2026-10-24
 - 目的: 2命令幅のOoOで目標(`-O2`で5.0、最大最適化で6.0 CoreMark/MHz)に届くか、何が効くかを、RTLを書く前に命令トレースで調べる(`Plan/STRATEGY_A100T_J.md` 5.2節の手順1〜2の前半)
 - 作業ファイル: `Plan/trace/`(`trace.sh`、`capture.py`、`analyze.py`、`results/`)

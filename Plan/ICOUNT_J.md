@@ -1,5 +1,7 @@
 # Phase 0-1: CoreMarkの命令数(コンパイラ・オプション・拡張命令別)
 
+> **履歴(2026-12-04)。** 2命令幅のコアの目標(5.0 / 6.0)のためのPhase 0の検討。命令数はそのまま有効。今の目標と結果は`README_J.md`(ボードでCoreMark 8.409 / 9.131)。`icount/pad.sh`と`place.sh`(コードの置き場所、`LitexSystem/docs/BRINGUP_J.md` 57)は後で足した。
+
 - 実施日: 2026-10-24
 - 目的: 目標(`-O2`で5.0、最大最適化で6.0 CoreMark/MHz)に必要なIPCを、実測した命令数から決める(`Plan/STRATEGY_A100T_J.md` 1.1節と5.2節の手順1)
 - 作業ファイル: `Plan/icount/`(`icount.sh`、`port/`、`results/icount.csv`)

@@ -17379,3 +17379,27 @@ hart isa        : rv64imafdc_zicboz_zicntr_zicond_zicsr_zifencei_zihintntl_zihic
 root@mmrisc3:~#
 </pasted_content id="6b8c">
 ```
+
+<!-- answer -->
+**Claude Codeの回答**
+
+確認ありがとうございます。これで、ボードは電源を入れるだけで mmRISC-3 を起動するようになりました。
+
+**記録したこと**
+- BRINGUP 69（英日）にあった「電源の入れ直しは未確認」を、確認結果に書き換えました。
+  - 電源を入れ直すと、フラッシュから mmRISC-3 の BIOS が起動しました。
+  - 続いて BIOS がカードの Debian 13 を起動し、root でログインできました。
+  - `/proc/cpuinfo` は `uarch mmrisc,mmrisc-3`、`mmu sv39` を示していました。
+- Plan/OOC 29.147（英日）にも同じことを追記しました。
+- dev に push 済みです（3617c7b、Ref/ は含めていません）。
+
+**今のボード**
+- 電源を入れると、フラッシュの8回目のビットストリームで起動し、自動で SD カードの Debian に入ります。
+- BusyBox を使いたいときは、BIOS のカウントダウン中に Q を押し、`eth_dhcp` と `netboot mm3linux.json` を打ってください。
+<!-- /answer -->
+
+## 397. 2026-12-04 11:02:39 JST
+
+```text
+レポジトリのdev内のmarkdown .mdドキュメントすべてについて再帰的に探して、それらの内容を最新版に更新してください。
+```

@@ -1,5 +1,7 @@
 # FPGA/FPU_C1: the breakdown of mmRISC-2's FPU (option C1)
 
+> **History (2026-12-04).** Option C1 was a study for the Arty's budget. On the XC7A200T mmRISC-2's `FPU_PIPE` is taken unchanged (`RTL/CPU/FPU`, step 1.8 U1), renamed in the core; C2 and C3 were not needed (`Plan/REDUCE.md`).
+
 Option C1 of `Plan/REDUCE.md` and `Doc/UARCH.md` section 5: where the 8.8k LUTs of mmRISC-2's `FPU_PIPE` go, as the
 basis for sharing the multiplier (C2) and moving the rare operations to a small iterative unit (C3).
 

@@ -1,5 +1,7 @@
 # Phase 0-2: CoreMark trace analysis (instruction mix, branch prediction, SFB, fusion, limit model)
 
+> **History (2026-12-04).** A Phase 0 study of CoreMark's traces for the 2-wide core; the analyses stand. The core built is the 4-wide `OOO_CPU` (`Doc/UARCH.md` A).
+
 - Date: 2026-10-24
 - Purpose: before any RTL, find out from instruction traces whether a 2-wide out-of-order core can reach the goals
   (5.0 CoreMark/MHz with `-O2`, 6.0 with the most optimization) and what matters for it (`Plan/STRATEGY_A100T.md`
