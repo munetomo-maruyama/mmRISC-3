@@ -16331,3 +16331,15 @@ Make it eye-catching: fully automatic design by AI, the development period, 4 in
 
 (Then mmRISC-2's two posts, pasted as they were posted, in English: the first on designing a 64-bit RISC-V core with Claude Code and booting Linux on an FPGA board in a month (RV64GC, L1/L2 caches, MMU, BTB, FPU, JTAG/cJTAG debugger; 50 MHz with WNS = 0.664 ns; single-issue in-order, 3.025 CoreMark/MHz on real hardware; 65.6 MFLOPS on FIR and 41.2 MFLOPS on dgemm), with a link; the second announcing the 18-page white paper in the Doc folder of the mmRISC-2 repository, with a link.)
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+It is 2,398 characters, within the limit of 3,000. The record is committed to dev.
+<!-- /answer -->
+
+## 413. 2026-12-04 13:16:59 JST
+
+```text
+Move main up to the same place as dev too.
+```
