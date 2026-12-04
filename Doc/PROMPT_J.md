@@ -17714,3 +17714,26 @@ The release is published (Latest, with both PDFs, identical to the tagged files)
 ```text
 mainもdevと同じ位置に進めて
 ```
+
+## 412. 2026-12-04 13:01:55 JST
+
+```text
+
+
+<pasted_content id="bb59">
+LinkedInへの投稿文を英文で作成してほしい。
+mmRISC-2の時は下記の２本を投稿したが、今回はホワイトペーパーを作成済みなので、１本の投稿にしたい。リンク先は投稿時にペーストする。
+AIによる完全自動設計、開発期間、4命令同時発行、アウトオブオーダ、9.131Coremark/MHz、JTAG/cJTAGデバッガ(４トリガ)など目を引く内容にしてほしい。ホワイトペーパを参照してほしい旨も記載してほしい。FPUのMFLOPSは今データがなければ省略してもいい。FPUの加減乗・積和は1cycピッチで処理できる旨を記載しよう。AIが高度なCPUを自動設計することをやり遂げたことを主張しよう。
+
+
+I designed a 64-bit RISC-V CPU core with Claude Code, and in just one month succeeded in booting Linux on an FPGA board. The architecture is RV64GC, featuring L1/L2 caches, an MMU, a BTB, an FPU, and a JTAG/cJTAG debugger, among other features. It meets timing at 50 MHz with WNS = 0.664 ns. Although it is a single-issue, in-order design, it achieves 3.025 CoreMark/MHz as measured on real hardware. Thanks to its pipelined FPU, it delivers 65.6 MFLOPS on FIR and 41.2 MFLOPS on dgemm.
+For more details, please see:
+https://lnkd.in/gR8UuU5E
+
+ーーーーーーーーーー
+I've written a white paper on designing a 64-bit RISC-V CPU core with Claude Code and getting Linux running on it, covering how the work progressed and the development history. It is in the Doc folder of the mmRISC-2 repository. Please download from the repository. It has 18-pages.
+
+https://lnkd.in/gP2XbV9n
+Please tap above link.
+</pasted_content id="bb59">
+```

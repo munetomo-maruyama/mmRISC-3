@@ -16321,3 +16321,13 @@ The release is published (Latest, with both PDFs, identical to the tagged files)
 ```text
 Move main up to the same place as dev too.
 ```
+
+## 412. 2026-12-04 13:01:55 JST
+
+```text
+Please write a post for LinkedIn in English.
+For mmRISC-2 I posted the two below, but this time the white paper is already made, so I want one post. I will paste the link when posting.
+Make it eye-catching: fully automatic design by AI, the development period, 4 instructions issued at once, out of order, 9.131 CoreMark/MHz, the JTAG/cJTAG debugger (4 triggers) and so on. Also say that readers should refer to the white paper. The FPU's MFLOPS can be left out if there is no data now. Say that the FPU processes add / subtract / multiply and multiply-add at a 1-cycle pitch. Claim that the AI accomplished designing an advanced CPU automatically.
+
+(Then mmRISC-2's two posts, pasted as they were posted, in English: the first on designing a 64-bit RISC-V core with Claude Code and booting Linux on an FPGA board in a month (RV64GC, L1/L2 caches, MMU, BTB, FPU, JTAG/cJTAG debugger; 50 MHz with WNS = 0.664 ns; single-issue in-order, 3.025 CoreMark/MHz on real hardware; 65.6 MFLOPS on FIR and 41.2 MFLOPS on dgemm), with a link; the second announcing the 18-page white paper in the Doc folder of the mmRISC-2 repository, with a link.)
+```
