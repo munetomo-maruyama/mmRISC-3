@@ -16297,3 +16297,15 @@ main is moved up to 2ca10ca, the same as dev, and pushed (Ref/ not included). Ne
 ```text
 Tag main as Rev.01.
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The tag Rev.01 points to 2ca10ca and is pushed. The record is committed to dev; main stays at the tag.
+<!-- /answer -->
+
+## 410. 2026-12-04 12:55:56 JST
+
+```text
+Make the Rev.01 release too.
+```
