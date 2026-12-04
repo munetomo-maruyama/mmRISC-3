@@ -16309,3 +16309,15 @@ The tag Rev.01 points to 2ca10ca and is pushed. The record is committed to dev; 
 ```text
 Make the Rev.01 release too.
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The release is published (Latest, with both PDFs, identical to the tagged files). I'll commit the record to dev.
+<!-- /answer -->
+
+## 411. 2026-12-04 12:59:58 JST
+
+```text
+Move main up to the same place as dev too.
+```
