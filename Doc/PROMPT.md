@@ -16285,3 +16285,15 @@ Then please commit to main. Please also update the content of the About at the t
 Thank you. It turned out well. Add a row to the table of "2.5 Records and scale" saying that Claude is on the Pro plan. Please tighten the English version's last note to make it 17 pages.
 Then please commit to main. Please also update the content of the About at the top right of the GitHub repository's top page to the latest.
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+main is moved up to 2ca10ca, the same as dev, and pushed (Ref/ not included). Next, the GitHub About is updated.
+<!-- /answer -->
+
+## 409. 2026-12-04 12:51:56 JST
+
+```text
+Tag main as Rev.01.
+```
