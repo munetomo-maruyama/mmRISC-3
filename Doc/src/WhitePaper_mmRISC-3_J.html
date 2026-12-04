@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>mmRISC-3 ホワイトペーパー</title>
+<!--
+  WhitePaper_mmRISC-3_J.html : Doc/20261204_WhitePaper_mmRISC-3_J.pdf のソース(日本語)
+  ./make_pdf.sh が headless Chrome で PDF にする(A4 縦)。図は figs.py が作る figs/*.svg。
+-->
+<style>
+  @page {
+    size: A4;
+    margin: 18mm 18mm 18mm 18mm;
+    @top-right { content: "mmRISC-3 White Paper"; font: 7.5pt 'Noto Sans CJK JP', sans-serif; color: #9A9A9A; }
+    @bottom-center { content: counter(page) " / " counter(pages); font: 7.5pt 'Noto Sans CJK JP', sans-serif; color: #9A9A9A; }
+  }
+  @page :first {
+    @top-right { content: none; }
+    @bottom-center { content: none; }
+  }
+  :root { --navy: #283272; --yellow: #F2A900; --lnavy: #E6E8F3; --lyel: #FFF3D6; --text: #222222; --gray: #6A6A6A; }
+  html { font-family: 'Noto Sans CJK JP', 'Noto Sans', 'Hiragino Sans', sans-serif; color: var(--text); }
+  body { margin: 0; font-size: 9.4pt; line-height: 1.75; text-align: justify; }
+  h1, h2, h3 { color: var(--navy); line-height: 1.35; break-after: avoid; }
+  h2 { font-size: 14pt; margin: 9mm 0 3mm; padding-bottom: 1.2mm; border-bottom: 0.6mm solid var(--navy); position: relative; }
+  h2::after { content: ""; position: absolute; left: 0; bottom: -0.6mm; width: 22mm; border-bottom: 0.6mm solid var(--yellow); }
+  h3 { font-size: 11pt; margin: 5mm 0 1.5mm; }
+  p { margin: 0 0 2.2mm; }
+  ul, ol { margin: 0 0 2.5mm; padding-left: 5mm; }
+  li { margin: 0.4mm 0; }
+  strong { color: var(--navy); }
+  code { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.6pt; }
+  figure { margin: 3mm 0 4mm; break-inside: avoid; text-align: center; }
+  figure img { width: 100%; }
+  figcaption { font-size: 8.2pt; color: var(--gray); margin-top: 1mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 8.4pt; line-height: 1.5; break-inside: avoid; }
+  th { background: var(--navy); color: #fff; font-weight: bold; text-align: left; padding: 1.2mm 1.8mm; }
+  td { border-bottom: 0.25mm solid #C8CBDA; padding: 1.1mm 1.8mm; vertical-align: top; }
+  tr:nth-child(even) td { background: #F5F6FA; }
+  .caption-t { font-size: 8.2pt; color: var(--gray); margin: 3mm 0 0; }
+  .box { border: 0.35mm solid var(--navy); background: var(--lnavy); border-radius: 1.5mm; padding: 2.5mm 4mm; margin: 3mm 0 4mm; break-inside: avoid; }
+  .box.y { border-color: var(--yellow); background: var(--lyel); }
+  .box.g { border-color: #2E8B57; background: #EAF4EE; }
+  .quote { border-left: 1.2mm solid #B8BCD0; background: #F6F7FB; padding: 2mm 4mm; margin: 1.5mm 0 3mm; font-size: 9pt; }
+  .qhead { font-weight: bold; color: var(--navy); margin: 3mm 0 0; break-after: avoid; }
+  .qpair { break-inside: avoid; }
+  .term { background: #1E1E1E; color: #E8E8E8; font-family: 'DejaVu Sans Mono', monospace; font-size: 7.6pt; line-height: 1.45;
+          padding: 3mm 4mm; border-radius: 1.5mm; white-space: pre; margin: 2mm 0 3mm; break-inside: avoid; }
+  .two { display: flex; gap: 5mm; break-inside: avoid; }
+  .two > div { flex: 1; }
+  .small { font-size: 8.2pt; line-height: 1.6; }
+  .muted { color: var(--gray); }
+  /* cover */
+  .cover { height: 258mm; display: flex; flex-direction: column; break-after: page; }
+  .cover .logo { text-align: right; }
+  .cover .logo img { width: 52mm; }
+  .cover .kind { margin-top: 26mm; font-size: 12pt; letter-spacing: 0.3em; color: var(--yellow); font-weight: bold; }
+  .cover h1 { font-size: 23pt; margin: 3mm 0 2mm; }
+  .cover .sub { font-size: 12.5pt; color: var(--navy); margin-bottom: 6mm; }
+  .cover .rule { border-top: 0.8mm solid var(--navy); width: 100%; position: relative; margin-bottom: 6mm; }
+  .cover .rule::after { content: ""; position: absolute; left: 0; top: -0.8mm; width: 40mm; border-top: 0.8mm solid var(--yellow); }
+  .cover .meta { font-size: 10pt; line-height: 1.9; }
+  .cover .abstract { margin-top: auto; }
+  .toc { columns: 2; column-gap: 8mm; font-size: 9pt; line-height: 1.9; }
+  .toc div { break-inside: avoid; }
+  .nums { display: flex; flex-wrap: wrap; gap: 2.5mm; margin: 2mm 0 4mm; }
+  .nums div { flex: 1 1 30%; border: 0.35mm solid var(--navy); background: var(--lnavy); border-radius: 1.5mm; padding: 2mm 2.5mm; text-align: center; }
+  .nums div:nth-child(even) { border-color: var(--yellow); background: var(--lyel); }
+  .nums b { display: block; font-size: 15pt; color: var(--navy); line-height: 1.3; }
+  .nums span { font-size: 7.8pt; line-height: 1.4; display: block; }
+  table.long { break-inside: auto; }
+  table.long tr { break-inside: avoid; }
+  td, th { text-align: left; }
+  .tbl { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ======================================================================= cover -->
+<section class="cover">
+  <div class="logo"><img src="figs/logo_mmrisc.png" alt="mmRISC"></div>
+  <div class="kind">WHITE PAPER</div>
+  <h1>mmRISC-3<br>Claude Code による<br>4 命令幅アウトオブオーダ 64-bit RISC-V CPU の完全自動設計</h1>
+  <div class="sub">仕様・RTL・検証から、Nexys Video 上の Linux と Debian まで</div>
+  <div class="rule"></div>
+  <div class="meta">
+    圓山 宗智 (本名：山崎 尊永)<br>
+    2026 年 12 月 4 日(対象: mmRISC-3、8 回目のビットストリーム)<br>
+    <span class="muted">https://github.com/munetomo-maruyama/mmRISC-3</span>
+  </div>
+  <div class="abstract box">
+    <p style="margin-bottom:1.5mm"><strong>要旨</strong></p>
+    <p>本書は、mmRISC-2 の後継 <strong>mmRISC-3</strong> の記録である。Anthropic の AI コーディングエージェント <strong>Claude Code</strong> に、<strong>スーパスカラ・アウトオブオーダ</strong>の 64-bit RISC-V CPU(RV64GC)を設計させ、Digilent の <strong>Nexys Video</strong>(AMD Artix-7 XC7A200T)の上で 50 MHz で Linux を動かした。コアは毎サイクル 4 命令をリネームしてコミットし、6 命令を発行できる。仕様書、RTL、テストベンチと検証、スクリプト、日英の文書はすべて Claude Code が書き、筆者は目標の設定、提案からの選択、Vivado と実機の操作を受け持った。</p>
+    <p>命令ごとに参照シミュレータ Spike と照合し、シミュレーションで Linux まで起動する <strong>CPU コア全体の論理検証は、着手から 32 日</strong>で完了した。ボードでは <strong>37 日</strong>で Linux が BusyBox のシェルまで起動し、<strong>40 日</strong>で <strong>Debian 13</strong> が動いて mmRISC-3 自身の gcc がプログラムをコンパイルした。同じ日に 120 分のストレステストにも合格した。ボードの Linux 上で <strong>8.409 CoreMark/MHz</strong>(<code>-O2</code>)、最大最適化で <strong>9.131</strong>(mmRISC-2 の約 3 倍)、<strong>3.953 / 5.087 DMIPS/MHz</strong>。本書では、途中で目標がどう変わったか、スーパスカラやアウトオブオーダを知らない読者にも掴めるコアの説明、開発の経緯、ボードで出会った二つの難題(止まる問題と、FPGA の状態で変わるベンチマーク)、他のコアとの比較、2 nm プロセスでの見積もり、AI による設計の評価を述べる。</p>
+  </div>
+</section>
+
+<!-- ======================================================================= toc / numbers -->
+<h2 style="margin-top:0">目次</h2>
+<div class="toc">
+  <div>1. はじめに</div>
+  <div>2. 進め方</div>
+  <div>3. 仕様</div>
+  <div>4. 開発の経緯</div>
+  <div>5. 手戻りと検証</div>
+  <div>6. 他のコアとの比較</div>
+  <div>7. 思考実験: TSMC 2 nm</div>
+  <div>8. Claude Code による設計の評価</div>
+  <div>9. まとめと今後</div>
+  <div>付録 A. 筆者紹介</div>
+  <div>付録 B. 参考資料</div>
+</div>
+
+<h3>数字で見る mmRISC-3</h3>
+<div class="nums">
+  <div><b>32 日</b><span>着手から CPU コア全体の論理検証の完了まで<br>(Spike とのロックステップ、シミュレーションで Linux。10-23 → 11-24)</span></div>
+  <div><b>37 日</b><span>ボードで Linux の BusyBox シェルまで<br>(2026-11-29)</span></div>
+  <div><b>40 日</b><span>ボードで Debian 13、mmRISC-3 上で gcc。<br>120 分のストレステスト合格(12-02)</span></div>
+  <div><b>8.409 /MHz</b><span>ボードの CoreMark、-O2(-O3 + で 9.131)<br>Dhrystone 3.953 / 5.087 DMIPS/MHz</span></div>
+  <div><b>4 命令幅 OoO</b><span>毎サイクル 4 リネーム・4 コミット、6 発行<br>ROB 48、I$ / D$ 各 128 KB、L2 512 KB</span></div>
+  <div><b>400 回</b><span>プロンプトと回答をすべて記録<br>(Doc/PROMPT_J.md、Doc/PROMPT.md)</span></div>
+</div>
+
+<!-- ======================================================================= 1 -->
+<h2>1. はじめに</h2>
+<h3>1.1 目的</h3>
+<ul>
+  <li>シングル発行・インオーダの mmRISC-2 の後継として、<strong>スーパスカラ・アウトオブオーダ</strong>の 64-bit RISC-V CPU(RV64GC)を作り、FPGA ボードで <strong>Linux(BusyBox と Debian 13)</strong>を動かす。</li>
+  <li><strong>1 MHz あたりの CoreMark を極限まで高める。</strong>目指すのはクロックではなく、1 サイクルにコアがする仕事の量。</li>
+  <li>mmRISC-2 と同じく、作るのは <strong>CPU コアだけ</strong>。周辺回路と SoC は LiteX、ソフトウェア(OpenSBI、Linux、BusyBox、Debian)は既存のまま使い、mmRISC-2 のキャッシュ、CSR、FPU、デバッガ、検証環境は合うところで流用する。</li>
+  <li><strong>設計は Claude Code に任せる</strong>。筆者は目標を決め、選び、Vivado とボードを受け持つ。</li>
+</ul>
+
+<h3>1.2 途中で目標はどう変わったか</h3>
+<p>目標は最初から決まっていたわけではない。筆者は、直前の段階で分かったことを受けて、3 度方針を変えた。表 1 は、動いた 4 つのもの、CoreMark の目標、1 サイクルに発行する命令数、クロック、FPGA ボードを追う。</p>
+<div class="tbl"><p class="caption-t">表 1 筆者の方針の変遷(プロンプトの原文は Doc/PROMPT_J.md)</p>
+<table>
+  <tr><th style="width:10%">日付</th><th style="width:18%">CoreMark の目標</th><th style="width:14%">命令幅</th><th style="width:12%">クロック</th><th style="width:14%">ボード</th><th>変わったきっかけ</th></tr>
+  <tr><td>10-23</td><td>-O2 で 5〜6 /MHz、-O3 + で 6 以上</td><td>2 命令幅アウトオブオーダ</td><td>(50 MHz)</td><td>Arty A7-100T</td><td>開始:「Coremark性能を極限まで高めたい」、mmRISC-2 のボードで</td></tr>
+  <tr><td>10-24</td><td>最適化で 6 超</td><td>2 命令幅、融合</td><td><strong>50 MHz に固定</strong></td><td>Arty A7-100T</td><td>最初の検討のあとの決定 D1〜D6(G0)</td></tr>
+  <tr><td>11-02</td><td>-O2 で 6.0 を余裕で超える</td><td><strong>4 発行</strong></td><td><strong>100 MHz</strong></td><td><strong>Nexys Video(XC7A200T)</strong></td><td>「FPGAの論理規模が不足していて、論理削減をするがために狙いたい性能に届かない」→ FPGA を 2 倍に。続けて「チャレンジングだが、4-issues, 100MHzを狙って設計したい」</td></tr>
+  <tr><td>11-05</td><td><strong>CoreMark/MHz 優先</strong>。作業上の目標は RTL で 8.0、ボードで 7.8</td><td><strong>4 リネーム、6 発行</strong></td><td><strong>50 MHz</strong>(LiteX は 100 MHz)</td><td>Nexys Video</td><td>「このFPGAで100MHzを狙うことは難しいと思われる。今回は、Coremark/MHzを最大化することを優先するので動作周波数には拘らないことにする」→「50 MHz で進める」</td></tr>
+  <tr><td>12-04</td><td>結果: <strong>8.409 / 9.131</strong></td><td>4 / 6</td><td>50 MHz</td><td>Nexys Video、フラッシュから</td><td>ボードで走らせた最高値を公式値とする(筆者)</td></tr>
+</table></div>
+<p>11-05 の転換が設計を決めた。50 MHz を受け入れたことで 1 サイクルに入れられる論理が増え、ロードユース 2 サイクル、1 サイクルの ALU、1 サイクルでウェイクアップと選択をする 6 発行の発行キューが手に入った(3 章)。11-06 のゲート S1-A で承認した RTL での作業上の目標 8.0 CoreMark/MHz は、11-15 に達成した。</p>
+<div class="box y"><strong>問い</strong>: AI は CPU をインオーダから幅の広いアウトオブオーダへ進め、ボードで Linux まで動かせるか。人は何をするのか。</div>
+
+<!-- ======================================================================= 2 -->
+<h2>2. 進め方</h2>
+<h3>2.1 最初のプロンプト</h3>
+<div class="qpair"><p class="qhead">2026-10-23 23:23 開始(mmRISC-2 のホワイトペーパーを添付)</p>
+<div class="quote">「mmRISC-3の開発プロジェクトを開始したい。…… mmRISC-3は、dual-issue, out-of-orderの64bit RISC-V CPUコアとして設計し、前回同様にFPGAボードARTY-A7-100TでLinux (BusyBox, Debian13)を動作させたい。…… 今回の目標で最も重きを置きたい点はCoremark性能を極限まで高めたい。-O2で5~6coremark/MHz、-O3+最大最適化で6coremark/MHz以上としたい。どのような戦略で方向性を固めればいいか検討してほしい。」</div></div>
+<p>mmRISC-2 と違い、作業は <strong>RTL より先に測ること</strong>から始まった。Spike でのコンパイラと拡張命令ごとの CoreMark の命令数、トレースからの命令の内訳と分岐の振る舞い、そして mmRISC-2 で ±0.3 % に校正したトレース駆動のサイクルモデル(Plan/ICOUNT、TRACE、MODEL)。マイクロアーキテクチャの選択はどれもモデルの数字になり、RTL はそれとサイクル単位で比べた。</p>
+
+<h3>2.2 役割分担</h3>
+<div class="tbl"><p class="caption-t">表 2 筆者と Claude Code がしたこと</p>
+<table>
+  <tr><th style="width:50%">筆者</th><th>Claude Code</th></tr>
+  <tr><td>目標を決め、変えた(表 1)</td><td>測定とサイクルモデルで選択肢を検討し、提案した</td></tr>
+  <tr><td>選択肢から選んだ(FPU のリネーム、ボード、クロック、公式値)</td><td>RTL を書いた: アウトオブオーダのコアのために新しく 69 ファイル(21,100 行)、mmRISC-2 のブロックの組み込み</td></tr>
+  <tr><td>ボードの資料を用意した(手元の Ref/ に置き、push しない)</td><td>検証を作った: Spike とのロックステップ、ユニットベンチ、2,000 を超えるバグ注入、ストレスベンチ、シミュレーションでの OpenOCD</td></tr>
+  <tr><td>Vivado(チップ全体を 8 回、ブロックを多数)とボードを動かした</td><td>タイミングレポート、ボードのログ、チップ内の記録器を読み、原因と直し方を見つけた</td></tr>
+  <tr><td>ログ、コンソール、数字を渡した。見たいときは自分の手で測った</td><td>VM からボードも操作した: 書き込み、フラッシュ、Linux、CoreMark、Dhrystone、ストレステスト</td></tr>
+  <tr><td>自分でも提案した(たとえば、記録器を外し、待ちテーブルのクリアを入れる)</td><td>文書(英日)を書き、手順ごとにコミットして push した</td></tr>
+</table></div>
+
+<h3>2.3 開発環境</h3>
+<figure><img src="figs/fig_env_wp.svg" alt=""><figcaption>図 1 開発環境</figcaption></figure>
+<p>環境は mmRISC-2 のものからボードを替えただけである。Claude Code は Apple Silicon の Mac 上の Ubuntu の VM で作業し、Vivado 2025.1 は Windows 11 for Arm の VM で x86 エミュレーションで動かし、作業フォルダを共有する。mmRISC-3 からは、ボードへの書き込み、フラッシュへの書き込み、コンソールの操作も Claude Code が VM から行い、ボードでの筆者の役割は電源を入れて見ることになった。モデルは最初から最後まで <strong>Claude Opus 5.5</strong>。</p>
+
+<h3>2.4 フェーズ、ゲート、作業の循環</h3>
+<p>Doc/STRATEGY_J.md の作業順序は 3 つのフェーズで、それぞれにゲートがある。<strong>手順 1</strong> はコアとそれに属するもの(ゲート S1-A: 構成の測定、S1-C: シミュレーションで Linux)、<strong>手順 2</strong> はボード上の LiteX の SoC(ゲート S2: ボードで BIOS)、<strong>手順 3</strong> は Linux(ゲート S3: 120 分のストレステスト)。どの手順も mmRISC-2 と同じ循環で進めた: 設計メモ → RTL → ユニットベンチとバグ注入 → Spike とロックステップのコア → 20 ns での Vivado → ボード → 記録。<strong>Spike とのロックステップ</strong>はコアの最初のシミュレーションからあった。コアがコミットした命令はすべて Spike の結果と比べる。</p>
+
+<h3>2.5 記録と規模</h3>
+<div class="two">
+<div>
+<ul>
+  <li><strong>筆者のプロンプトと Claude Code の回答は、すべて日時つきで記録している</strong>: Doc/PROMPT_J.md(日本語の原文、フックで記録)と Doc/PROMPT.md(その英訳)。400 回のやり取り。</li>
+  <li><strong>各手順はテストと Vivado の実行とともに記録</strong>(Plan/OOC_J.md、29 章だけで 147 節)。ボードは LitexSystem/docs/BRINGUP_J.md(69 節)。</li>
+  <li>戦略とマイクロアーキテクチャは Doc/STRATEGY_J.md と Doc/UARCH_J.md、比較と 2 nm の見積もりは Doc/COMPARE_J.md と Doc/ASIC_N2_J.md。</li>
+  <li>文書は英日の 2 言語(XXXX.md / XXXX_J.md)。教訓は Claude Code のメモに残す。</li>
+</ul>
+</div>
+<div>
+<table style="margin-top:0">
+  <tr><th>項目</th><th>値</th></tr>
+  <tr><td>期間</td><td>2026-10-23〜12-04(42 日)</td></tr>
+  <tr><td>コミット</td><td>約 360</td></tr>
+  <tr><td>筆者のプロンプト</td><td>400</td></tr>
+  <tr><td>RTL</td><td>89 ファイル、30,600 行(新規: 69 ファイル、21,100 行)</td></tr>
+  <tr><td>検証、スクリプト</td><td>約 43,300 行</td></tr>
+  <tr><td>文書</td><td>英 15,200 + 日 12,700 行。プロンプトの記録は英 16,200 + 日 17,600 行</td></tr>
+  <tr><td>バグ注入</td><td>2,000 超</td></tr>
+  <tr><td>チップ全体の Vivado</td><td>8 回(ブロック単体はほかに多数)</td></tr>
+  <tr><td>API 呼び出し</td><td>約 10,900</td></tr>
+  <tr><td>入力トークン</td><td>約 44 億(キャッシュが 99.9 % 超)</td></tr>
+  <tr><td>出力トークン</td><td>約 1,350 万</td></tr>
+</table>
+</div>
+</div>
+<p class="small muted">トークン数は Claude Code の主な会話ログの合計で、サブエージェント(Web 検索)は含まない。入力の大半は、呼び出しのたびにキャッシュから読み直される会話の履歴である。</p>
+
+<!-- ======================================================================= 3 -->
+<h2>3. 仕様</h2>
+<h3>3.1 スーパスカラとアウトオブオーダを 1 ページで</h3>
+<figure><img src="figs/fig_ooo.svg" alt=""><figcaption>図 2 インオーダとアウトオブオーダ</figcaption></figure>
+<p>mmRISC-2 は命令を 1 つずつ、プログラムの順に実行した。ロードがキャッシュにないと、後ろの命令はすべて待った。<strong>スーパスカラ</strong>のコアは 1 サイクルに複数の命令を扱い、<strong>アウトオブオーダ</strong>のコアは入力がそろった命令から始めるので、ロードがメモリを待つ間も無関係な仕事が進む。これを安全に行うには 3 つのものが要る。<strong>分岐予測</strong>(分岐が決まる前に、次にどの命令が来るかを知る)、<strong>レジスタリネーミング</strong>(レジスタの名前を使い回しているだけの命令どうしが待ち合わないようにする)、<strong>リオーダバッファ</strong>(どの順で処理しても結果はプログラムの順に確定し、外れた予想や例外のあとの仕事だけをきっちり捨てられる)。コアが先回りしてしたことは、リオーダバッファの先頭に来るまではすべて予想で、外れた予想は捨てて(<em>フラッシュ</em>)やり直す。</p>
+
+<h3>3.2 CPU コア</h3>
+<figure><img src="figs/fig_core.svg" alt=""><figcaption>図 3 CPU コア(OOO_CPU)のブロック図。上のフェッチから下のコミットへ</figcaption></figure>
+<p>命令は図 3 の上から下へ流れる。フェッチされて予測され、デコードされ、リネームされて窓に入り、入力がそろうまで待ち、レジスタを読み、実行され(またはメモリへ行き)、プログラムの順にコミットされる。表 3 は各ブロックを説明する。</p>
+<p class="caption-t">表 3 コアのブロック: 名称、正式名称、それぞれの役割</p>
+<table class="long">
+  <tr><th style="width:15%">ブロック</th><th style="width:22%">正式名称(RTL のモジュール)</th><th>目的、機能、効果</th></tr>
+  <tr><td><strong>uBTB</strong></td><td>micro Branch Target Buffer(OOO_UBTB2)</td><td>次にフェッチする 32 バイトのブロックを、同じサイクルのうちに予想する。これがないと、分岐が成立するたびにフェッチが数サイクル止まる。</td></tr>
+  <tr><td><strong>I$</strong></td><td>命令キャッシュ(Instruction cache)128 KB(OOO_ICACHE)</td><td>最近使った命令をチップの中に置き、1 サイクルに 32 バイト(圧縮命令なら最大 16 個)を渡す。メモリは数十サイクル先にある。</td></tr>
+  <tr><td><strong>TAGE</strong></td><td>TAgged GEometric-history-length 予測器(OOO_TAGE2)</td><td>条件分岐が成立するかを、直前の分岐の道筋(4〜200 の長さの履歴)から予想し、1 サイクル後に uBTB を正す。外れた予想のコスト(約 10 サイクル)の大半をこれで避ける。</td></tr>
+  <tr><td><strong>BTB</strong></td><td>Branch Target Buffer、256 行(OOO_BTB)</td><td>間接ジャンプ(レジスタ経由)の飛び先を、前回の行き先で覚える。普通の分岐の飛び先は命令のビットから分かる。</td></tr>
+  <tr><td><strong>RAS</strong></td><td>Return Address Stack、16 段(OOO_RAS)</td><td>関数の戻り先を、呼び出しで積み、リターンで降ろして予想する。</td></tr>
+  <tr><td><strong>FTQ</strong></td><td>Fetch Target Queue、32 ブロック(OOO_FTQ)</td><td>フェッチした各ブロックのアドレスと予測の状態を、その命令がコミットするまで持つ。予測器の学習と、外れたときのフェッチのやり直しに使う。</td></tr>
+  <tr><td><strong>フェッチバッファ、プリデコード</strong></td><td>OOO_FBUF3、OOO_FDEC2</td><td>ブロックから 16 ビットと 32 ビットの命令を並べ、分岐を早く見つけて、毎サイクル 4 命令をデコードへ送る。</td></tr>
+  <tr><td><strong>デコーダ ×4</strong></td><td>OOO_DEC(mmRISC-2 の CORE_DECOMP、CORE_DEC を含む)</td><td>毎サイクル 4 命令を、コア内部の操作(µop)に変える。圧縮命令(RVC)は展開する。</td></tr>
+  <tr><td><strong>リネーム ×4</strong></td><td>レジスタリネーミング(OOO_RENAME2: RAT = Register Alias Table、フリーリスト、チェックポイント 12)</td><td>結果ごとに 80 個の物理レジスタから新しい 1 つを割り当て、名前を使い回すだけの命令どうしが待ち合わないようにする。分岐ごとのチェックポイントで、外れた予想を 1 サイクルで元に戻せる。</td></tr>
+  <tr><td><strong>busy ビット</strong></td><td>OOO_BUSY</td><td>物理レジスタごとに値がもうできたかを示し、リネームした命令が入力のそろい具合を知る。</td></tr>
+  <tr><td><strong>FP リネーム、FP キュー</strong></td><td>OOO_FREN、OOO_FIQ(12 エントリ、2 発行)</td><td>浮動小数点でも同じことをする。FP の物理レジスタ 64 個で、FP のコードもアウトオブオーダで動く(筆者の選択、11-15)。</td></tr>
+  <tr><td><strong>発行キュー</strong></td><td>Issue Queue、24 エントリ(OOO_IQ3、ペイロード OOO_IQPL2)</td><td>待合室。命令は入力がそろうまでここで待ち、毎サイクル、そろった中から古い順に最大 6 つが始まる。依存する命令を起こして選ぶまでを 1 サイクルで行うので、依存する命令が続けて動ける。コアで最も長いパス。</td></tr>
+  <tr><td><strong>ROB</strong></td><td>ReOrder Buffer、48 エントリ(OOO_ROB)</td><td>命令をプログラムの順に持ち、終わったものから毎サイクル最大 4 つをコミットする。アウトオブオーダの実行を、プログラムと Linux にはインオーダに見せるのはこれ。</td></tr>
+  <tr><td><strong>LQ / SQ</strong></td><td>Load Queue / Store Queue、各 16(OOO_LSU4 の中)</td><td>実行中のロードとストアを追う。ストアはコミットしてから初めてメモリに書き、後のロードはストアのデータを SQ から直接受け取る。</td></tr>
+  <tr><td><strong>PRF</strong></td><td>Physical Register File、80 × 64 ビット(OOO_PRF)</td><td>値を持つ。毎サイクル読み 10、書き 6 で、始まる 6 命令に供給する。</td></tr>
+  <tr><td><strong>ALU0〜ALU3</strong></td><td>Arithmetic Logic Unit(OOO_ALU2)。MUL、MDU、CSR ユニット(OOO_PMUL、CORE_MDU、OOO_CSRU)</td><td>整数演算器 4 つ、どれも 1 サイクルで演算を終える。ALU0 は分岐とジャンプの判定もし、横に乗算器、除算器(Multiply-Divide Unit)、制御・状態レジスタ(CSR)がある。</td></tr>
+  <tr><td><strong>FPU</strong></td><td>Floating-Point Unit(mmRISC-2 の FPU_PIPE、OOO_FPUW の中)</td><td>単精度と倍精度。積和演算でも毎サイクル 1 つ、それぞれ 9 サイクル。</td></tr>
+  <tr><td><strong>LSU ポート 0 / 1</strong></td><td>Load-Store Unit(OOO_LSU4)</td><td>毎サイクル 2 ロード。ロードの値は始まって 2 サイクル後に使える。データがまだ分からない古いストアより先にロードを走らせてよく、実はそのデータが要ったと分かればやり直す。</td></tr>
+  <tr><td><strong>待ちテーブル</strong></td><td>ロード待ちテーブル、256 ビット(OOO_CORE の中)</td><td>そうして捕まったロードを、プログラムの中の場所で覚え、次はやり直す代わりにストアのデータを待たせる。12-03 からゆっくり掃除する(5.2 節)。</td></tr>
+  <tr><td><strong>DTLB、PMP</strong></td><td>Data Translation Lookaside Buffer(OOO_DTLB3)×2、Physical Memory Protection(OOO_PMP)</td><td>Linux の仮想アドレスを、ページテーブルの小さなキャッシュから物理アドレスに変え(Sv39)、アクセスの権限を確かめる。</td></tr>
+  <tr><td><strong>D$</strong></td><td>データキャッシュ(Data cache)128 KB(OOO_DCH2 の配列、ポートごとに 1 組)</td><td>最近使ったデータをチップの中に置く。ライトバック(変更したラインが出ていくときだけメモリに書く)。</td></tr>
+  <tr><td><strong>PTW</strong></td><td>Page Table Walker(OOO_PTW、mmRISC-2 から)</td><td>変換が TLB にないとき、メモリのページテーブルを読んで探す。1 度に 1 つ(5.1 節)。</td></tr>
+  <tr><td><strong>D$ ミス処理、調停、L2</strong></td><td>OOO_DMISS2、OOO_MARB、CPU_L2 512 KB(mmRISC-2 の L2)</td><td>ないラインを埋め、変更したラインを書き戻す。I$ と D$ でメモリバスを分け合う。L1 と DDR3 の間の 2 次キャッシュ。</td></tr>
+  <tr><td><strong>CLINT / PLIC</strong></td><td>Core-Local Interruptor / Platform-Level Interrupt Controller(mmRISC-2 のもの)</td><td>タイマと、UART、Ethernet、SD カードの割り込み。</td></tr>
+  <tr><td><strong>コミット、TRAP、DBG</strong></td><td>OOO_ROB、OOO_TRAP、OOO_DBG。DBG_TOP(Debug Module、JTAG / cJTAG、mmRISC-2 から)</td><td>結果を順に確定し、例外と割り込みを命令の境目でちょうど受け、デバッガからハートを止め、1 命令ずつ進め、中を見る。副作用のある命令(デバイスのロード、CSR、アトミック)は先頭でだけ動き、予想では実行しない。</td></tr>
+</table>
+
+<h3>3.3 主な仕様</h3>
+<div class="tbl"><p class="caption-t">表 4 CPU の主な仕様</p>
+<table>
+  <tr><th style="width:18%">項目</th><th>仕様</th></tr>
+  <tr><td>ISA</td><td>RV64GC(IMAFDC)+ Zba / Zbb / Zbc / Zbs / Zicond / Zicboz、Zicsr、Zifencei、Zicntr、Zihpm、Sscofpmf、Sstc、Smcntrpmf。M / S / U モード</td></tr>
+  <tr><td>パイプライン</td><td>F0 F1 F2(フェッチ、予測)、D1a D1b D2(デコード、リネーム)、DS(発送)、IS(発行)、RR(レジスタ読み)、EX / M(実行、メモリ)、WB、コミット。外れた予想は約 10 サイクル</td></tr>
+  <tr><td>命令幅</td><td>フェッチ 32 バイト、デコード / リネーム / コミット 4、<strong>6 発行</strong>(ALU 4 + ロード / ストアポート 2)、FP は 2 発行</td></tr>
+  <tr><td>窓</td><td>ROB 48、発行キュー 24(統合)、FP キュー 12、LQ / SQ 16、物理レジスタ 整数 80 + FP 64、チェックポイント 12</td></tr>
+  <tr><td>レイテンシ</td><td>ALU 1 サイクル、ロードユース 2、乗算 2、FPU 9</td></tr>
+  <tr><td>予測</td><td>uBTB 96、32 バイトのブロックごとの TAGE(6 テーブル)、BTB 256、RAS 16、FTQ 32</td></tr>
+  <tr><td>キャッシュ</td><td>L1 I$ 128 KB と D$ 128 KB(8 ウェイ、64 B。D$ はライトバック、ロードポート 2)、L2 512 KB</td></tr>
+  <tr><td>MMU、保護</td><td>Sv39、ロードポートごとの DTLB、ITLB、ハードウェアのページテーブルウォーカ、PMP 8</td></tr>
+  <tr><td>割り込み、デバッグ、PMU</td><td>CLINT、PLIC(M / S)、Sstc。トリガと認証つきの JTAG / cJTAG。Linux の perf 用のカウンタとイベント</td></tr>
+  <tr><td>FPGA</td><td>Nexys Video の XC7A200T-1。CPU 50 MHz で余裕 +0.624 ns、LiteX 100 MHz。SoC は LUT 115,819(86.6 %)、スライス 95.2 %、ブロック RAM タイル 313</td></tr>
+</table></div>
+
+<h3>3.4 Linux システム</h3>
+<figure><img src="figs/fig_soc.svg" alt=""><figcaption>図 4 Nexys Video 上の Linux システム</figcaption></figure>
+<p>CPU_TOP(コア、デバッグ論理、D$ を通る DMA ポート)は 100 MHz の LiteX の SoC の中で 50 MHz で動き、LiteDRAM(DDR3-800、512 MiB)、LiteEth(1 Gb/s、RTL8211E)、LiteSDCard(microSD スロット J3)とつながる。ビットストリームはボードの Quad-SPI フラッシュにあり、電源を入れると BIOS が起動し、OpenSBI 1.9 と Linux 7.2 を経て、TFTP から <strong>BusyBox</strong> を、または SD カードから <strong>Debian 13</strong> を起動する。Debian では gcc 14 が mmRISC-3 自身の上で CoreMark を 161 秒(<code>-O2</code>)でビルドする。</p>
+
+<!-- ======================================================================= 4 -->
+<h2>4. 開発の経緯</h2>
+<h3>4.1 日程と節目</h3>
+<figure><img src="figs/fig_timeline_wp.svg" alt=""><figcaption>図 5 日程、方針の変更、節目</figcaption></figure>
+<p>最初の 2 週間は、Arty 向けの 2 命令幅のコアのための測定、サイクルモデル、RTL ブロックに使った。ボードとクロックが変わったあと(11-02、11-05)、4 命令幅のコアを 10 日で作り(11-15: シミュレーションで 8.24 CoreMark/MHz)、続く手順 1.8 で Sv39、PMP、リネームする FPU、PMU、デバッグを加えた。<strong>11-22 に Spike とのロックステップのまま Linux が起動し、11-24 にコア全体の検証が完了して 50 MHz を満たした</strong>(32 日)。SoC からボードまでは 5 日で、<strong>11-29 に BusyBox</strong>(37 日)。そのあとストレス下で止まる問題に 3 日かかり(5.1 節)、<strong>12-02 に関門 S3 と Debian 13</strong>(40 日)、12-04 に公式値とフラッシュ。</p>
+
+<h3>4.2 主な決定</h3>
+<div class="tbl"><p class="caption-t">表 5 主な決定と変更</p>
+<table>
+  <tr><th style="width:9%">日付</th><th style="width:46%">決定</th><th>理由 / 結果</th></tr>
+  <tr><td>10-24</td><td>先に測る: 命令数、トレース、mmRISC-2 で校正したサイクルモデル</td><td>以後の選択はすべて数字から(G0 通過)</td></tr>
+  <tr><td>10-24</td><td>最初のシミュレーションから Spike とのロックステップ。riscv-arch-test。論理削減のために命令は削らない</td><td>バグはそれを起こした命令で見つかる</td></tr>
+  <tr><td>11-02</td><td>Nexys Video(XC7A200T、論理は 2 倍)</td><td>Arty の予算では性能を削る削減が避けられなかった</td></tr>
+  <tr><td>11-05</td><td><strong>CPU 50 MHz、LiteX 100 MHz。4 リネーム、6 発行</strong></td><td>この FPGA の速度グレードに 100 MHz は収まらない。1 サイクルの仕事を優先</td></tr>
+  <tr><td>11-12</td><td>ストアを分割(アドレスとデータを別々に発行)し、ロード待ちテーブルを置く</td><td>CoreMark で −3.18 % サイクル</td></tr>
+  <tr><td>11-15</td><td>D$ をライトバックに。I$ / D$ 128 KB、L2 512 KB。<strong>FPU をリネーム</strong>(筆者)</td><td>シミュレーションで 8.24 CoreMark/MHz。FP コードもアウトオブオーダ</td></tr>
+  <tr><td>11-22〜24</td><td>ロックステップで Linux。デバッグは最後(Linux には要らない)</td><td>ゲート S1-C。コア全体が 50 MHz を +0.035 ns で満たす</td></tr>
+  <tr><td>11-30</td><td>シミュレーションのストレスベンチ。続いて、デバッガ経由で読む<strong>チップ内の止まりの記録器</strong>(Claude Code が提案、筆者が選択)</td><td>シミュレーションで 1 つ、ボードで本当の原因を見つけた(5.1 節)</td></tr>
+  <tr><td>12-02</td><td>公式値はボードで走らせた最高値(筆者)</td><td>8.188 / 8.815、のちに 8.409 / 9.131</td></tr>
+  <tr><td>12-03</td><td><strong>記録器を外し、待ちテーブルを掃除する</strong>(筆者の提案)</td><td>CoreMark +2.4〜3.3 %、Dhrystone +5.6〜8.1 %(5.2 節)</td></tr>
+  <tr><td>12-04</td><td>ビットストリームを Quad-SPI フラッシュへ</td><td>電源投入でボードが mmRISC-3 を起動する</td></tr>
+</table></div>
+
+<h3>4.3 性能</h3>
+<figure><img src="figs/fig_perf.svg" alt=""><figcaption>図 6 モデルからボードまでの CoreMark/MHz(gcc 14、Zba / Zbb / Zbs / Zicond)</figcaption></figure>
+<p>2 命令幅の設計はモデルで 6.07 CoreMark/MHz と予想した。4 命令幅のコアは 11-15 に RTL のシミュレーションで 8.24、11-29 にボードの Linux で 8.189 に達した。12-04 の伸びは新しい機能ではなく、隠れていた損を取り除いたもの(5.2 節)。mmRISC-2 の 2.794(<code>-O2</code>)に対して 3.0 倍で、Dhrystone は 1.501 から 3.953 DMIPS/MHz になった。このコアでは 1 つのビルドでもコードの置き場所で約 ±1.7 % 動くので、ビルドどうしは複数の置き場所で比べた。</p>
+
+<h3>4.4 タイミングと Vivado の実行</h3>
+<div class="tbl"><p class="caption-t">表 6 チップ全体の Vivado の 8 回の実行(CPU は 20 ns)</p>
+<table>
+  <tr><th style="width:8%">回</th><th style="width:10%">日付</th><th style="width:22%">CPU クロックの WNS</th><th>目的 / 分かったこと</th></tr>
+  <tr><td>1</td><td>11-28</td><td>—</td><td>チップに収まる。パッドの DRC で停止</td></tr>
+  <tr><td>2</td><td>11-29</td><td>−0.443 ns</td><td>配線の混雑</td></tr>
+  <tr><td>3</td><td>11-29</td><td><strong>満たす</strong>(+0.218)</td><td>ゲート S2: ボードで BIOS、続いて Linux</td></tr>
+  <tr><td>4</td><td>11-30</td><td>−0.553 ns</td><td>5.1 節のデバイスのロードの修正入り</td></tr>
+  <tr><td>5</td><td>11-30</td><td>満たす</td><td>配線しやすさ重視の合成</td></tr>
+  <tr><td>6</td><td>12-01</td><td>満たす(+0.314)</td><td>止まりの記録器入り</td></tr>
+  <tr><td>7</td><td>12-02</td><td>満たす(+0.016)</td><td>止まる問題の修正入り: 関門 S3。配線 8 時間</td></tr>
+  <tr><td>8</td><td>12-04</td><td><strong>+0.624 ns</strong></td><td>待ちテーブルの掃除、記録器なし: 配線 2.5 時間。公式値。フラッシュへ</td></tr>
+</table></div>
+<p>チップは満杯で、スライスの 95 %。クリティカルパスの遅延の大半(76〜88 %)は配線なので、多くの実行は論理の深さより混雑との戦いだった。記録器の 743 フリップフロップを外した 8 回目は、7 回目の 8 時間に対して 2.5 時間で配線を終えた。</p>
+
+<!-- ======================================================================= 5 -->
+<h2>5. 手戻りと検証</h2>
+<h3>5.1 3 日かかった止まる問題(11-29〜12-02)</h3>
+<p>Linux は起動し CoreMark も動いたが、120 分のストレステスト(メモリ、ネットワーク、SD カードを同時に)では数分で<strong>ボードが止まり</strong>、24 分止まったあと自分で戻ることもあった。データが間違うことはなく、ただ時間が止まった。</p>
+<div class="two">
+<div>
+<ul>
+  <li><strong>デバッガで見えたこと</strong>: ハートは割り込みを禁止した状態で動いていて、<strong>リオーダバッファの先頭のふつうのロードが 1 つ、いつまでも完了しない</strong>。その後ろは何もコミットできない。デバッガで止めるとそれがフラッシュされ、やり直して完了し、Linux は失った時計の刻みを取り戻した。</li>
+  <li><strong>シミュレーションのストレスベンチ</strong>(CPU、ボードのような不規則な遅延のメモリ、DMA、割り込み)は、別の本物のバグを見つけた。デバイスへのアクセスが出ている間に割り込みで取り消されたデバイスのロードが、次のロード宛ての答えを取ってしまう(<code>uc_hold</code> で修正)。しかしボードはまだ止まり、2 時間で 34 回。</li>
+  <li><strong>チップ内の記録器</strong>: メモリ側の直前の 512 の出来事をブロック RAM のリングに残し、先頭が 1.3 ms 止まると凍結し、ハートを動かしたままデバッガで読む。ボードで 87 回凍結し、毎回同じ筋書きを示した。</li>
+</ul>
+</div>
+<div style="flex:0 0 62mm" class="box y">
+<p><strong>身近なたとえ</strong></p>
+<p class="small" style="margin:0">図書館に、本の場所を調べる司書(<em>ページテーブルウォーカ</em>)が 1 人いる。司書が忙しいときに来た利用者は「司書が空いたと聞いたら来てください」と言われて待つ。司書はふつう、調べ終わると声をかける。ところが調べ物が途中で<em>取り消された</em>とき(コアの予想が外れたとき)、司書はカードを読み終えてから<strong>声をかけずに</strong>席に戻っていた。直前に断られた利用者は、来ない声を待ち続け、誰かに肩を叩かれる(割り込みかデバッガ)までそのままだった。動けるのがその利用者だけのとき(割り込み禁止)、図書館全体が止まった。</p>
+</div>
+</div>
+<figure><img src="figs/fig_hang.svg" alt=""><figcaption>図 7 止まる原因とその修正</figcaption></figure>
+<ul>
+  <li><strong>原因</strong>: メモリの読み出しがもう出ているページテーブルのウォークを、フラッシュが取り消した。ウォーカは読み出しを待ち、答えを出さずに(つまり知らせを出さずに)空きに戻った。フラッシュされたロードはその数十サイクルのうちに取り直されて同じウォークを頼み、ウォーカが使用中なので断られ、来ない知らせを待った。</li>
+  <li><strong>修正</strong>: 論理 2 行。答えなしで空きに戻ることも知らせにし、待っているロードはすべてもう一度試す。</li>
+  <li><strong>シミュレーションが見逃した理由</strong>: ベンチでは、ほかの何か(別のロードのフィル)がすぐ後にいつもロードを起こした。ベンチは今、その性質そのもの(依頼が断られ、ウォーカが空きに戻ったら、知らせが続くこと)を確かめ、修正前はどのシードでも失敗した。修正後の 120 分の実行は止まりなく合格した: メモリ 268 / 268、SD 479 / 479、ネットワーク 56 / 56。</li>
+</ul>
+
+<h3>5.2 FPGA の状態で変わるベンチマーク(12-02〜12-04)</h3>
+<p>Debian では CoreMark が BusyBox より 1.1 % 低かった。容疑者を 4 つ(Debian そのもの、chrony が調整する時計、環境、プログラムの置き場所)調べ、どれも違った。そこで筆者の「同じセッションの BusyBox も低い」という答えが探索の向きを変えた。<strong>FPGA を書き直すと値が戻った</strong>。遅い状態はチップの中にあった。</p>
+<figure><img src="figs/fig_wait.svg" alt=""><figcaption>図 8 ロード待ちテーブルが埋まる様子と、その修正</figcaption></figure>
+<ul>
+  <li><strong>仕組み</strong>: アウトオブオーダのコアは、データがまだ分からない古いストアより先にロードを走らせてよい。本当にそのストアのデータが要ったなら、ロードをやり直し、サイクルを失う。<strong>待ちテーブル</strong>は、プログラムの 256 の場所について「ここのロードは捕まった」を覚え、次は待たせる。名札がなく、<strong>決して消さなかった</strong>: シミュレーションで 1 つのプログラムが立てる印はわずかだからである。</li>
+  <li><strong>ボードでは</strong>すべてのプログラムが印を立てる。シミュレーションでは Linux の起動といくつかのコマンドだけで 256 中 211、さらに Debian、git、gcc。その印に重なった CoreMark のロードが、要らないストアを待った。表を消せるのは FPGA の書き直しだけで、それでも CoreMark の前に起動がまた埋めていた。</li>
+  <li><strong>修正</strong>(筆者の提案、12-03): 1,024 サイクルごとに印を 1 つ消し、表全体を 5.2 ms で一巡する。本当に待つべきロードは 1 回のやり直しで覚え直す。</li>
+  <li><strong>効果</strong>: 書き直した直後の CoreMark 8.197 → 8.397(+2.4 %、-O3 で +3.3 %)、gcc のあとの Debian で 8.090 ではなく 8.382、Dhrystone +5.6 % / +8.1 %。それまでのボードの値は、公式値も含めて、すべてこの損を負っていた。</li>
+</ul>
+
+<h3>5.3 AI の誤りと環境の罠</h3>
+<div class="two">
+<div class="box" style="margin-top:0">
+<p><strong>自分の設計の誤った前提</strong></p>
+<ul class="small">
+  <li>「決して消さない(1 つのプログラムにそういうロードはわずか)」: シミュレーションの 1 つのプログラムでは正しく、Linux が動くボードでは誤り(5.2 節)。</li>
+  <li>「ウォークの終わりは知らせになる」: 取り消されたウォークを見落とした RTL のコメント(5.1 節)。いつも別の何かが来るので、シミュレーションでは隠れた。</li>
+  <li>Debian での差は、決め手の試験(書き直し)の前に、4 つの誤った容疑者を追った。筆者の観察が向きを変えた。</li>
+  <li>→ メモの規則: 止まりではなく知らせそのものを確かめる。ベンチマークは書き直した直後の FPGA で測る。</li>
+</ul>
+</div>
+<div class="box y" style="margin-top:0">
+<p><strong>環境の罠</strong></p>
+<ul class="small">
+  <li>共有フォルダを通したファイルシステム全体の検索と、メモリを食い尽くしたモデルの実行で、それぞれ VM の再起動が必要になった。→ 検索は名前を決めたフォルダだけ、実行にはメモリの上限。</li>
+  <li>7,000 行の記録を一度書き換えて置き換えてしまい、コミット前に気づいた。→ 記録は追記だけ、コミットの前に行数を確かめる。</li>
+  <li>プロセスを止めるパターンが自分のシェルにも一致した。→ もう使わない。</li>
+  <li>OpenOCD がデバッグのビットを立てたまま終わり、後の起動が <code>ebreak</code> で止まった。→ デバッガのあとは毎回リセット。</li>
+</ul>
+</div>
+</div>
+
+<h3>5.4 最終の検証</h3>
+<div class="tbl"><p class="caption-t">表 7 最後の時点の検証(12-04)</p>
+<table>
+  <tr><th style="width:18%">環境</th><th>内容</th><th style="width:22%">結果</th></tr>
+  <tr><td>ロックステップ(SIM/CORE)</td><td>コミットした命令をすべて Spike と比べる: riscv-arch-test、riscv-tests、自作の試験、CoreMark。D$ モデルのコアと本物のキャッシュの OOO_CPU で</td><td>14 セット、3,277 本、失敗 0</td></tr>
+  <tr><td>SIM/LINUX</td><td>ロックステップのまま Linux をシェルといくつかのコマンドまで</td><td>PASS(1 億 3,800 万サイクル)</td></tr>
+  <tr><td>SIM/STRESS</td><td>ボードのメモリ遅延、DMA、割り込み、ページウォーク、シノニムのもとの CPU_TOP。5.1 節の性質</td><td>全シード PASS</td></tr>
+  <tr><td>SIM/OCD、TOP、L2、BIOS</td><td>デバッグ論理を通した OpenOCD。DMA ポート。L2。シミュレーションで LiteX の BIOS</td><td>64 / 64、PASS</td></tr>
+  <tr><td>ユニットベンチ</td><td>ブロックごとに参照モデルと比べる</td><td>PASS</td></tr>
+  <tr><td>バグ注入</td><td>ブロック、コアのつなぎ、フロントエンド、L2、ベンチに 2,000 を超える変異。検出しなかったものはすべて挙げて論じた</td><td>Plan/OOC を参照</td></tr>
+  <tr><td>ボード</td><td>SD と TFTP からの Linux。120 分のストレステスト。gcc つきの Debian 13。CoreMark と Dhrystone。フラッシュからの電源投入</td><td>PASS</td></tr>
+</table></div>
+
+<h3>5.5 ボードで</h3>
+<div class="two">
+<div>
+<div class="term">   Build your hardware, easily!
+CPU:   mmRISC-3 (RV64GC, CPU 50MHz) @ 100MHz
+SDRAM: 512.0MiB 16-bit @ 800MT/s
+OpenSBI v1.9
+Platform Name : mmRISC-3 on Digilent Nexys Video
+[0.000000] Linux version 7.2.0-rc2
+[0.000000] riscv: base ISA extensions acdfim
+[2.284024] EXT4-fs (mmcblk0p2): mounted r/w
+[2.685290] Run /sbin/init as init process
+INIT: version 3.14 booting
+Debian GNU/Linux 13 mmrisc3 ttyLXU0
+mmrisc3 login: root
+# sh coremark_onboard.sh
+   built in 161 s
+Iterations/Sec   : 419.463087</div>
+<ul class="small">
+  <li>Quad-SPI フラッシュから電源投入、BIOS がカードを起動</li>
+  <li>ボードの gcc で CoreMark をビルドし、そこで実行</li>
+  <li>120 分のストレステスト合格(関門 S3)</li>
+</ul>
+</div>
+<div style="flex:0 0 70mm"><figure style="margin-top:2mm"><img src="figs/fpga_board.jpg" alt=""><figcaption>図 9 Nexys Video と、Pmod JA の JTAG / cJTAG デバッガ(下の緑の基板)</figcaption></figure></div>
+</div>
+
+<!-- ======================================================================= 6 -->
+<h2>6. 他のコアとの比較</h2>
+<figure><img src="figs/fig_compare.svg" alt=""><figcaption>図 10 各出典が公表した CoreMark/MHz(出典はすべて Doc/COMPARE_J.md)</figcaption></figure>
+<p>CoreMark/MHz が比べるのは速さではなく<strong>1 サイクルあたりの仕事</strong>で、公表値はコンパイラのフラグ、拡張命令、測った人が違う。その注意のうえで、mmRISC-3 の 8.4 は、ここで CoreMark/MHz を公表しているどのコアより高い。オープンなアウトオブオーダのコア(SonicBOOM 6.15、NaxRiscv 約 5)も、商用の RISC-V のコア(XuanTie C910 の主張 7.1、SiFive U74 の 4.9〜5.7)も含めて。<code>-O2</code> の Dhrystone(3.95)は SonicBOOM と同じ水準で、Arm Cortex-A72 の 4.7〜6.3 より低い。</p>
+<div class="tbl"><p class="caption-t">表 8 FPGA のソフトコアの中で、絶対値で</p>
+<table>
+  <tr><th style="width:30%">コア</th><th>デバイス、クロック</th><th>LUT</th><th>CoreMark/MHz</th><th>CoreMark/秒</th></tr>
+  <tr><td><strong>mmRISC-3</strong>(RV64GC、OoO)</td><td>XC7A200T -1、50 MHz</td><td>108,316(OOO_CPU)</td><td>8.409</td><td><strong>420</strong>(測定)</td></tr>
+  <tr><td>NaxRiscv RV64(OoO)</td><td>Artix-7 -3、137 MHz</td><td>—</td><td>4.94</td><td>約 677</td></tr>
+  <tr><td>NaxRiscv RV32(OoO)</td><td>Artix-7 -3、155 MHz</td><td>13,300</td><td>5.02</td><td>約 778</td></tr>
+  <tr><td>mmRISC-2(RV64GC、インオーダ)</td><td>XC7A100T -1、50 MHz</td><td>50,301(SoC)</td><td>2.794</td><td>140</td></tr>
+</table></div>
+<div class="box">
+<p><strong>mmRISC-3 の位置付け</strong></p>
+<ul class="small" style="margin:0">
+  <li><strong>1 サイクルの仕事は多いが、それは低いクロックと大きなキャッシュで得たもの。</strong>50 MHz なら 1 サイクルにロードユース 2、1 サイクルの ALU、6 発行のウェイクアップと選択が入る。128 KB の L1 は CoreMark をまるごと抱え、DRAM は約 32 サイクル先。GHz のコアは同じ幅に深いパイプラインを要る。</li>
+  <li><strong>目標は CoreMark だった</strong>: マイクロアーキテクチャはそれで選んだ。SPEC のような負荷は測っていないので、SiFive P550 や XiangShan と比べる値がない。</li>
+  <li><strong>ソフトコアの中では、1 サイクルでは先、1 秒では最速のものに及ばず、論理ははるかに多い</strong>: 小さな面積と高いクロックを狙った NaxRiscv は、速い品種で、8 分の 1 の LUT で、1 秒あたりより多くの CoreMark を出す。</li>
+  <li><strong>強み</strong>: オープンで幅の広いアウトオブオーダの RV64GC のコアで、命令ごとに Spike と照合して検証し、中規模の FPGA ボードで Debian が動く。</li>
+</ul>
+</div>
+
+<!-- ======================================================================= 7 -->
+<h2>7. 思考実験: TSMC 2 nm</h2>
+<p>同じ RTL をそのまま TSMC の 2 nm プロセス(N2)に移したら、どのくらいのクロックになるか。ASIC の合成はしていない。Doc/ASIC_N2_J.md は、公表された 2 つの比から見積もった。</p>
+<figure><img src="figs/fig_asic.svg" alt=""><figcaption>図 11 FPGA の 50 MHz から N2 の見積もりへ</figcaption></figure>
+<ul>
+  <li><strong>同じプロセスで FPGA から ASIC へ</strong>: Kuon と Rose は、FPGA のクリティカルパスが ASIC の 3〜4 倍(平均 3.4〜4.6 倍)と測った。Artix-7 は TSMC 28 nm HPL で作られているので、28 nm の ASIC なら約 150〜230 MHz。</li>
+  <li><strong>TSMC が同じ電力で公表した向上で 28 nm から N2 へ</strong>: 28HPM に対して 16FF+ が 65 % 超、N7 が約 30 %、N5 が 15 %、N3 が 10〜15 %、N2 が 10〜15 %: × 2.98〜3.67。</li>
+  <li><strong>結果: 約 450〜850 MHz、中ほどで 0.6 GHz</strong>、毎秒約 5,000 CoreMark。1 GHz に届かないのは、GHz のパイプラインが数段に分けることを、この RTL が 1 サイクルに保っているから(1 サイクルに LUT 13〜25 段)。ASIC 向けに設計されたコアは 7 nm や 12 nm で 2.4〜2.5 GHz に届く。そこへ行くには mmRISC-3 のパイプラインを切り直すことになり、CoreMark/MHz は下がる。</li>
+</ul>
+
+<!-- ======================================================================= 8 -->
+<h2>8. Claude Code による設計の評価</h2>
+<h3>8.1 長所と短所</h3>
+<table>
+  <tr><th style="width:50%">長所</th><th>短所</th></tr>
+  <tr><td><strong>設計をインオーダから幅の広いアウトオブオーダへ</strong> 1 か月で進め、シミュレーションのロックステップで Linux まで、そこから 5 日でボードへ</td><td><strong>シミュレーションで成り立つ前提で設計する</strong>(消さない表、知らせにならない終わり)</td></tr>
+  <tr><td><strong>作る前に測る</strong>: 校正したサイクルモデル、命令数、置き場所の掃引。選択はどれも数字</td><td>決め手の試験の前に、<strong>誤った容疑者をしばらく追う</strong>ことがある</td></tr>
+  <tr><td><strong>チップの中を見る道具を自分で作る</strong>: デバッガ経由で読む止まりの記録器、その解読、ストレスベンチ</td><td><strong>ボードには人が要る</strong>: Vivado、ボードの電源、観察</td></tr>
+  <tr><td>すべての命令を Spike と照合し、2,000 を超える変異を書き、結果をすべて読む</td><td>環境の罠に落ちる(共有フォルダ、メモリ、自分のシェル)</td></tr>
+  <tr><td>ボードを自分で操作する: 書き込み、フラッシュ、Linux、ベンチマーク。記録は英日ですべて残す</td><td>何を作り、どこで十分とするかは人が決める</td></tr>
+</table>
+
+<h3>8.2 人がすること</h3>
+<ul>
+  <li><strong>事実が変われば目標を変える</strong>: ボード、命令幅、クロックはどれも筆者の転換で(表 1)、どれも設計を良くした。</li>
+  <li><strong>選択肢から選び、自分でも提案する</strong>: FPU のリネーム、記録器を外して表を掃除することは筆者から出た。</li>
+  <li><strong>本物を観察し、見たことを伝える</strong>:「このセッションの BusyBox も 8.097」が、4 つの仮説で終わらなかった追跡を終わらせた。</li>
+  <li><strong>何を数えるかを決める</strong>: 公式値はボードでの最高値、ストレステストは止まりなく通ること。</li>
+</ul>
+<div class="box y">
+<p><strong>mmRISC-2 と同じく: 開発チームの技術マネージャのように振る舞う</strong></p>
+<p style="margin:0">RTL を 1 行ずつ読まなくても、担当エンジニア(Claude Code)に、どう考え、どう確かめ、何を確かめていないかを聞く。答えとボードを通して、品質が見えてくる。</p>
+</div>
+
+<!-- ======================================================================= 9 -->
+<h2>9. まとめと今後</h2>
+<h3>9.1 まとめ</h3>
+<ul>
+  <li>Claude Code が<strong>4 命令幅・6 発行のアウトオブオーダの RV64GC のコア</strong>を設計し、Linux も含めたコア全体を Spike とのロックステップで <strong>32 日</strong>で検証した。</li>
+  <li>Nexys Video で <strong>37 日で BusyBox</strong>、<strong>40 日で gcc つきの Debian 13</strong>、120 分のストレステストにも合格。ボードは電源投入でフラッシュから起動する。</li>
+  <li><strong>8.409 CoreMark/MHz</strong>(-O2)と <strong>9.131</strong>(-O3 +)、<strong>3.953 / 5.087 DMIPS/MHz</strong>: mmRISC-2 の 3 倍、比べたコアの中で 1 サイクルあたりの仕事は最も多く、絶対的な速さはソフトコアのもの。</li>
+  <li>難しかったのはボードの上: チップ内の記録器で見つけた止まる問題と、FPGA の状態で変わるベンチマーク。人の役割は、目標、選択、ボード、そして探索の向きを変えた観察だった。</li>
+</ul>
+<h3>9.2 残っていること</h3>
+<ul>
+  <li><strong>幅広い負荷</strong>: SPEC のようなプログラムや Linux 自身の負荷は測っていないので、1 サイクルあたりの伸びが CoreMark の外でどれだけ効くかは分かっていない。</li>
+  <li><strong>戦略に残した選択肢</strong>: 命令の融合(見積もり +0.7 %)、ROB 64 と 5 リネーム(+1.5 %、+1.3 %)、ほかのクロック(Doc/STRATEGY_J.md 7 章)。</li>
+  <li><strong>面積</strong>: スライスの 95 %。何を足しても Vivado の実行が長くなる。</li>
+</ul>
+
+<!-- ======================================================================= appendix -->
+<h2>付録 A. 筆者紹介</h2>
+<p><strong>圓山 宗智 (本名：山崎 尊永)</strong>(京都市左京区出身)</p>
+<p>1986 年、日立製作所に入社し、SH マイコンの開発に従事。以降、ルネサステクノロジ、ベンチャー企業、大手半導体メーカにて、画像処理用 SoC や各種マイコンおよび関連半導体デバイスの開発を統括。現在もマイコン製品設計に取り組んでいる。1978 年からマイコン・FPGA・GPU と戯れ、2000 年からマイコンを絡めた雑誌記事(約 100 本)と書籍を執筆している。</p>
+<div class="two small">
+<div>
+<p><strong>主な雑誌記事</strong></p>
+<ol>
+  <li>ARM ベース・システム LSI 開発の事例研究、Design Wave Magazine 2006 年 5 月号、CQ 出版社</li>
+  <li>ARM 汎用プロセッサで使える汎用 JTAG デバッガを自作する、Design Wave Magazine 2008 年 6 月号、CQ 出版社</li>
+  <li>並列処理プロセッサ xCORE 徹底研究、インターフェース 2014 年 11 月号〜2015 年 6 月号(連載)、CQ 出版社</li>
+  <li>C で直叩き！超並列コンピュータ GPU 全速力、トランジスタ技術 2019 年 9 月号(特集)、CQ 出版社</li>
+  <li>世界最初のマイクロプロセッサ 4004 を自作してみた、I/O 2025 年 11 月号、工学社</li>
+</ol>
+</div>
+<div>
+<p><strong>書籍</strong></p>
+<ol>
+  <li>今すぐ使える H8 マイコン基板(初版 2010 年、増補版 2011 年)、CQ 出版社</li>
+  <li>2 枚入り小型 ARM マイコン基板(2011 年)、CQ 出版社</li>
+  <li>ARM PSoC で作る My スペシャル・マイコン 基板付き(2013 年)、CQ 出版社</li>
+  <li>ARM PSoC で作る My スペシャル・マイコン 開発編(2013 年)、CQ 出版社</li>
+  <li>SH マイコン活用記事全集(2014 年)、CQ 出版社</li>
+  <li>FPGA 電子工作スーパキット(2016 年)、CQ 出版社</li>
+  <li>MAX10 実験キットで学ぶ FPGA＆コンピュータ(2016 年)、CQ 出版社</li>
+  <li>完全版 FPGA 電子工作オールインワン・キット(2016 年)、CQ 出版社</li>
+</ol>
+</div>
+</div>
+
+<h2>付録 B. 参考資料</h2>
+<ul class="small">
+  <li>mmRISC-3(本プロジェクト、Apache-2.0): https://github.com/munetomo-maruyama/mmRISC-3 — Doc/STRATEGY、UARCH、BOARD、COMPARE、ASIC_N2、PROMPT、Plan/OOC、LitexSystem/docs/BRINGUP(それぞれ _J が日本語版)</li>
+  <li>mmRISC-2 とそのホワイトペーパー: https://github.com/munetomo-maruyama/mmRISC-2</li>
+  <li>Claude Code: https://claude.com/claude-code</li>
+  <li>LiteX と LiteDRAM、LiteEth、LiteSDCard: https://github.com/enjoy-digital/litex、https://github.com/litex-hub</li>
+  <li>The RISC-V Instruction Set Manual、The RISC-V Debug Specification 1.0: https://github.com/riscv。riscv-arch-test: https://github.com/riscv-non-isa/riscv-arch-test</li>
+  <li>Spike(riscv-isa-sim): https://github.com/riscv-software-src/riscv-isa-sim。OpenSBI: https://github.com/riscv-software-src/opensbi</li>
+  <li>Nexys Video Reference Manual: https://digilent.com/reference/programmable-logic/nexys-video/reference-manual</li>
+  <li>EEMBC CoreMark: https://www.eembc.org/coremark/。他のコアの出典: Doc/COMPARE_J.md 6 章</li>
+  <li>I. Kuon, J. Rose, "Measuring the Gap Between FPGAs and ASICs", IEEE TCAD, 2007。TSMC の世代の値: Doc/ASIC_N2_J.md 7 章</li>
+</ul>
+<p class="small muted" style="margin-top:6mm">本書の数値は 2026-12-04 時点(8 回目のビットストリーム)の mmRISC-3 のもの。本書の本文と図も、筆者の指示のもとで Claude Code が書いた。英語版は Doc/20261204_WhitePaper_mmRISC-3.pdf。</p>
+
+</body>
+</html>

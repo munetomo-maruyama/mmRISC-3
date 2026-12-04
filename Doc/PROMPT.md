@@ -16160,3 +16160,46 @@ A document comparing mmRISC-3 with other cores is added as [Doc/COMPARE.md](../D
 ```text
 As a general argument: if mmRISC-3 as run on a speed "-1" FPGA were ported with this logic as it is to TSMC's 2 nm process (the performance-oriented process), what would its estimated operating frequency be? TSMC publishes the relative speed of each generation, I think, so can it be estimated from that? Please also keep this topic as a document under Doc.
 ```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The estimate for the logic ported as it is to TSMC N2 is **about 450 to 850 MHz, about 0.6 GHz in the middle**: 9 to 17 times the FPGA's 50 MHz, well short of 1 GHz. No ASIC synthesis was run; it is a general estimate multiplying published ratios. The document is [Doc/ASIC_N2.md](../Doc/ASIC_N2.md) and [Doc/ASIC_N2_J.md](../Doc/ASIC_N2_J.md), linked from README; pushed to dev (f17fac4, Ref/ not included).
+
+**The method (two steps)**
+
+| Step | Factor | Basis |
+|---|---|---|
+| ① FPGA to ASIC on the same process | × 3.0 to 4.6 → 150 to 230 MHz at 28 nm | Kuon and Rose (IEEE TCAD 2007): an FPGA's critical path 3 to 4 times an ASIC's, 3.4 to 4.6 on average in the thesis. The Artix-7 is TSMC 28 nm HPL |
+| ② TSMC's gain per generation (at the same power) | × 2.98 to 3.67 | 28HPM→16FF+ above 65 %, →N7 about 30 %, →N5 15 %, →N3 10 to 15 % (N3E about 20 %), →N2 10 to 15 % |
+
+- Multiplied: 50 MHz × (3.0 to 4.6) × (2.98 to 3.67), about 450 to 850 MHz.
+- CoreMark would then be about 3,800 to 7,100 a second (at `-O2`'s 8.409/MHz).
+
+**Why the clock does not rise (from the eighth run's timing report)**
+- The worst path is the loop from the issue queue's wakeup and select into the busy bits: 24 entries and 6 issues in one cycle, the core of mmRISC-3's "work per cycle".
+- 13 to 25 LUT levels a cycle, 86 to 88 % of the delay routing. Routing dominates, so the ASIC's gain is likely in the upper part of ①'s range.
+- Still, an RTL made for a 20 ns cycle, ported as it is, has its clock set by this loop. Cores designed for ASICs reach GHz even on older processes (C910 2.5 GHz on 12 nm, P550 about 2.4 GHz on 7 nm); the difference is how the pipeline is cut.
+- Approaching GHz would need re-pipelining, a redesign, and CoreMark/MHz would fall.
+
+**On the sources**
+- TSMC's own technology pages could not be read, so each generation's gain is taken from reports of TSMC's announcements (Tom's Hardware, AnandTech, IEEE Spectrum, WikiChip Fuse and others), as the document says.
+- 28HPL is not faster than 28HPM, so counting from HPL the gain would be somewhat larger; on this point the estimate is on the cautious side.
+- Power, area, corners and SRAM timing are not in the estimate.
+<!-- /answer -->
+
+## 400. 2026-12-04 11:25:34 JST
+
+```text
+As with mmRISC-2, please make a white paper (English and Japanese) under Doc.
+
+- The content and structure basically follow the mmRISC-2 version: ../mmRISC-2/Doc/20261020_WhitePaper_mmRISC-2*
+- The major milestones of the development to show outside: the time from the start of development until the logic verification of the whole CPU core passes, and the time until Linux's BusyBox and Debian run.
+- In the purpose, I also want to include how the author's mind changed during the development: CoreMark, the number of issues, the operating frequency, the FPGA board.
+- Include a description of each block of the CPU core's block diagram. If a name is an abbreviation, give its full name too. Include descriptions (purpose, function, effect) that let people who do not know superscalar or OoO get an image of it.
+- State that all the exchanges of the author's prompts and the AI's answers are recorded in documents.
+- Write the story of stumbling on the hang-ups so that people who do not know superscalar or OoO can get an image of the cause and the fix.
+- Likewise for the change of the benchmark values by the initialization state inside the FPGA.
+- I want to include the comparison of mmRISC-3's specification and performance with other similar cores and the commentary on its position.
+- As a topic, I also want to include the consideration of what the operating frequency would be if mmRISC-3 were ported to the TSMC 2 nm process.
+```

@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>mmRISC-3 White Paper</title>
+<!--
+  WhitePaper_mmRISC-3.html : the source of Doc/20261204_WhitePaper_mmRISC-3.pdf (English)
+  ./make_pdf.sh prints it to PDF with headless Chrome (A4 portrait).
+  The figures are figs/*_en.svg, made with the Japanese ones by figs.py.
+-->
+<style>
+  @page {
+    size: A4;
+    margin: 18mm 18mm 18mm 18mm;
+    @top-right { content: "mmRISC-3 White Paper"; font: 7.5pt 'Noto Sans', sans-serif; color: #9A9A9A; }
+    @bottom-center { content: counter(page) " / " counter(pages); font: 7.5pt 'Noto Sans', sans-serif; color: #9A9A9A; }
+  }
+  @page :first {
+    @top-right { content: none; }
+    @bottom-center { content: none; }
+  }
+  :root { --navy: #283272; --yellow: #F2A900; --lnavy: #E6E8F3; --lyel: #FFF3D6; --text: #222222; --gray: #6A6A6A; }
+  html { font-family: 'Noto Sans', 'Noto Sans CJK JP', sans-serif; color: var(--text); }
+  body { margin: 0; font-size: 9.4pt; line-height: 1.6; text-align: justify; hyphens: auto; }
+  h1, h2, h3 { color: var(--navy); line-height: 1.3; break-after: avoid; }
+  h2 { font-size: 14pt; margin: 9mm 0 3mm; padding-bottom: 1.2mm; border-bottom: 0.6mm solid var(--navy); position: relative; }
+  h2::after { content: ""; position: absolute; left: 0; bottom: -0.6mm; width: 22mm; border-bottom: 0.6mm solid var(--yellow); }
+  h3 { font-size: 11pt; margin: 5mm 0 1.5mm; }
+  p { margin: 0 0 2.2mm; }
+  ul, ol { margin: 0 0 2.5mm; padding-left: 5mm; }
+  li { margin: 0.4mm 0; }
+  strong { color: var(--navy); }
+  code { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.6pt; }
+  figure { margin: 3mm 0 4mm; break-inside: avoid; text-align: center; }
+  figure img { width: 100%; }
+  figcaption { font-size: 8.2pt; color: var(--gray); margin-top: 1mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 8.4pt; line-height: 1.45; break-inside: avoid; text-align: left; }
+  th { background: var(--navy); color: #fff; font-weight: bold; text-align: left; padding: 1.2mm 1.8mm; }
+  td { border-bottom: 0.25mm solid #C8CBDA; padding: 1.1mm 1.8mm; vertical-align: top; }
+  tr:nth-child(even) td { background: #F5F6FA; }
+  .caption-t { font-size: 8.2pt; color: var(--gray); margin: 3mm 0 0; }
+  .box { border: 0.35mm solid var(--navy); background: var(--lnavy); border-radius: 1.5mm; padding: 2.5mm 4mm; margin: 3mm 0 4mm; break-inside: avoid; }
+  .box.y { border-color: var(--yellow); background: var(--lyel); }
+  .quote { border-left: 1.2mm solid #B8BCD0; background: #F6F7FB; padding: 2mm 4mm; margin: 1.5mm 0 3mm; font-size: 9pt; font-style: italic; }
+  .qhead { font-weight: bold; color: var(--navy); margin: 3mm 0 0; break-after: avoid; }
+  .qpair { break-inside: avoid; }
+  .term { background: #1E1E1E; color: #E8E8E8; font-family: 'DejaVu Sans Mono', monospace; font-size: 7.6pt; line-height: 1.45;
+          padding: 3mm 4mm; border-radius: 1.5mm; white-space: pre; margin: 2mm 0 3mm; break-inside: avoid; text-align: left; }
+  .two { display: flex; gap: 5mm; break-inside: avoid; }
+  .two > div { flex: 1; }
+  .small { font-size: 8.2pt; line-height: 1.5; }
+  .muted { color: var(--gray); }
+  .cover { height: 258mm; display: flex; flex-direction: column; break-after: page; }
+  .cover .logo { text-align: right; }
+  .cover .logo img { width: 52mm; }
+  .cover .kind { margin-top: 26mm; font-size: 12pt; letter-spacing: 0.3em; color: var(--yellow); font-weight: bold; }
+  .cover h1 { font-size: 24pt; margin: 3mm 0 2mm; }
+  .cover .sub { font-size: 12.5pt; color: var(--navy); margin-bottom: 6mm; }
+  .cover .rule { border-top: 0.8mm solid var(--navy); width: 100%; position: relative; margin-bottom: 6mm; }
+  .cover .rule::after { content: ""; position: absolute; left: 0; top: -0.8mm; width: 40mm; border-top: 0.8mm solid var(--yellow); }
+  .cover .meta { font-size: 10pt; line-height: 1.9; }
+  .cover .abstract { margin-top: auto; }
+  .toc { columns: 2; column-gap: 8mm; font-size: 9pt; line-height: 1.9; }
+  .toc div { break-inside: avoid; }
+  .nums { display: flex; flex-wrap: wrap; gap: 2.5mm; margin: 2mm 0 4mm; }
+  .nums div { flex: 1 1 30%; border: 0.35mm solid var(--navy); background: var(--lnavy); border-radius: 1.5mm; padding: 2mm 2.5mm; text-align: center; }
+  .nums div:nth-child(even) { border-color: var(--yellow); background: var(--lyel); }
+  .nums b { display: block; font-size: 15pt; color: var(--navy); line-height: 1.3; }
+  .nums span { font-size: 7.8pt; line-height: 1.4; display: block; }
+  table.long { break-inside: auto; }
+  table.long tr { break-inside: avoid; }
+  .box.g { border-color: #2E8B57; background: #EAF4EE; }
+  td, th { text-align: left; }
+  .tbl { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ======================================================================= cover -->
+<section class="cover">
+  <div class="logo"><img src="figs/logo_mmrisc.png" alt="mmRISC"></div>
+  <div class="kind">WHITE PAPER</div>
+  <h1>mmRISC-3<br>A 4-wide Out-of-Order 64-bit RISC-V CPU<br>Designed Entirely by Claude Code</h1>
+  <div class="sub">From the specification, RTL and verification to Linux and Debian on a Nexys Video</div>
+  <div class="rule"></div>
+  <div class="meta">
+    Munetomo Maruyama (professional name; legal name: Takanaga Yamazaki)<br>
+    December 4, 2026 (covers mmRISC-3 with its eighth bitstream)<br>
+    <span class="muted">https://github.com/munetomo-maruyama/mmRISC-3</span>
+  </div>
+  <div class="abstract box">
+    <p style="margin-bottom:1.5mm"><strong>Abstract</strong></p>
+    <p>This paper describes <strong>mmRISC-3</strong>, the successor of mmRISC-2, in which Anthropic's AI coding agent <strong>Claude Code</strong> designed a <strong>superscalar, out-of-order</strong> 64-bit RISC-V CPU (RV64GC) that runs Linux on a Digilent <strong>Nexys Video</strong> (AMD Artix-7 XC7A200T) at 50 MHz. The core renames and commits 4 instructions a cycle and can start 6. Claude Code wrote the specifications, the RTL, the testbenches and the verification, the scripts and the documents in two languages; the author set the goals, chose among the proposals, and ran Vivado and the board.</p>
+    <p>The whole CPU core, verified at every instruction against the reference simulator Spike and booting Linux in simulation, was complete <strong>32 days</strong> after the start. Linux booted on the board to the BusyBox shell after <strong>37 days</strong>, and <strong>Debian 13</strong>, compiling programs with its own gcc on mmRISC-3, ran after <strong>40 days</strong>, the same day a 120-minute stress test passed. On the board under Linux it measures <strong>8.409 CoreMark/MHz</strong> at <code>-O2</code> and <strong>9.131</strong> with the most optimization, about three times mmRISC-2, and <strong>3.953 / 5.087 DMIPS/MHz</strong>. The paper covers how the goal changed on the way, a picture of the core for readers new to superscalar and out-of-order design, the history, two hard problems found on the board (a freeze and a benchmark that depended on the FPGA's state), a comparison with other cores, an estimate for a 2 nm process, and an evaluation of AI-driven design.</p>
+  </div>
+</section>
+
+<!-- ======================================================================= toc / numbers -->
+<h2 style="margin-top:0">Contents</h2>
+<div class="toc">
+  <div>1. Introduction</div>
+  <div>2. How the work was done</div>
+  <div>3. Specification</div>
+  <div>4. History of the development</div>
+  <div>5. Rework and verification</div>
+  <div>6. Comparison with other cores</div>
+  <div>7. A thought experiment: TSMC 2 nm</div>
+  <div>8. Evaluation of design by Claude Code</div>
+  <div>9. Summary and next steps</div>
+  <div>Appendix A. About the author</div>
+  <div>Appendix B. References</div>
+</div>
+
+<h3>mmRISC-3 in numbers</h3>
+<div class="nums">
+  <div><b>32 days</b><span>From the start to the whole CPU core verified<br>(lock-step with Spike, Linux in simulation; 10-23 → 11-24)</span></div>
+  <div><b>37 days</b><span>To Linux's BusyBox shell on the board<br>(2026-11-29)</span></div>
+  <div><b>40 days</b><span>To Debian 13 on the board, gcc on mmRISC-3 itself;<br>the 120-minute stress test passed (12-02)</span></div>
+  <div><b>8.409 /MHz</b><span>CoreMark at -O2 on the board (9.131 at -O3 +);<br>Dhrystone 3.953 / 5.087 DMIPS/MHz</span></div>
+  <div><b>4-wide OoO</b><span>4 renamed and committed a cycle, 6 issues;<br>ROB 48, I$ / D$ 128 KB each, L2 512 KB</span></div>
+  <div><b>400 prompts</b><span>every prompt and every answer recorded<br>(Doc/PROMPT.md, Doc/PROMPT_J.md)</span></div>
+</div>
+
+<!-- ======================================================================= 1 -->
+<h2>1. Introduction</h2>
+<h3>1.1 Goal</h3>
+<ul>
+  <li>Build a <strong>superscalar, out-of-order</strong> 64-bit RISC-V CPU (RV64GC) as the successor of the single-issue, in-order mmRISC-2, and run <strong>Linux (BusyBox and Debian 13)</strong> on it on an FPGA board.</li>
+  <li><strong>Push CoreMark per MHz as far as it goes.</strong> The clock is not the goal; the work the core does in each cycle is.</li>
+  <li>As in mmRISC-2, make <strong>only the CPU core</strong>; the peripherals and the SoC come from LiteX, the software (OpenSBI, Linux, BusyBox, Debian) is used as it is, and mmRISC-2's caches, CSRs, FPU, debugger and verification are reused where they fit.</li>
+  <li><strong>Leave the design to Claude Code</strong>; the author sets the goals, chooses, and runs Vivado and the board.</li>
+</ul>
+
+<h3>1.2 How the goal changed on the way</h3>
+<p>The goal was not fixed at the start. The author changed it three times, each time on what the previous step had shown. Table 1 follows the four things that moved: the CoreMark target, the number of instructions issued a cycle, the clock, and the FPGA board.</p>
+<div class="tbl"><p class="caption-t">Table 1 The author's changes of mind (the prompts are in Doc/PROMPT.md, translated from Japanese)</p>
+<table>
+  <tr><th style="width:11%">Date</th><th style="width:19%">CoreMark target</th><th style="width:16%">Width</th><th style="width:12%">Clock</th><th style="width:14%">Board</th><th>What made it change</th></tr>
+  <tr><td>10-23</td><td>5 to 6 /MHz (-O2), 6 + (-O3)</td><td>2-wide out of order</td><td>(50 MHz)</td><td>Arty A7-100T</td><td>The start: "push CoreMark performance to the limit" on mmRISC-2's board</td></tr>
+  <tr><td>10-24</td><td>above 6 with optimization</td><td>2-wide, fusion</td><td><strong>50 MHz fixed</strong></td><td>Arty A7-100T</td><td>Decisions D1 to D6 after the first studies (G0)</td></tr>
+  <tr><td>11-02</td><td>comfortably above 6.0 at -O2</td><td><strong>4-issue</strong></td><td><strong>100 MHz</strong></td><td><strong>Nexys Video (XC7A200T)</strong></td><td>"The FPGA's logic capacity is short now, and reducing logic for it keeps us from the performance we want" → twice the FPGA; then "it is challenging, but I want 4-issue at 100 MHz"</td></tr>
+  <tr><td>11-05</td><td><strong>CoreMark/MHz first</strong>; working target 8.0 in RTL, 7.8 on the board</td><td><strong>4 renamed, 6 issues</strong></td><td><strong>50 MHz</strong> (LiteX 100 MHz)</td><td>Nexys Video</td><td>"Aiming at 100 MHz on this FPGA seems difficult. ... CoreMark/MHz maximization takes priority, so I will not insist on the operating frequency" → "Proceed with 50 MHz"</td></tr>
+  <tr><td>12-04</td><td>result: <strong>8.409 / 9.131</strong></td><td>4 / 6</td><td>50 MHz</td><td>Nexys Video, from flash</td><td>The best board runs are the official figures (the author)</td></tr>
+</table></div>
+<p>The turn on 11-05 decided the design: once 50 MHz was accepted, every cycle could hold more logic, and that bought load-use in 2 cycles, a 1-cycle ALU and a 6-wide issue queue that wakes and selects in one cycle (section 3). The working target of 8.0 CoreMark/MHz in RTL, accepted at gate S1-A on 11-06, was met on 11-15.</p>
+<div class="box y"><strong>The question</strong>: can an AI take a CPU from in-order to a wide out-of-order core, with Linux on a board, and what does the human do?</div>
+
+<!-- ======================================================================= 2 -->
+<h2>2. How the work was done</h2>
+<h3>2.1 The first prompt</h3>
+<div class="qpair"><p class="qhead">2026-10-23 23:23, the start (with mmRISC-2's white paper attached)</p>
+<div class="quote">"I want to start the development project of mmRISC-3. ... mmRISC-3 is to be designed as a dual-issue, out-of-order 64-bit RISC-V CPU core, and as before I want to run Linux (BusyBox, Debian 13) on the FPGA board ARTY-A7-100T. ... What I want to weigh most in this goal is pushing CoreMark performance to the limit: 5 to 6 CoreMark/MHz with -O2, and 6 CoreMark/MHz or more with -O3 + maximum optimization. Please study what strategy to take to settle the direction."</div></div>
+<p>Unlike mmRISC-2, the work began with <strong>measurement before any RTL</strong>: CoreMark's instruction counts by compiler and ISA extension on Spike, the instruction mix and branch behaviour from traces, and a trace-driven cycle model calibrated against mmRISC-2 to within ±0.3 % (Plan/ICOUNT, TRACE, MODEL). Each micro-architecture choice was then a number from the model, and the RTL was compared with it cycle for cycle.</p>
+
+<h3>2.2 Division of work</h3>
+<div class="tbl"><p class="caption-t">Table 2 What the author and Claude Code did</p>
+<table>
+  <tr><th style="width:50%">The author</th><th>Claude Code</th></tr>
+  <tr><td>Set the goals and changed them (Table 1)</td><td>Studied the options with measurements and a cycle model, and proposed</td></tr>
+  <tr><td>Chose among the options (the FPU renamed, the board, the clock, the official figures)</td><td>Wrote the RTL: 69 new files (21,100 lines) for the out-of-order core, and integrated mmRISC-2's blocks</td></tr>
+  <tr><td>Provided the board's documents (kept locally in Ref/, never pushed)</td><td>Built the verification: lock-step with Spike, unit benches, over 2,000 bug injections, a stress bench, OpenOCD in simulation</td></tr>
+  <tr><td>Ran Vivado (eight runs of the whole chip, many of blocks) and the board</td><td>Read the timing reports, the board's logs and an on-chip recorder; found causes and fixes</td></tr>
+  <tr><td>Passed back logs, consoles and numbers; measured by hand when they wanted to see</td><td>Drove the board from the VM too: programming, the flash, Linux, CoreMark, Dhrystone, the stress test</td></tr>
+  <tr><td>Proposed ideas of their own (for example: remove the recorder, add clearing of the wait table)</td><td>Wrote the documents (EN / JA) and committed and pushed after each step</td></tr>
+</table></div>
+
+<h3>2.3 Development environment</h3>
+<figure><img src="figs/fig_env_wp_en.svg" alt=""><figcaption>Figure 1 Development environment</figcaption></figure>
+<p>The environment is mmRISC-2's, with the board changed: Claude Code works in an Ubuntu VM on an Apple Silicon Mac, and Vivado 2025.1 runs on a Windows 11 for Arm VM under x86 emulation, sharing the work folder. From mmRISC-3 on, Claude Code also programs the board, writes its flash and drives its console from the VM, so the author's part on the board became turning it on and watching. The model was <strong>Claude Opus 5.5</strong> throughout.</p>
+
+<h3>2.4 Phases, gates and the cycle of work</h3>
+<p>The work order of Doc/STRATEGY.md has three phases with a gate each: <strong>step 1</strong>, the core and what belongs to it (gate S1-A: the configuration measured; S1-C: Linux in simulation); <strong>step 2</strong>, the LiteX SoC on the board (gate S2: the BIOS on the board); <strong>step 3</strong>, Linux (gate S3: a 120-minute stress test). Every step ran the same cycle as mmRISC-2: design note → RTL → its unit bench and bug injection → the core in lock-step with Spike → a Vivado run at 20 ns → on the board → the record. <strong>Lock-step with Spike</strong> was there from the first simulation of the core: every instruction the core commits is compared with Spike's result.</p>
+
+<h3>2.5 Records and scale</h3>
+<div class="two">
+<div>
+<ul>
+  <li><strong>Every prompt of the author and every answer of Claude Code is recorded</strong>, with its date and time, in Doc/PROMPT_J.md (the Japanese original, by hooks) and Doc/PROMPT.md (its English translation): 400 exchanges.</li>
+  <li><strong>Each step recorded with its tests and its Vivado run</strong> (Plan/OOC.md, 147 sections in chapter 29 alone); the board in LitexSystem/docs/BRINGUP.md (69 sections).</li>
+  <li>Strategy and micro-architecture in Doc/STRATEGY.md and Doc/UARCH.md; the comparison and the 2 nm estimate in Doc/COMPARE.md and Doc/ASIC_N2.md.</li>
+  <li>Documents in two languages (XXXX.md / XXXX_J.md); lessons kept in Claude Code's memory notes.</li>
+</ul>
+</div>
+<div>
+<table style="margin-top:0">
+  <tr><th>Item</th><th>Value</th></tr>
+  <tr><td>Period</td><td>2026-10-23 to 12-04 (42 days)</td></tr>
+  <tr><td>Commits</td><td>about 360</td></tr>
+  <tr><td>Author's prompts</td><td>400</td></tr>
+  <tr><td>RTL</td><td>89 files, 30,600 lines (new: 69 files, 21,100)</td></tr>
+  <tr><td>Verification, scripts</td><td>about 43,300 lines</td></tr>
+  <tr><td>Documents</td><td>EN 15,200 + JA 12,700 lines; prompt logs EN 16,200 + JA 17,600</td></tr>
+  <tr><td>Bug injections</td><td>over 2,000</td></tr>
+  <tr><td>Vivado runs of the chip</td><td>8 (and many of blocks out of context)</td></tr>
+  <tr><td>API calls</td><td>about 10,900</td></tr>
+  <tr><td>Input tokens</td><td>about 4.4 billion (over 99.9 % cache)</td></tr>
+  <tr><td>Output tokens</td><td>about 13.5 million</td></tr>
+</table>
+</div>
+</div>
+<p class="small muted">The token counts are sums over the main conversation logs of Claude Code; subagents (web searches) are not included. Most of the input is the conversation read again from the cache at every call.</p>
+
+<!-- ======================================================================= 3 -->
+<h2>3. Specification</h2>
+<h3>3.1 Superscalar and out-of-order, in one page</h3>
+<figure><img src="figs/fig_ooo_en.svg" alt=""><figcaption>Figure 2 In order against out of order</figcaption></figure>
+<p>mmRISC-2 executed one instruction at a time, in program order: when a load missed the cache, everything behind it waited. A <strong>superscalar</strong> core handles several instructions in each cycle; an <strong>out-of-order</strong> core lets an instruction start as soon as its inputs are ready, so independent work goes on while a load waits for memory. To do that safely the core needs three things: <strong>branch prediction</strong> (to know which instructions come next before a branch is decided), <strong>register renaming</strong> (so that instructions that only reuse a register name do not wait for each other), and a <strong>reorder buffer</strong> (so that, whatever order the work was done in, results become final in program order, and a wrong guess or an exception can throw away exactly the work after it). Everything the core does ahead of time is a guess until it reaches the head of the reorder buffer; a wrong guess is thrown away (a <em>flush</em>) and done again.</p>
+
+<h3>3.2 The CPU core</h3>
+<figure><img src="figs/fig_core_en.svg" alt=""><figcaption>Figure 3 Block diagram of the CPU core (OOO_CPU), from fetch at the top to commit at the bottom</figcaption></figure>
+<p>An instruction flows from top to bottom of Figure 3: it is fetched and predicted, decoded, renamed and placed in the windows, waits until its inputs are ready, reads its registers, executes (or goes to memory), and is committed in program order. Table 3 explains each block.</p>
+<p class="caption-t">Table 3 The blocks of the core: name, full name, and what each is for</p>
+<table class="long">
+  <tr><th style="width:15%">Block</th><th style="width:22%">Full name (RTL module)</th><th>Purpose, function, effect</th></tr>
+  <tr><td><strong>uBTB</strong></td><td>micro Branch Target Buffer (OOO_UBTB2)</td><td>Guesses, within the same cycle, which 32-byte block of the program to fetch next. Without it fetch would stop for a few cycles at every taken branch.</td></tr>
+  <tr><td><strong>I$</strong></td><td>Instruction cache, 128 KB (OOO_ICACHE)</td><td>Keeps recently used instructions on the chip and delivers 32 bytes (up to 16 compressed instructions) a cycle; memory is tens of cycles away.</td></tr>
+  <tr><td><strong>TAGE</strong></td><td>TAgged GEometric-history-length predictor (OOO_TAGE2)</td><td>Predicts whether each conditional branch is taken, from the path of recent branches over histories of 4 to 200; corrects the uBTB a cycle later. Most of the cost of a wrong guess (about 10 cycles) is avoided this way.</td></tr>
+  <tr><td><strong>BTB</strong></td><td>Branch Target Buffer, 256 rows (OOO_BTB)</td><td>Remembers where indirect jumps (through a register) went last time; the targets of ordinary branches come from the instruction bits.</td></tr>
+  <tr><td><strong>RAS</strong></td><td>Return Address Stack, 16 entries (OOO_RAS)</td><td>Predicts where a function returns to, by pushing at each call and popping at each return.</td></tr>
+  <tr><td><strong>FTQ</strong></td><td>Fetch Target Queue, 32 blocks (OOO_FTQ)</td><td>Keeps every fetched block's address and prediction state until its instructions commit, to train the predictors and to restart fetch after a wrong guess.</td></tr>
+  <tr><td><strong>Fetch buffer, predecode</strong></td><td>OOO_FBUF3, OOO_FDEC2</td><td>Lines up 16-bit and 32-bit instructions from the blocks and finds branches early, so 4 instructions a cycle go on to decode.</td></tr>
+  <tr><td><strong>Decoder ×4</strong></td><td>OOO_DEC (with mmRISC-2's CORE_DECOMP, CORE_DEC)</td><td>Turns 4 instructions a cycle into the core's internal operations (µops), expanding the compressed (RVC) ones.</td></tr>
+  <tr><td><strong>Rename ×4</strong></td><td>Register renaming (OOO_RENAME2: RAT = Register Alias Table, free list, 12 checkpoints)</td><td>Gives every result a fresh physical register out of 80, so instructions that merely reuse a register name do not wait for each other. A checkpoint at each branch lets a wrong guess restore the map in one cycle.</td></tr>
+  <tr><td><strong>Busy bits</strong></td><td>OOO_BUSY</td><td>Tell, for each physical register, whether its value has been produced yet, so a renamed instruction knows whether its inputs are ready.</td></tr>
+  <tr><td><strong>FP rename, FP queue</strong></td><td>OOO_FREN, OOO_FIQ (12 entries, 2 issues)</td><td>The same for floating point: 64 FP physical registers, so FP code also runs out of order (the author's choice, 11-15).</td></tr>
+  <tr><td><strong>Issue queue</strong></td><td>IQ, 24 entries (OOO_IQ3, payload OOO_IQPL2)</td><td>The waiting room: instructions wait here until their inputs are ready; each cycle the oldest ready ones start, up to 6. Waking a dependent and choosing it happen in one cycle, so dependent instructions run back to back. This is the core's longest path.</td></tr>
+  <tr><td><strong>ROB</strong></td><td>ReOrder Buffer, 48 entries (OOO_ROB)</td><td>Holds the instructions in program order until they are done, then commits up to 4 a cycle. It is what makes out-of-order execution look in order to the program and to Linux.</td></tr>
+  <tr><td><strong>LQ / SQ</strong></td><td>Load Queue / Store Queue, 16 each (in OOO_LSU4)</td><td>Track loads and stores in flight. A store writes memory only after it commits; a later load reads the store's data directly from the SQ.</td></tr>
+  <tr><td><strong>PRF</strong></td><td>Physical Register File, 80 × 64 bits (OOO_PRF)</td><td>Holds the values; 10 reads and 6 writes a cycle feed the 6 starting instructions.</td></tr>
+  <tr><td><strong>ALU0 to ALU3</strong></td><td>Arithmetic Logic Units (OOO_ALU2); MUL, MDU, CSR unit (OOO_PMUL, CORE_MDU, OOO_CSRU)</td><td>Four integer units, each finishing an operation in one cycle. ALU0 also resolves branches and jumps and has the multiplier, the divider (Multiply-Divide Unit) and the control and status registers (CSR) beside it.</td></tr>
+  <tr><td><strong>FPU</strong></td><td>Floating-Point Unit (mmRISC-2's FPU_PIPE in OOO_FPUW)</td><td>Single and double precision, one operation (even a fused multiply-add) a cycle, 9 cycles each.</td></tr>
+  <tr><td><strong>LSU port 0 / 1</strong></td><td>Load-Store Unit (OOO_LSU4)</td><td>Two loads a cycle, a load's value usable 2 cycles after it starts. A load may run before older stores whose data is not known yet; if it turns out it needed one, it is done again.</td></tr>
+  <tr><td><strong>Wait table</strong></td><td>Load wait table, 256 bits (in OOO_CORE)</td><td>Remembers which loads were caught that way, by their place in the program, so next time they wait for the stores' data instead of being redone. Since 12-03 it is swept clean slowly (section 5.2).</td></tr>
+  <tr><td><strong>DTLB, PMP</strong></td><td>Data Translation Lookaside Buffer (OOO_DTLB3) ×2; Physical Memory Protection (OOO_PMP)</td><td>Translate Linux's virtual addresses to physical ones (Sv39) from a small cache of the page tables, and check the access rights.</td></tr>
+  <tr><td><strong>D$</strong></td><td>Data cache, 128 KB (OOO_DCH2 arrays, one copy per port)</td><td>Keeps recently used data on the chip; write back (memory is written only when a changed line leaves).</td></tr>
+  <tr><td><strong>PTW</strong></td><td>Page Table Walker (OOO_PTW, from mmRISC-2)</td><td>When a translation is not in a TLB, reads the page tables in memory to find it; one walk at a time (section 5.1).</td></tr>
+  <tr><td><strong>D$ miss handler, arbiter, L2</strong></td><td>OOO_DMISS2, OOO_MARB, CPU_L2 512 KB (mmRISC-2's L2)</td><td>Fill missing lines and write changed ones back; share the memory bus between the I$ and the D$; a second-level cache between the L1 caches and DDR3.</td></tr>
+  <tr><td><strong>CLINT / PLIC</strong></td><td>Core-Local Interruptor / Platform-Level Interrupt Controller (mmRISC-2's)</td><td>The timer and the interrupts of the UART, Ethernet and the SD card.</td></tr>
+  <tr><td><strong>Commit, TRAP, DBG</strong></td><td>OOO_ROB, OOO_TRAP, OOO_DBG; DBG_TOP (Debug Module, JTAG / cJTAG, from mmRISC-2)</td><td>Make results final in order; take exceptions and interrupts exactly at an instruction boundary; halt, step and inspect the hart from a debugger. Instructions with side effects (device loads, CSRs, atomics) run only at the head, never speculatively.</td></tr>
+</table>
+
+<h3>3.3 Main features</h3>
+<div class="tbl"><p class="caption-t">Table 4 Main features of the CPU</p>
+<table>
+  <tr><th style="width:18%">Item</th><th>Specification</th></tr>
+  <tr><td>ISA</td><td>RV64GC (IMAFDC) + Zba / Zbb / Zbc / Zbs / Zicond / Zicboz, Zicsr, Zifencei, Zicntr, Zihpm, Sscofpmf, Sstc, Smcntrpmf; M / S / U modes</td></tr>
+  <tr><td>Pipeline</td><td>F0 F1 F2 (fetch, predict), D1a D1b D2 (decode, rename), DS (dispatch), IS (issue), RR (register read), EX / M (execute, memory), WB, commit; a wrong guess costs about 10 cycles</td></tr>
+  <tr><td>Width</td><td>fetch 32 bytes, decode / rename / commit 4, <strong>6 issues</strong> (4 ALUs + 2 load / store ports), FP 2 issues</td></tr>
+  <tr><td>Window</td><td>ROB 48, issue queue 24 (unified), FP queue 12, LQ / SQ 16, 80 integer + 64 FP physical registers, 12 checkpoints</td></tr>
+  <tr><td>Latency</td><td>ALU 1 cycle, load-use 2, multiply 2, FPU 9</td></tr>
+  <tr><td>Prediction</td><td>uBTB 96, TAGE per 32-byte block (6 tables), BTB 256, RAS 16, FTQ 32</td></tr>
+  <tr><td>Caches</td><td>L1 I$ 128 KB and D$ 128 KB (8 ways, 64 B; the D$ write back, 2 load ports), L2 512 KB</td></tr>
+  <tr><td>MMU, protection</td><td>Sv39, DTLB per load port, an ITLB, a hardware page table walker, PMP 8</td></tr>
+  <tr><td>Interrupts, debug, PMU</td><td>CLINT, PLIC (M / S), Sstc; JTAG / cJTAG with triggers and authentication; counters and events for Linux's perf</td></tr>
+  <tr><td>FPGA</td><td>XC7A200T-1 on the Nexys Video; CPU 50 MHz with +0.624 ns to spare, LiteX 100 MHz; the SoC 115,819 LUTs (86.6 %), slices 95.2 %, 313 block RAM tiles</td></tr>
+</table></div>
+
+<h3>3.4 The Linux system</h3>
+<figure><img src="figs/fig_soc_en.svg" alt=""><figcaption>Figure 4 The Linux system on the Nexys Video</figcaption></figure>
+<p>CPU_TOP (the core, the debug logic and a DMA port through the D$) runs at 50 MHz inside the LiteX SoC at 100 MHz, with LiteDRAM (DDR3-800, 512 MiB), LiteEth (1 Gb/s, RTL8211E) and LiteSDCard (the microSD slot J3). The bitstream is in the board's Quad-SPI flash: at power-on the BIOS starts, and boots <strong>BusyBox</strong> from TFTP or <strong>Debian 13</strong> from the SD card through OpenSBI 1.9 and Linux 7.2. Under Debian, gcc 14 builds CoreMark on mmRISC-3 itself in 161 s (<code>-O2</code>).</p>
+
+<!-- ======================================================================= 4 -->
+<h2>4. History of the development</h2>
+<h3>4.1 Schedule and milestones</h3>
+<figure><img src="figs/fig_timeline_wp_en.svg" alt=""><figcaption>Figure 5 The schedule, the changes of plan and the milestones</figcaption></figure>
+<p>The first two weeks went to measurement, the cycle model and RTL blocks for a 2-wide core on the Arty. After the board and the clock changed (11-02, 11-05), the 4-wide core was built in ten days (11-15: 8.24 CoreMark/MHz in simulation), then step 1.8 added Sv39, PMP, the renamed FPU, the PMU and debug: <strong>Linux booted in lock-step with Spike on 11-22, and on 11-24 the whole core was verified and met 50 MHz</strong> (32 days). The SoC took five days to the board: <strong>BusyBox on 11-29</strong> (37 days). A freeze under stress then took three days to find (section 5.1); <strong>gate S3 and Debian 13 came on 12-02</strong> (40 days), and the official figures and the flash on 12-04.</p>
+
+<h3>4.2 Main decisions</h3>
+<div class="tbl"><p class="caption-t">Table 5 Main decisions and changes</p>
+<table>
+  <tr><th style="width:9%">Date</th><th style="width:46%">Decision</th><th>Reason / result</th></tr>
+  <tr><td>10-24</td><td>Measure first: instruction counts, traces, a cycle model calibrated on mmRISC-2</td><td>Every later choice made from numbers (G0 passed)</td></tr>
+  <tr><td>10-24</td><td>Lock-step with Spike from the first simulation; riscv-arch-test; no instruction removed to save logic</td><td>Bugs found at the instruction that causes them</td></tr>
+  <tr><td>11-02</td><td>Nexys Video (XC7A200T, twice the logic)</td><td>The Arty's budget forced cuts that cost performance</td></tr>
+  <tr><td>11-05</td><td><strong>CPU 50 MHz, LiteX 100 MHz; 4 renamed, 6 issues</strong></td><td>100 MHz did not fit this FPGA's speed grade; per-cycle work first</td></tr>
+  <tr><td>11-12</td><td>Stores split (address and data issue apart) with a load wait table</td><td>−3.18 % cycles on CoreMark</td></tr>
+  <tr><td>11-15</td><td>D$ write back; I$ / D$ 128 KB, L2 512 KB; <strong>the FPU renamed</strong> (the author)</td><td>8.24 CoreMark/MHz in simulation; FP code out of order</td></tr>
+  <tr><td>11-22 to 24</td><td>Linux in lock-step; debug last (Linux does not need it)</td><td>Gate S1-C; the whole core met 50 MHz at +0.035 ns</td></tr>
+  <tr><td>11-30</td><td>A stress bench in simulation; then <strong>an on-chip stall recorder</strong> read through the debugger (proposed by Claude Code, chosen by the author)</td><td>Found one bug in simulation, the real one on the board (section 5.1)</td></tr>
+  <tr><td>12-02</td><td>The official figures: the best of the board runs (the author)</td><td>8.188 / 8.815, later 8.409 / 9.131</td></tr>
+  <tr><td>12-03</td><td><strong>Remove the recorder, sweep the wait table</strong> (the author's proposal)</td><td>+2.4 to 3.3 % CoreMark, +5.6 to 8.1 % Dhrystone (section 5.2)</td></tr>
+  <tr><td>12-04</td><td>The bitstream in the Quad-SPI flash</td><td>The board starts mmRISC-3 at power-on</td></tr>
+</table></div>
+
+<h3>4.3 Performance</h3>
+<figure><img src="figs/fig_perf_en.svg" alt=""><figcaption>Figure 6 CoreMark/MHz from the model to the board (gcc 14, Zba / Zbb / Zbs / Zicond)</figcaption></figure>
+<p>The 2-wide design was predicted at 6.07 CoreMark/MHz by the model; the 4-wide core reached 8.24 in RTL simulation on 11-15 and 8.189 on the board under Linux on 11-29. The jump on 12-04 is not a new feature but the removal of a hidden loss (section 5.2). Against mmRISC-2's 2.794 (<code>-O2</code>) the gain is 3.0 times; Dhrystone rose from 1.501 to 3.953 DMIPS/MHz. On this core one build moves by about ±1.7 % with where its code lands, so builds were compared over several placements.</p>
+
+<h3>4.4 Timing and the Vivado runs</h3>
+<div class="tbl"><p class="caption-t">Table 6 The eight Vivado runs of the whole chip (CPU at 20 ns)</p>
+<table>
+  <tr><th style="width:8%">Run</th><th style="width:10%">Date</th><th style="width:22%">CPU clock WNS</th><th>What it was for / what it showed</th></tr>
+  <tr><td>1</td><td>11-28</td><td>—</td><td>The chip fits; stopped at a DRC on a pad</td></tr>
+  <tr><td>2</td><td>11-29</td><td>−0.443 ns</td><td>Routing congestion</td></tr>
+  <tr><td>3</td><td>11-29</td><td><strong>met</strong> (+0.218)</td><td>Gate S2: the BIOS, then Linux on the board</td></tr>
+  <tr><td>4</td><td>11-30</td><td>−0.553 ns</td><td>With the device-load fix of section 5.1</td></tr>
+  <tr><td>5</td><td>11-30</td><td>met</td><td>Synthesis for routability</td></tr>
+  <tr><td>6</td><td>12-01</td><td>met (+0.314)</td><td>With the stall recorder</td></tr>
+  <tr><td>7</td><td>12-02</td><td>met (+0.016)</td><td>With the fix of the freeze: gate S3; 8 h of routing</td></tr>
+  <tr><td>8</td><td>12-04</td><td><strong>+0.624 ns</strong></td><td>Wait table swept, recorder out: 2.5 h of routing; the official figures; in the flash</td></tr>
+</table></div>
+<p>The chip is full: 95 % of the slices. Most of the critical paths' delay (76 to 88 %) is routing, so most runs were about congestion rather than logic depth. The eighth run, without the recorder's 743 flip-flops, routed in 2.5 hours against the seventh's 8.</p>
+
+<!-- ======================================================================= 5 -->
+<h2>5. Rework and verification</h2>
+<h3>5.1 The freeze that took three days (11-29 to 12-02)</h3>
+<p>Linux booted and ran CoreMark, but under the 120-minute stress test (memory, network and SD card at once) <strong>the board froze</strong> a few minutes in, sometimes for 24 minutes, and came back by itself. The data was never wrong; time simply stopped.</p>
+<div class="two">
+<div>
+<ul>
+  <li><strong>What the debugger saw</strong>: the hart was running, with interrupts masked, and one ordinary <strong>load at the head of the reorder buffer never completed</strong>. Nothing behind it can commit; a debugger halt flushed it, it ran again, and Linux caught up on its lost clock ticks.</li>
+  <li><strong>A stress bench in simulation</strong> (CPU, memory with the board's random delays, DMA, interrupts) found a different, real bug: a device load cancelled by an interrupt while its access was out took the answer meant for the next one (fixed with <code>uc_hold</code>). But the board still froze, 34 times in two hours.</li>
+  <li><strong>The on-chip recorder</strong>: a ring of the memory side's last 512 events in a block RAM, frozen when the head stops for 1.3 ms, read through the debugger while the hart runs. On the board it froze 87 times and showed the same story each time.</li>
+</ul>
+</div>
+<div style="flex:0 0 62mm" class="box y">
+<p><strong>An everyday picture</strong></p>
+<p class="small" style="margin:0">A library has one librarian who looks up where books are (the <em>page table walker</em>). A reader who finds the librarian busy is told "wait until you hear the librarian is free". Normally the librarian calls out when finishing a lookup. But when a lookup was <em>cancelled</em> half way (the core's guess was wrong), the librarian finished reading the card and went back to the desk <strong>without calling out</strong>. The reader who had just been turned away waited for a call that never came, until someone nudged them (an interrupt or the debugger). When that reader was the only one who could move (interrupts masked), the whole library stopped.</p>
+</div>
+</div>
+<figure><img src="figs/fig_hang_en.svg" alt=""><figcaption>Figure 7 The cause of the freeze and its fix</figcaption></figure>
+<ul>
+  <li><strong>Cause</strong>: a flush cancelled a page-table walk whose memory read was already out. The walker waited for the read, then went back to idle with no answer, so with no event. The flushed load, fetched again within those tens of cycles, asked for the same walk, was turned away because the walker was busy, and waited for an event that never came.</li>
+  <li><strong>Fix</strong>: two lines of logic: the walker's return to idle without an answer is now an event too, and every waiting load tries again.</li>
+  <li><strong>Why simulation missed it</strong>: in the bench something else (another load's fill) always woke the load soon after. The bench now checks the property itself (an ask dropped, then the walker idle, must be followed by an event), and failed in every seed before the fix. With the fix the 120-minute run passed with no freeze: memory 268 / 268, SD 479 / 479, network 56 / 56.</li>
+</ul>
+
+<h3>5.2 Benchmarks that depended on the FPGA's state (12-02 to 12-04)</h3>
+<p>Under Debian, CoreMark read 1.1 % lower than under BusyBox. Four suspects (Debian itself, the clock adjusted by chrony, the environment, where the program runs from) were tested and cleared. Then the author's answer that BusyBox in the same session also read lower turned the search: <strong>after the FPGA was programmed again, the numbers came back</strong>. The slow state lived in the chip.</p>
+<figure><img src="figs/fig_wait_en.svg" alt=""><figcaption>Figure 8 The load wait table filling up, and the fix</figcaption></figure>
+<ul>
+  <li><strong>The mechanism</strong>: an out-of-order core lets a load run before older stores whose data is not known yet; if the load really needed one of them, it is done again, which costs cycles. The <strong>wait table</strong> remembers, for 256 places in the program, "a load here was caught", so next time it waits instead. It had no name tag and was <strong>never erased</strong>: one program in simulation sets only a few marks.</li>
+  <li><strong>On the board</strong> every program sets marks: Linux's boot and a few commands set 211 of the 256 in simulation, then Debian, git and gcc. CoreMark's loads that fell on those marks waited for stores they did not need. Only reprogramming the FPGA erased the table, and even then the boot refilled it before CoreMark started.</li>
+  <li><strong>The fix</strong> (the author's proposal, 12-03): erase one mark every 1,024 cycles, the whole table every 5.2 ms. A load that really has to wait learns it again in one redo.</li>
+  <li><strong>The effect</strong>: CoreMark 8.197 → 8.397 right after programming (+2.4 %; +3.3 % at -O3), 8.382 under Debian after gcc instead of 8.090; Dhrystone +5.6 % / +8.1 %. Every board figure before had carried this loss, the official ones too.</li>
+</ul>
+
+<h3>5.3 The AI's mistakes and the environment's traps</h3>
+<div class="two">
+<div class="box" style="margin-top:0">
+<p><strong>Wrong assumptions in its own design</strong></p>
+<ul class="small">
+  <li>"Never cleared (there are a few such loads in a program)": true for one program in simulation, false on a board running Linux (section 5.2).</li>
+  <li>"The walk's end is an event": a comment in the RTL that missed the cancelled walk (section 5.1). The simulation hid it because something else always came.</li>
+  <li>The Debian gap was chased through four wrong suspects before the test that settled it (reprogramming). The author's observation turned it.</li>
+  <li>→ Rules in its notes: check the event itself, not the stall; measure benchmarks on a freshly programmed FPGA.</li>
+</ul>
+</div>
+<div class="box y" style="margin-top:0">
+<p><strong>Traps of the environment</strong></p>
+<ul class="small">
+  <li>A search over the whole file system through the shared folder, and a model run that ate all memory, each forced the VM to reboot. → Searches only in named folders; memory limits on every run.</li>
+  <li>A write over a 7,000-line log once replaced it; caught before the commit. → The log is append-only, and line counts are checked before every commit.</li>
+  <li>A process-kill pattern matched its own shell. → Not used any more.</li>
+  <li>OpenOCD left debug bits set, so a later boot stopped at an <code>ebreak</code>. → Reset after every debugger session.</li>
+</ul>
+</div>
+</div>
+
+<h3>5.4 Final verification</h3>
+<div class="tbl"><p class="caption-t">Table 7 Verification at the end (12-04)</p>
+<table>
+  <tr><th style="width:18%">Environment</th><th>What it does</th><th style="width:22%">Result</th></tr>
+  <tr><td>Lock-step (SIM/CORE)</td><td>Every committed instruction compared with Spike: riscv-arch-test, riscv-tests, directed tests, CoreMark; on the core with a D$ model and on OOO_CPU with the real caches</td><td>14 sets, 3,277 runs, 0 failures</td></tr>
+  <tr><td>SIM/LINUX</td><td>Linux to the shell and a few commands, in lock-step</td><td>PASS (138 M cycles)</td></tr>
+  <tr><td>SIM/STRESS</td><td>CPU_TOP with the board's memory delays, DMA, interrupts, page walks, synonyms; the property of section 5.1</td><td>All seeds PASS</td></tr>
+  <tr><td>SIM/OCD, TOP, L2, BIOS</td><td>OpenOCD through the debug logic; the DMA port; the L2; LiteX's BIOS in simulation</td><td>64 / 64, PASS</td></tr>
+  <tr><td>Unit benches</td><td>Each block against a reference model</td><td>PASS</td></tr>
+  <tr><td>Bug injection</td><td>Over 2,000 mutations into the blocks, the core's glue, the front end, the L2 and the bench; every undetected one listed and argued</td><td>see Plan/OOC</td></tr>
+  <tr><td>Board</td><td>Linux from SD and TFTP; 120-minute stress test; Debian 13 with gcc; CoreMark and Dhrystone; power-on from flash</td><td>PASS</td></tr>
+</table></div>
+
+<h3>5.5 On the board</h3>
+<div class="two">
+<div>
+<div class="term">   Build your hardware, easily!
+CPU:   mmRISC-3 (RV64GC, CPU 50MHz) @ 100MHz
+SDRAM: 512.0MiB 16-bit @ 800MT/s
+OpenSBI v1.9
+Platform Name : mmRISC-3 on Digilent Nexys Video
+[0.000000] Linux version 7.2.0-rc2
+[0.000000] riscv: base ISA extensions acdfim
+[2.284024] EXT4-fs (mmcblk0p2): mounted r/w
+[2.685290] Run /sbin/init as init process
+INIT: version 3.14 booting
+Debian GNU/Linux 13 mmrisc3 ttyLXU0
+mmrisc3 login: root
+# sh coremark_onboard.sh
+   built in 161 s
+Iterations/Sec   : 419.463087</div>
+<ul class="small">
+  <li>Power-on from the Quad-SPI flash; the BIOS boots the card</li>
+  <li>CoreMark built by gcc on the board and run there</li>
+  <li>120-minute stress test PASS (gate S3)</li>
+</ul>
+</div>
+<div style="flex:0 0 70mm"><figure style="margin-top:2mm"><img src="figs/fpga_board.jpg" alt=""><figcaption>Figure 9 The Nexys Video and the JTAG / cJTAG debugger on Pmod JA (the green board below)</figcaption></figure></div>
+</div>
+
+<!-- ======================================================================= 6 -->
+<h2>6. Comparison with other cores</h2>
+<figure><img src="figs/fig_compare_en.svg" alt=""><figcaption>Figure 10 CoreMark/MHz as published by each source (Doc/COMPARE.md gives every source)</figcaption></figure>
+<p>CoreMark/MHz compares <strong>work per cycle</strong>, not speed, and the published figures differ in compiler flags, ISA extensions and who measured them. With that caution, mmRISC-3's 8.4 is above every core here that publishes a CoreMark/MHz figure: the open out-of-order cores (SonicBOOM 6.15, NaxRiscv about 5) and commercial RISC-V cores (XuanTie C910's claimed 7.1, SiFive U74's 4.9 to 5.7). Its Dhrystone at -O2 (3.95) is at SonicBOOM's level, below the Arm Cortex-A72's 4.7 to 6.3.</p>
+<div class="tbl"><p class="caption-t">Table 8 Among FPGA soft cores, in absolute terms</p>
+<table>
+  <tr><th style="width:30%">Core</th><th>Device, clock</th><th>LUTs</th><th>CoreMark/MHz</th><th>CoreMark/s</th></tr>
+  <tr><td><strong>mmRISC-3</strong> (RV64GC, OoO)</td><td>XC7A200T -1, 50 MHz</td><td>108,316 (OOO_CPU)</td><td>8.409</td><td><strong>420</strong> (measured)</td></tr>
+  <tr><td>NaxRiscv RV64 (OoO)</td><td>Artix-7 -3, 137 MHz</td><td>—</td><td>4.94</td><td>about 677</td></tr>
+  <tr><td>NaxRiscv RV32 (OoO)</td><td>Artix-7 -3, 155 MHz</td><td>13,300</td><td>5.02</td><td>about 778</td></tr>
+  <tr><td>mmRISC-2 (RV64GC, in order)</td><td>XC7A100T -1, 50 MHz</td><td>50,301 (SoC)</td><td>2.794</td><td>140</td></tr>
+</table></div>
+<div class="box">
+<p><strong>Where mmRISC-3 stands</strong></p>
+<ul class="small" style="margin:0">
+  <li><strong>Work per cycle is high, bought with a low clock and large caches.</strong> At 50 MHz a cycle holds load-use 2, a 1-cycle ALU and wakeup-select for 6 issues; 128 KB L1 caches hold CoreMark entirely and DRAM is only about 32 cycles away. GHz cores need deeper pipelines for the same width.</li>
+  <li><strong>CoreMark was the target</strong>: the micro-architecture was chosen on it; no SPEC-like workload has been measured, so there is no figure to compare with SiFive P550 or XiangShan.</li>
+  <li><strong>Among soft cores, ahead per cycle, behind the fastest per second, in far more logic</strong>: NaxRiscv, built for small area and high clock, gives more CoreMark a second on a faster part in an eighth of the LUTs.</li>
+  <li><strong>Its strength</strong>: an open, wide out-of-order RV64GC core, verified at every instruction against Spike, running Debian on a mid-range FPGA board.</li>
+</ul>
+</div>
+
+<!-- ======================================================================= 7 -->
+<h2>7. A thought experiment: TSMC 2 nm</h2>
+<p>What clock would the same RTL reach if it were ported, as it is, to TSMC's 2 nm process (N2)? No ASIC synthesis was run; Doc/ASIC_N2.md builds the estimate from two published ratios.</p>
+<figure><img src="figs/fig_asic_en.svg" alt=""><figcaption>Figure 11 From the FPGA's 50 MHz to an estimate for N2</figcaption></figure>
+<ul>
+  <li><strong>FPGA to ASIC on the same process</strong>: Kuon and Rose measured an FPGA's critical path at 3 to 4 times an ASIC's (3.4 to 4.6 on average). The Artix-7 is made on TSMC 28 nm HPL: about 150 to 230 MHz as a 28 nm ASIC.</li>
+  <li><strong>28 nm to N2 by TSMC's published gains at the same power</strong>: 16FF+ above 65 % over 28HPM, N7 about 30 %, N5 15 %, N3 10 to 15 %, N2 10 to 15 %: × 2.98 to 3.67.</li>
+  <li><strong>Result: about 450 to 850 MHz, 0.6 GHz in the middle</strong>, about 5,000 CoreMark a second. Under a gigahertz, because the RTL keeps in one cycle what a GHz pipeline spreads over several (13 to 25 LUT levels a cycle). Cores designed for ASICs reach 2.4 to 2.5 GHz on 7 and 12 nm; getting there would mean re-pipelining mmRISC-3, and its CoreMark/MHz would fall.</li>
+</ul>
+
+<!-- ======================================================================= 8 -->
+<h2>8. Evaluation of design by Claude Code</h2>
+<h3>8.1 Strengths and weaknesses</h3>
+<table>
+  <tr><th style="width:50%">Strengths (pros)</th><th>Weaknesses (cons)</th></tr>
+  <tr><td><strong>Takes a design from in-order to a wide out-of-order core</strong> in a month, with Linux in lock-step simulation, then on the board in five days</td><td><strong>Designs from assumptions that hold in simulation</strong> (a table never cleared; an event that was not one)</td></tr>
+  <tr><td><strong>Measures before building</strong>: a calibrated cycle model, instruction counts, placement sweeps; every choice a number</td><td><strong>Can follow wrong suspects</strong> for a while before the decisive test</td></tr>
+  <tr><td><strong>Builds its own tools to see inside the chip</strong>: a stall recorder read through the debugger, its decoder, a stress bench</td><td><strong>Needs a human on the board</strong>: Vivado, the board's power and observation</td></tr>
+  <tr><td>Verifies every instruction against Spike, writes over 2,000 mutations and reads every result</td><td>Falls into traps of the environment (shared folder, memory, its own shell)</td></tr>
+  <tr><td>Drives the board itself: programming, flash, Linux, benchmarks; keeps every record in two languages</td><td>What to build, and when it is good enough, is decided by the human</td></tr>
+</table>
+
+<h3>8.2 What the human does</h3>
+<ul>
+  <li><strong>Change the goal when the facts change</strong>: the board, the width and the clock were all the author's turns (Table 1), and each made the design better.</li>
+  <li><strong>Choose among options, and propose your own</strong>: renaming the FPU, removing the recorder and sweeping the table came from the author.</li>
+  <li><strong>Observe the real thing and say what you see</strong>: "BusyBox in this session also reads 8.097" ended a chase that four hypotheses had not.</li>
+  <li><strong>Decide what counts</strong>: the official figure is the best board run; the stress test must pass with no freeze.</li>
+</ul>
+<div class="box y">
+<p><strong>As with mmRISC-2: act like the technical manager of a development team</strong></p>
+<p style="margin:0">Without reading every line of RTL, ask the engineer in charge (Claude Code) how it thinks, how it checks and what it has not checked; the quality becomes visible through the answers and through the board.</p>
+</div>
+
+<!-- ======================================================================= 9 -->
+<h2>9. Summary and next steps</h2>
+<h3>9.1 Summary</h3>
+<ul>
+  <li>Claude Code designed a <strong>4-wide, 6-issue out-of-order RV64GC core</strong>; the whole core was verified in lock-step with Spike, Linux included, in <strong>32 days</strong>.</li>
+  <li>On the Nexys Video, <strong>BusyBox in 37 days</strong> and <strong>Debian 13 with gcc in 40 days</strong>, with a 120-minute stress test passed; the board starts it from flash at power-on.</li>
+  <li><strong>8.409 CoreMark/MHz</strong> (-O2) and <strong>9.131</strong> (-O3 +), <strong>3.953 / 5.087 DMIPS/MHz</strong>: three times mmRISC-2, the highest work per cycle among the cores compared, at a soft core's absolute speed.</li>
+  <li>The hard parts were on the board: a freeze found with an on-chip recorder, and a benchmark that depended on the FPGA's state. The human's role was the goals, the choices, the board and the observations that turned the searches.</li>
+</ul>
+<h3>9.2 What is left</h3>
+<ul>
+  <li><strong>Broad workloads</strong>: SPEC-like programs and Linux's own loads were not measured, so how much of the per-cycle gain carries beyond CoreMark is open.</li>
+  <li><strong>Options left in the strategy</strong>: instruction fusion (+0.7 % estimated), a ROB of 64 and 5-wide rename (+1.5 %, +1.3 %), other clocks (Doc/STRATEGY.md section 7).</li>
+  <li><strong>Area</strong>: 95 % of the slices; any addition costs long Vivado runs.</li>
+</ul>
+
+<!-- ======================================================================= appendix -->
+<h2>Appendix A. About the author</h2>
+<p><strong>Munetomo Maruyama (professional name; legal name: Takanaga Yamazaki)</strong>, from Sakyo-ku, Kyoto</p>
+<p>Joined Hitachi, Ltd. in 1986 and worked on the development of SH microcontrollers. Since then, at Renesas Technology, a venture company and a major semiconductor maker, he has led the development of SoCs for image processing, various microcontrollers and related semiconductor devices, and he still designs microcontroller products today. He has been playing with microcomputers, FPGAs and GPUs since 1978, and has written magazine articles (about 100) and books on microcontrollers since 2000.</p>
+<div class="two small">
+<div>
+<p><strong>Selected magazine articles (in Japanese)</strong></p>
+<ol>
+  <li>A case study of developing an ARM-based system LSI, Design Wave Magazine, May 2006, CQ Publishing</li>
+  <li>Building a general-purpose JTAG debugger for ARM processors, Design Wave Magazine, June 2008, CQ Publishing</li>
+  <li>A thorough study of the parallel processor xCORE, Interface, Nov. 2014 to June 2015 (series), CQ Publishing</li>
+  <li>Driving the massively parallel GPU at full speed directly from C, Transistor Gijutsu, Sept. 2019 (feature), CQ Publishing</li>
+  <li>I built the world's first microprocessor, the 4004, I/O, Nov. 2025, Kohgakusha</li>
+</ol>
+</div>
+<div>
+<p><strong>Books (in Japanese)</strong></p>
+<ol>
+  <li>H8 Microcontroller Board Ready to Use (2010; expanded edition 2011), CQ Publishing</li>
+  <li>Two Small ARM Microcontroller Boards (2011), CQ Publishing</li>
+  <li>My Special Microcontroller with ARM PSoC, with a board (2013), CQ Publishing</li>
+  <li>My Special Microcontroller with ARM PSoC, development (2013), CQ Publishing</li>
+  <li>Collected Articles on Using SH Microcontrollers (2014), CQ Publishing</li>
+  <li>FPGA Electronics Super Kit (2016), CQ Publishing</li>
+  <li>Learning FPGAs and Computers with the MAX10 Experiment Kit (2016), CQ Publishing</li>
+  <li>The Complete FPGA Electronics All-in-One Kit (2016), CQ Publishing</li>
+</ol>
+</div>
+</div>
+
+<h2>Appendix B. References</h2>
+<ul class="small">
+  <li>mmRISC-3 (this project, Apache-2.0): https://github.com/munetomo-maruyama/mmRISC-3 — Doc/STRATEGY, UARCH, BOARD, COMPARE, ASIC_N2, PROMPT; Plan/OOC; LitexSystem/docs/BRINGUP</li>
+  <li>mmRISC-2 and its white paper: https://github.com/munetomo-maruyama/mmRISC-2</li>
+  <li>Claude Code: https://claude.com/claude-code</li>
+  <li>LiteX and LiteDRAM, LiteEth, LiteSDCard: https://github.com/enjoy-digital/litex, https://github.com/litex-hub</li>
+  <li>The RISC-V Instruction Set Manual, The RISC-V Debug Specification 1.0: https://github.com/riscv; riscv-arch-test: https://github.com/riscv-non-isa/riscv-arch-test</li>
+  <li>Spike (riscv-isa-sim): https://github.com/riscv-software-src/riscv-isa-sim; OpenSBI: https://github.com/riscv-software-src/opensbi</li>
+  <li>Nexys Video Reference Manual: https://digilent.com/reference/programmable-logic/nexys-video/reference-manual</li>
+  <li>EEMBC CoreMark: https://www.eembc.org/coremark/; the other cores' sources: Doc/COMPARE.md section 6</li>
+  <li>I. Kuon, J. Rose, "Measuring the Gap Between FPGAs and ASICs", IEEE TCAD, 2007; TSMC's node figures: Doc/ASIC_N2.md section 7</li>
+</ul>
+<p class="small muted" style="margin-top:6mm">The figures in this paper are those of mmRISC-3 as of 2026-12-04 (the eighth bitstream). The text and figures of this paper were also written by Claude Code under the author's direction. A Japanese version is in Doc/20261204_WhitePaper_mmRISC-3_J.pdf.</p>
+
+</body>
+</html>

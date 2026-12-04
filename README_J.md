@@ -56,6 +56,7 @@ riscv-tests の Dhrystone 2.2、gcc 14.2、`-march=rv64imafdc_zicsr_zifencei_zba
 
 | ファイル | 内容 |
 |---|---|
+| [`Doc/20261204_WhitePaper_mmRISC-3_J.pdf`](Doc/20261204_WhitePaper_mmRISC-3_J.pdf) / [英語版](Doc/20261204_WhitePaper_mmRISC-3.pdf) | **ホワイトペーパー**(A4、17 / 18 ページ): 目標とその変遷、ブロックごとのコアの説明、開発の経緯、ボードでの止まる問題と待ちテーブル、比較、2 nm の見積もり、AI による設計の評価。ソース: `Doc/src/`(`make_pdf.sh`) |
 | [`Doc/STRATEGY_J.md`](Doc/STRATEGY_J.md) / [英語版](Doc/STRATEGY.md) | **ここから読む**: 目標、資源、選んだマイクロアーキテクチャと作ったもの、作業の順序、リスク |
 | [`Doc/BOARD_J.md`](Doc/BOARD_J.md) / [英語版](Doc/BOARD.md) | Nexys Video: DDR3、microSD、Ethernet、JTAG、フラッシュ、スイッチと LED。ボードの前の計画と、ボードで分かったこと |
 | [`Doc/UARCH_J.md`](Doc/UARCH_J.md) / [英語版](Doc/UARCH.md) | マイクロアーキテクチャ仕様書: **A 章が作った `OOO_CPU`**。0〜9 章は 2 命令幅のコアの G0 の仕様で履歴 |
