@@ -16158,6 +16158,18 @@ A document comparing mmRISC-3 with other cores is added as [Doc/COMPARE.md](../D
 ## 399. 2026-12-04 11:24:04 JST
 
 ```text
+(Not a prompt of the author: a subagent's report delivered into the session while Doc/COMPARE was being written, recorded by the hook. WikiChip's CoreMark/MHz table refused the connection; the SonicBOOM paper came back as raw PDF. The Japanese log keeps the report as it came.)
+```
+
+## 400. 2026-12-04 11:25:34 JST
+
+```text
+(Not a prompt of the author: a subagent's report, recorded by the hook. Wikipedia's "Comparison of ARM processors": the DMIPS/MHz of the Cortex-A cores; WikiChip failed again. The Japanese log keeps the report as it came.)
+```
+
+## 401. 2026-12-04 11:37:44 JST
+
+```text
 As a general argument: if mmRISC-3 as run on a speed "-1" FPGA were ported with this logic as it is to TSMC's 2 nm process (the performance-oriented process), what would its estimated operating frequency be? TSMC publishes the relative speed of each generation, I think, so can it be estimated from that? Please also keep this topic as a document under Doc.
 ```
 
@@ -16188,7 +16200,20 @@ The estimate for the logic ported as it is to TSMC N2 is **about 450 to 850 MHz,
 - Power, area, corners and SRAM timing are not in the estimate.
 <!-- /answer -->
 
-## 400. 2026-12-04 11:25:34 JST
+
+## 402. 2026-12-04 11:39:43 JST
+
+```text
+(Not a prompt of the author: a subagent's report, recorded by the hook. TSMC's eight logic-technology pages loaded but gave no speed figures in their returned text. The Japanese log keeps the report as it came.)
+```
+
+## 403. 2026-12-04 11:40:07 JST
+
+```text
+(Not a prompt of the author: a subagent's report, recorded by the hook. Two AnandTech articles redirected to its forums; STATNANO gave 16FF+ against 28HPM. The Japanese log keeps the report as it came.)
+```
+
+## 404. 2026-12-04 11:48:51 JST
 
 ```text
 As with mmRISC-2, please make a white paper (English and Japanese) under Doc.
@@ -16202,4 +16227,61 @@ As with mmRISC-2, please make a white paper (English and Japanese) under Doc.
 - Likewise for the change of the benchmark values by the initialization state inside the FPGA.
 - I want to include the comparison of mmRISC-3's specification and performance with other similar cores and the commentary on its position.
 - As a topic, I also want to include the consideration of what the operating frequency would be if mmRISC-3 were ported to the TSMC 2 nm process.
+```
+
+<!-- answer -->
+**Claude Code's answer**
+
+The white paper is made in English and Japanese and placed in Doc:
+- [Doc/20261204_WhitePaper_mmRISC-3_J.pdf](../Doc/20261204_WhitePaper_mmRISC-3_J.pdf) (17 pages)
+- [Doc/20261204_WhitePaper_mmRISC-3.pdf](../Doc/20261204_WhitePaper_mmRISC-3.pdf) (18 pages)
+
+It is made and designed as mmRISC-2's: HTML and SVG figures printed to PDF by headless Chrome. The sources are in `Doc/src/` and `make_pdf.sh` makes it again. There are 11 figures, both languages made by `figs.py`. The board photo you provided is used too. Pushed to dev (259cfd5, Ref/ not included).
+
+**Each request and where it is**
+
+| Request | Where and what |
+|---|---|
+| The milestones to show outside | The cover's abstract and "mmRISC-3 in numbers": **32 days** to the whole CPU core's logic verification (lock-step with Spike, Linux in simulation), **37 days** to BusyBox on the board, **40 days** to Debian 13 |
+| How the author's mind changed | Section 1.2: a table of how the four items (CoreMark target, width, clock, board) moved 10-23 → 10-24 → 11-02 → 11-05 → 12-04, quoting the prompts that turned them |
+| The block diagram and each block | Section 3.1 compares in order and out of order in a figure; section 3.2's block diagram comes with about 25 blocks explained, each abbreviation with its full name, with purpose, function and effect (for example ROB = ReOrder Buffer, TAGE = TAgged GEometric-history-length predictor) |
+| That every prompt and answer is recorded | Section 2.5 and the cover's numbers (400 exchanges, Doc/PROMPT_J.md and PROMPT.md) |
+| The hang | Section 5.1, with a librarian picture: from a cancelled lookup the librarian went back without calling "free". A figure and the 2-line fix are included |
+| The benchmark changing with the FPGA's initial state | Section 5.2, with a picture of a notebook of marks never erased; a figure and the values before and after the fix |
+| The comparison with other cores and the position | Chapter 6: the comparison figure, a table of soft cores in absolute terms, the commentary |
+| The TSMC 2 nm consideration | Chapter 7: about 450 to 850 MHz |
+
+Following mmRISC-2's, it also has the AI's mistakes and the environment's traps, verification, an evaluation of design by Claude Code, and the human's role.
+
+**To check**
+- **How the author is referred to**: the text avoids pronouns for the author (they in English). The author's profile is mmRISC-2's as it is.
+- **What the token counts cover**: the sums over the main conversation logs only (subagents' web searches not included), as the text says.
+- **The English version's last page**: only the final note's line goes to page 18. If it matters, I will tighten it to 17 pages.
+<!-- /answer -->
+
+## 405. 2026-12-04 11:52:07 JST
+
+```text
+I placed the FPGA board's photo at Doc/mmRISC-3_FPGA_Board.png.
+```
+
+## 406. 2026-12-04 12:38:09 JST
+
+```text
+Thank you. It turned out well.
+Please commit to main. Please also update the content of the About at the top right of the GitHub repository's top page to the latest.
+```
+
+## 407. 2026-12-04 12:40:20 JST
+
+```text
+Thank you. It turned out well. Please tighten the English version's last note to make it 17 pages.
+Then please commit to main. Please also update the content of the About at the top right of the GitHub repository's top page to the latest.
+```
+
+## 408. 2026-12-04 12:42:24 JST
+
+```text
+Thank you. It turned out well. Add a row to the table of "2.5 Records and scale" saying that Claude is on the Pro plan. Please tighten the English version's last note to make it 17 pages.
+Then please commit to main. Please also update the content of the About at the top right of the GitHub repository's top page to the latest.
 ```

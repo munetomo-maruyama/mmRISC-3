@@ -63,7 +63,7 @@ with a wider core (2026-11-05).
 
 | File | Content |
 |---|---|
-| [`Doc/20261204_WhitePaper_mmRISC-3.pdf`](Doc/20261204_WhitePaper_mmRISC-3.pdf) / [`_J`](Doc/20261204_WhitePaper_mmRISC-3_J.pdf) | **The white paper** (A4, 18 / 17 pages): the goal and how it changed, the core explained block by block, the history, the freeze and the wait table on the board, the comparison, the 2 nm estimate, an evaluation of AI-driven design. Source: `Doc/src/` (`make_pdf.sh`) |
+| [`Doc/20261204_WhitePaper_mmRISC-3.pdf`](Doc/20261204_WhitePaper_mmRISC-3.pdf) / [`_J`](Doc/20261204_WhitePaper_mmRISC-3_J.pdf) | **The white paper** (A4, 17 pages each): the goal and how it changed, the core explained block by block, the history, the freeze and the wait table on the board, the comparison, the 2 nm estimate, an evaluation of AI-driven design. Source: `Doc/src/` (`make_pdf.sh`) |
 | [`Doc/STRATEGY.md`](Doc/STRATEGY.md) / [`_J`](Doc/STRATEGY_J.md) | **Start here**: the goal, the resources, the micro-architecture chosen and as built, the work order, the risks |
 | [`Doc/BOARD.md`](Doc/BOARD.md) / [`_J`](Doc/BOARD_J.md) | The Nexys Video: DDR3, microSD, Ethernet, JTAG, the flash, switches and LEDs, as planned before the board and as found on it |
 | [`Doc/UARCH.md`](Doc/UARCH.md) / [`_J`](Doc/UARCH_J.md) | Micro-architecture specification: **section A is `OOO_CPU` as built**; sections 0 to 9 are the G0 specification of the 2-wide core, history |
